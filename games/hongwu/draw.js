@@ -474,7 +474,7 @@ function battlefield(canvas,battle,image){
  // The painted footprint and hit test both measure y at 1.15 times x.
  // Draw under warnings and actors, with a broken line distinct from danger.
  function artRange(p,g){
-  if(!p?.shape||!p.present&&!p.ward)return;
+  if(!p?.shape||p.lostAim||!p.present&&!p.ward)return;
   const z=p.shape,r=z.r,active=p.count||p.ward||p.cover;
   const ink=p.counter?'#fff4a5':p.ward?'#96ffe3':g.kind==='bow'?'#c4efff':'#ffdd85';
   const k=(compact?1.36:1)/Math.sqrt(cam.k);
@@ -500,6 +500,25 @@ function battlefield(canvas,battle,image){
    c.save();c.translate(j===0?len:j===2?0:len*.5,0);c.rotate(j*Math.PI*.5);c.translate(r,0);c.scale(k,k);
    c.beginPath();c.moveTo(-9,0);c.lineTo(0,-5);c.lineTo(4,0);c.lineTo(0,5);c.closePath();
    c.stroke();c.fill();c.restore()
+  }
+  c.restore()
+ }
+ // At long range the entire arrow circle can lie beyond the portrait
+ // camera. Trace the current shot in gold, even when J faces another foe.
+ function arrowSight(g,z,t){
+  const x=g.x,y=g.y-41,dx=z.x-x,dy=z.y-y,len=Math.hypot(dx,dy);
+  if(len<170)return;
+  const k=(compact?1.25:1)/cam.k,lift=Math.min(108,len*.25);
+  c.save();c.translate(x,y);c.lineCap='round';
+  c.beginPath();c.moveTo(0,0);c.quadraticCurveTo(dx*.5,dy*.5-2*lift,dx,dy);
+  c.lineWidth=5*k;c.strokeStyle='#451f13ab';c.stroke();
+  c.setLineDash([10*k,7*k]);c.lineDashOffset=-t*34*k;
+  c.lineWidth=2.2*k;c.strokeStyle='#ffe39b';c.stroke();c.setLineDash([]);
+  for(const f of [.26,.59]){
+   c.save();c.translate(dx*f,dy*f-4*lift*f*(1-f));
+   c.rotate(Math.atan2(dy-4*lift*(1-2*f),dx));c.scale(k,k);
+   c.beginPath();c.moveTo(11,0);c.lineTo(-9,-6);c.lineTo(-4,0);c.lineTo(-9,6);c.closePath();
+   c.strokeStyle='#462515';c.lineWidth=3;c.stroke();c.fillStyle='#fff1ad';c.fill();c.restore()
   }
   c.restore()
  }
@@ -928,6 +947,7 @@ function battlefield(canvas,battle,image){
   else artRange(preview,g);
   const next=b.zones.find(h=>h.salvo);
   for(const h of b.zones)warning(h,t,g,next);
+  if(preview?.counter&&g.kind==='bow')arrowSight(g,preview.shape,t);
   const flag=v.command&&commandMark(b,v,t);
   if(v.command){
    const target=b.focusTarget();

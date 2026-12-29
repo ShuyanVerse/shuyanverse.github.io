@@ -161,31 +161,43 @@ function create(s,m,finish,notify,difficulty=1){
    if(hits.length&&manualHit){shake=heavy?5:1.5;Fx.sound(heavy?'crit':'hit')}
   }else if(target&&D(u,target)<u.range+10)receive(u,target,dmg)
  }
+ function thrust(u,target,r){
+  const d=D(u,target)||1,scale=1+53/d;
+  return {from:{x:u.x,y:u.y},x:C(u.x+(target.x-u.x)*scale,43,1237),y:C(u.y+(target.y-u.y)*scale,197,604),r}
+ }
+ // A ranged target may sit exactly on the reach boundary. A centred
+ // sweep uses the same open outer edge as contains().
+ function inReach(u,a,b){
+  const d=D(a,b);
+  return u.kind==='blade'||u.kind==='bow'?d<=u.st.reach:d<u.st.reach
+ }
  // Plan once from live positions. The HUD, auto-caster and damage all use
  // the same footprint. A charging boss takes priority over a manual lock.
  function aimArt(u,enemies){
-  const {reach,splash:r}=u.st;
-  const from={x:u.x,y:u.y};
-  if(u.kind==='spear'||u.kind==='guard')return {...from,r};
-  const options=enemies.filter(v=>D(u,v)<=reach);
+  const r=u.st.splash;
+  if(u.kind==='spear'||u.kind==='guard')return {x:u.x,y:u.y,r};
+  const bow=u.kind==='bow',shape=v=>bow?{x:v.x,y:v.y,r}:thrust(u,v,r);
+  let options=enemies.filter(v=>inReach(u,u,v));
   if(!options.length)return null;
   const lock=u===general&&!command?manual?.target:null;
-  let target=options.find(v=>v.cast);
-  if(!target&&lock&&life(lock)){
-   if(!options.includes(lock))return null;
-   target=lock
+  const boss=enemies.find(v=>v.cast);
+  if(boss&&options.includes(boss))return shape(boss);
+  if(life(lock))return options.includes(lock)?shape(lock):null;
+  // A legal aim point can catch a more distant boss in the actual blast
+  // or dash lane. Preserve player locks and normal group scoring otherwise.
+  if(boss&&(!command||rate<1)){
+   const counters=options.filter(v=>contains(shape(v),boss));
+   if(counters.length)options=counters
   }
-  if(!target&&u.kind==='bow'){
+  let target;
+  if(bow){
    let best=-Infinity;
    for(const v of options){
     const score=enemies.filter(e=>D(v,e)<r).length+(v.boss?.75:0)-D(u,v)/1200;
     if(score>best){target=v;best=score}
    }
   }
-  if(!target)target=closest(u,options);
-  if(u.kind==='bow')return {x:target.x,y:target.y,r};
-  const d=D(u,target)||1,scale=1+53/d;
-  return {from,x:C(u.x+(target.x-u.x)*scale,43,1237),y:C(u.y+(target.y-u.y)*scale,197,604),r}
+  return shape(target||closest(u,options))
  }
  function canHitCast(boss,u){
   if(!boss?.cast||!life(boss)||!u||!life(u)||u.cd>0||u.dash>0)return false;
@@ -464,6 +476,19 @@ function create(s,m,finish,notify,difficulty=1){
  function waiting(){
   return player.waitFor===general&&general.evadeFrom.some(z=>zones.includes(z))
  }
+ // Give a held attack one short reaction window when its next automatic
+ // step would lose a live counter. Never steer toward the boss or cast Q.
+ let checkStep=null;
+ function chase(u,v,enemies,dt){
+  const boss=u.cd<=0&&!v.boss&&enemies.find(e=>e.cast);
+  const protect=boss&&canCounter(boss,u);
+  const x=u.x,y=u.y,face=u.face;
+  stride(u,v.x,v.y,u.speed,dt,u.range*.74);
+  if(!protect||canCounter(boss,u))return;
+  if(checkStep?.hero!==u||checkStep.boss!==boss||checkStep.turn!==boss.turn)
+   checkStep={hero:u,boss,turn:boss.turn,until:time+.25};
+  if(time+1e-9<checkStep.until)Object.assign(u,{x,y,face,vx:0,vy:0})
+ }
  function control(u,dt,enemies){
   const {x:dx,y:dy}=moveInput(),moving=dx||dy,held=keys.has('KeyJ')||keys.has('mouse');
   if(moving||manual?.target&&!life(manual.target))manual=null;
@@ -473,7 +498,11 @@ function create(s,m,finish,notify,difficulty=1){
   else if(manual||player.pursuit){
    const p=manual?.target||manual||target;
    const chasing=!!(manual?.target||player.pursuit);
-   if(!chasing||D(u,p)>u.range*.88)stride(u,p.x,p.y,u.speed,dt,chasing?u.range*.74:3);
+   if(!chasing)stride(u,p.x,p.y,u.speed,dt,3);
+   else if(D(u,p)>u.range*.88){
+    if(player.pursuit)chase(u,p,enemies,dt);
+    else stride(u,p.x,p.y,u.speed,dt,u.range*.74)
+   }
    if(!chasing&&D(u,p)<8)manual=null;
   }
   if((held||manual?.target)&&target&&D(u,target)<=u.range+5)swing(u,target,enemies,true);
@@ -850,6 +879,10 @@ function create(s,m,finish,notify,difficulty=1){
   }
   if(m.id===3||m.id===7){fire-=dt;if(fire<=0){fire=4;for(let j=0;j<4;j++)zone(null,j?{x:R(105,1175),y:R(220,570)}:general,84,39*difficulty,1.36);Fx.sound('warn')}}
   const rain=zones.length?zones.filter(z=>!z.src):null;
+  // When standing at the very edge of a ready art, let the crowd yield
+  // the last fraction of a step. Actual movement and hit geometry stay live.
+  const braced=!command&&!manual&&general.cd<=0&&!general.dash&&foes.find(e=>e.cast&&inReach(general,general,e));
+  const stance=braced&&general;
   if(order==='focus')player.focus=focusTarget();
   if(order==='hold'||cart&&life(objective)&&D(general,objective)<145)holding+=dt;
   for(const u of units){
@@ -880,7 +913,15 @@ function create(s,m,finish,notify,difficulty=1){
      const away=(pad-d)*Math.min(.45,dt*8)/d,wx=dx*away,wy=dy*away;
      // Open a lane for the commander. Enemies still block movement normally.
      const yieldWay=command&&u.ally&&v.ally&&general.refuse<=0&&(order==='point'||order==='hold'&&!cart);
-     const bias=yieldWay?(u===general?-.9:v===general?.9:0):0;
+     let bias=yieldWay?(u===general?-.9:v===general?.9:0):0;
+     if(stance===general&&!stance.vx&&!stance.vy&&life(braced)){
+      const anchor=u===stance||v===stance?stance:u===braced||v===braced?braced:null;
+      if(anchor){
+       const sign=u===anchor?1:-1,peer=anchor===stance?braced:stance;
+       const pushed={x:anchor.x+sign*wx,y:anchor.y+sign*wy};
+       if(inReach(stance,anchor,peer)&&!inReach(stance,pushed,peer))bias=-sign
+      }
+     }
      u.x+=wx*(1+bias);u.y+=wy*(1+bias);
      v.x-=wx*(1-bias);v.y-=wy*(1-bias);
      // An earlier unit can get pushed off the field after its own turn.
