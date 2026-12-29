@@ -16,7 +16,7 @@ function contains(z,u){
  const d=distanceToAxis(z,u);
  return d<z.r&&d>=(z.inner||0)
 }
-const openingTime=1.6,artImmunity=.34;
+const openingTime=1.6,artImmunity=.34,rollImmunity=.39;
 const canHeal=u=>u.ally&&life(u)&&!u.fixed&&u.hp<u.max;
 // The HUD rounds each endpoint up. Never spend a bottle or take a drop
 // from a wounded teammate for a change invisible on that scale.
@@ -148,7 +148,9 @@ function create(s,m,finish,notify,difficulty=1){
    report.followHits++;report.followDamage+=dealt
   }
  }
- function arrow(u,v,dmg,follow){const dx=v.x-u.x,dy=v.y-u.y,t=Math.max(.14,Math.hypot(dx,dy)/(u.hero?668:475));bolts.push({x:u.x,y:u.y-34,ex:v.x,ey:v.y-24,src:u,target:v,ttl:t,full:t,dmg,follow:follow&&v.broken>0?report.breaks:0});if(u.hero||Math.random()<.25)Fx.sound('bow')}
+ const flight=(u,d)=>Math.max(.14,d/(u.hero?668:475));
+ const arrowHits=(a,v)=>Math.hypot(v.x-a.ex,v.y-24-a.ey)<63;
+ function arrow(u,v,dmg,follow){const t=flight(u,Math.hypot(v.x-u.x,v.y-u.y));bolts.push({x:u.x,y:u.y-34,ex:v.x,ey:v.y-24,src:u,target:v,ttl:t,full:t,dmg,follow:follow&&v.broken>0?report.breaks:0});if(u.hero||Math.random()<.25)Fx.sound('bow')}
  function swing(u,target,enemies,manualHit){
   if(u.cool>0||u.dash>.01||u.hold>0)return;
   const hero=u.hero,bow=u.range>240;
@@ -351,7 +353,7 @@ function create(s,m,finish,notify,difficulty=1){
   if(u.st?.skill===2){u.cd=Math.max(0,u.cd-2);u.cool=0;u.attack=0}
   u.evadeFrom=u===general&&!command?zones.filter(z=>contains(z,u)):[];
   if(u===general)player.waitFor=u.evadeFrom.length?u:null;
-  u.dash=1;u.dx=dx/f;u.dy=dy/f;u.rolling=.39;u.immune=.39;u.dodge=u.fast?1.15:1.7;u.evadeCount=(u.evadeCount||0)+1;u.face=dx===0?u.face:Math.sign(dx);
+  u.dash=1;u.dx=dx/f;u.dy=dy/f;u.rolling=rollImmunity;u.immune=rollImmunity;u.dodge=u.fast?1.15:1.7;u.evadeCount=(u.evadeCount||0)+1;u.face=dx===0?u.face:Math.sign(dx);
   Fx.emit('dash',u.x,u.y,u.face);Fx.sound('dash')
  }
  function zone(u,p,rad,dmg,delay=.99,more={}){
@@ -471,6 +473,26 @@ function create(s,m,finish,notify,difficulty=1){
  function landing(dx,dy){
   return {x:C(general.x+dx*rollDistance,43,1237),y:C(general.y+dy*rollDistance,197,604)}
  }
+ // Enemies choose their nearest target each tick. Estimate who can reach
+ // a landing in the next second, allowing time for an archer's shot to fly.
+ // This is only a tie-breaker between exits, never a damage prediction.
+ function landingRisk(p,horizon=1){
+  let risk=0;
+  for(const a of bolts)if(a.target===general&&a.ttl>=rollImmunity&&arrowHits(a,p))risk+=2;
+  for(const e of units){
+   if(e.ally||e.fixed||!life(e)||cart&&e.focus&&life(objective))continue;
+   const d=D(e,p),bow=e.range>240;
+   // Target range uses foreshortening, but strides and projectiles use world units.
+   const distance=Math.hypot(e.x-p.x,e.y-p.y);
+   const walk=distance*Math.max(0,1-(e.range+5)/(d||1));
+   const travel=bow?flight(e,distance-walk):0;
+   const approach=walk?walk/e.speed:0;
+   if(Math.max(e.cool,e.hold+approach)+travel>horizon)continue;
+   if(units.some(a=>a.ally&&a!==general&&life(a)&&D(e,a)<d-10))continue;
+   risk++
+  }
+  return risk
+ }
  // Preview and actual roll use the same destination. Stick, keys and an
  // explicit ground click always take priority over an assisted escape.
  function rollPlan(){
@@ -482,26 +504,46 @@ function create(s,m,finish,notify,difficulty=1){
   if(!dx&&!dy)dx=u.face;
   const start=Math.atan2(dy,dx);
   const assist=!directed&&zones.some(z=>contains(z,u));
-  // A nudge from an ally shouldn't flip the arrow halfway through a warning.
+  // A healthy melee fighter holding attack is deliberately closing in.
+  // Keep the usual forward exit in that case; don't kite on their behalf.
+  const attacking=assist&&(keys.has('KeyJ')||keys.has('mouse')||life(manual?.target));
+  const evadeEnemies=assist&&!(attacking&&u.range<=240&&u.hp>=u.max*.5);
+  let keep=null;
   if(assist&&route?.hero===u&&!route.directed){
    const p=landing(route.dx,route.dy);
-   if(!zones.some(z=>contains(z,p)))return {...route,...p}
+   if(!zones.some(z=>contains(z,p))){
+    const risk=evadeEnemies?landingRisk(p):0;
+    keep={...route,...p,risk};
+    if(!risk||time<route.holdUntil)return keep
+   }
   }
   let best;
   for(let i=0;i<(assist?16:1);i++){
    const a=start+i*Math.PI/8,rx=Math.cos(a),ry=Math.sin(a);
-   const {x,y}=landing(rx,ry);
+   const p=landing(rx,ry),{x,y}=p;
    let margin=Infinity,exposure=0;
    for(const z of zones){
-    const d=distanceToAxis(z,{x,y});
+    const d=distanceToAxis(z,p);
     const gap=Math.max(d-z.r,z.inner?z.inner-d:-Infinity);
-    if(gap<0)exposure+=1/(.15+z.ttl);
+    if(d<z.r&&d>=(z.inner||0))exposure+=1/(.15+z.ttl);
     margin=Math.min(margin,gap)
    }
-   // Prefer a clear landing over travel distance, then leave room along the edges.
+   // A route out of all telegraphs beats any covered landing. Favour
+   // space to keep attacking without falling straight into a nearby pack.
    const room=Math.min(45,x-43,1237-x,y-197,604-y);
-   const score=-1000*exposure+Math.min(45,margin)+room*.45+Math.cos(a-start)*12;
-   if(!best||score>best.score)best={x,y,dx:directed?dx:rx,dy:directed?dy:ry,safe:!exposure,score,directed,hero:u}
+   // New routes allow a little more approach time than the one on-screen,
+   // so an enemy just crossing the boundary won't keep flipping the arrow.
+   const safe=!exposure,risk=evadeEnemies&&safe?landingRisk(p,1.12):0;
+   const inRange=evadeEnemies&&attacking&&safe&&units.some(e=>!e.ally&&life(e)&&D(e,p)<=u.range+5);
+   const score=-1000*exposure+Math.min(45,margin)+room*.45+Math.cos(a-start)*12-risk*90+(inRange?24:0);
+   if(!best||(safe!==best.safe?safe:score>best.score))
+    best={x,y,dx:directed?dx:rx,dy:directed?dy:ry,safe,score,risk,directed,hero:u}
+  }
+  if(keep){
+   if(!best.safe||keep.risk<=best.risk)return keep;
+   // Give a changed arrow time to be read. Fresh red zones and manual
+   // direction bypass this lock immediately.
+   best.holdUntil=time+.1
   }
   return best
  }
@@ -985,8 +1027,17 @@ function create(s,m,finish,notify,difficulty=1){
        if(inReach(stance,anchor,peer)&&!inReach(stance,pushed,peer))bias=-sign
       }
      }
-     u.x+=wx*(1+bias);u.y+=wy*(1+bias);
-     v.x-=wx*(1-bias);v.y-=wy*(1-bias);
+     // An ally squeezing past mustn't undo a completed escape while the
+     // player waits for impact. Don't transfer the extra push to the ally.
+     let stay=false;
+     if((u===general||v===general)&&u.ally&&v.ally&&!command&&!manual&&
+        !general.vx&&!general.vy&&waiting()){
+      const step=u===general?1+bias:bias-1;
+      const p={x:C(general.x+wx*step,43,1237),y:C(general.y+wy*step,197,604)};
+      stay=zones.some(z=>!contains(z,general)&&contains(z,p))
+     }
+     if(!stay||u!==general){u.x+=wx*(1+bias);u.y+=wy*(1+bias)}
+     if(!stay||v!==general){v.x-=wx*(1-bias);v.y-=wy*(1-bias)}
      // An earlier unit can get pushed off the field after its own turn.
      // Keep the fire check and escape plan on reachable ground.
      if(rain?.length&&soldier(v)){v.x=C(v.x,43,1237);v.y=C(v.y,197,604)}
@@ -1002,7 +1053,7 @@ function create(s,m,finish,notify,difficulty=1){
    if(z.ttl>0)continue;
    list.splice(i,1);
    if(list===zones)impact(z,ours,rain);
-   if(list===bolts){const v=z.target;if(life(v)&&Math.hypot(v.x-z.ex,v.y-24-z.ey)<63){strike(z.src,v,z.dmg,false,z.follow&&z.follow===report.breaks);Fx.emit('arrowhit',v.x,v.y-25)}}
+   if(list===bolts){const v=z.target;if(life(v)&&arrowHits(z,v)){strike(z.src,v,z.dmg,false,z.follow&&z.follow===report.breaks);Fx.emit('arrowhit',v.x,v.y-25)}}
   }
   route=zones.length?escapeGuide():null;
   if(duel&&report.kills)resolve(true);
