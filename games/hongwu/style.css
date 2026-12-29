@@ -743,3 +743,30 @@ button.primary:not(:disabled):hover{filter:brightness(1.18);border-color:#f5d29b
  .panel-result .summary:not(.duel-summary) h3{grid-row:1/3;margin:0}
  .panel-result .summary:not(.duel-summary) .eyebrow{grid-column:2}
 }
+
+/* A bottle preview stays in its own slot, leaving the counter prompt free. */
+.fighter-name{position:relative}
+.fighter-name:has(#med-gain:not(:empty)) #bname span{visibility:hidden}
+#med-gain:not(:empty){position:absolute;right:0;top:50%;transform:translateY(-50%);padding:1px 4px;white-space:nowrap;font:700 clamp(11px,1.26cqw,20px)/1.12 var(--serif);color:#c7ffe0;background:#134138;box-shadow:inset 0 0 0 1px #74cd9e9c;letter-spacing:0;pointer-events:none}
+.stage .combatant.wounded{border-color:#ff976b;box-shadow:inset 0 0 15px #b72f235c,0 0 8px #cd3c255e}
+.combatant.wounded #bhealth{color:#ffb396;font-weight:700}
+.stage .strip .medicine{font-variant-numeric:tabular-nums}
+.stage .medicine i:not(:empty){white-space:pre-line;text-align:center;letter-spacing:0;color:#ccebd5;background:#172724;font:700 1.18cqw/1.19 var(--serif)}
+.stage .medicine.needs-med:after{content:"";position:absolute;right:1px;top:1px;width:clamp(7px,.75cqw,12px);aspect-ratio:1;background:#a1ffce;clip-path:polygon(0 0,100% 0,100% 100%);pointer-events:none}
+.stage .medicine.critical-med:after{content:"!";clip-path:none;background:none;color:#fff0b8;font:900 clamp(13px,1.31cqw,21px)/1 Georgia}
+.stage .strip .medicine.needs-med{border-color:#93ffcb;box-shadow:0 0 9px #52f1ad7d}
+.stage .medicine.needs-med i{background:linear-gradient(110deg,#185644,#0c4035);color:#deffeb}
+.stage .strip .medicine.critical-med{border-color:#ffbf83;box-shadow:0 0 12px #ed5c2cb0}
+.stage .medicine.critical-med i{background:linear-gradient(115deg,#9b341c,#662013);color:#fff0c2}
+.stage .medicine.spent{color:#b9b5a8;background:#18201f}
+@media(orientation:landscape) and (min-width:1001px) and (min-height:531px){
+ .stage .medicine small{position:relative;z-index:1}
+ .stage .medicine i:not(:empty){padding-left:2.25cqw}
+}
+@media(orientation:landscape) and (max-width:1000px),(orientation:landscape) and (max-height:530px){
+ .stage .medicine i:not(:empty){font-size:clamp(11px,1.82cqw,16px)}
+}
+@media(orientation:portrait){
+ .stage .medicine i:not(:empty){font-size:14px}
+ #med-gain:not(:empty){font-size:clamp(11px,2.6cqw,14px)}
+}

@@ -161,8 +161,8 @@ function settings(){
 }
 function help(){
  dialog('help','征战指南',`<div class="guide"><div><h3>亲自出战</h3>${[
- ['WASD / 方向键','移动武将'],['J / 点敌人','按住追击连打，点敌锁定'],['空格','闪避，方向可自选'],['Q','横扫、突斩、箭雨或护阵'],['E','击鼓，振奋七秒并治疗将士'],['R','服药，每战两次'],['1 – 4','切换在场武将'],['Esc','暂停或返回']].map(([k,v])=>`<div class="between"><kbd>${k}</kbd><span>${v}</span></div>`).join('')}</div>
- <div><h3>调兵遣将</h3><p>头像左上角的数字是绝技冷却秒数，金菱表示已就绪。换将会保留各人的冷却。陆骁和柳青鸾可先点选敌人再出招，附近有首领正在蓄力时，优先破招。</p><p>触屏拖动战场即可移动，松手停步。长按普攻可自动追击，同时拖动能控制走位。脚下出现红区时，松开方向再闪避，会沿青色箭头脱险。长按普攻会等这招落下后再追击。想马上追击可松开再按。</p><p>亲战、指挥和暂停布阵时都能击鼓。绿色数字表示可治疗人数。七秒内我军普攻伤害提高 35%，所受伤害降低 22%。将士立即回复自身气血上限的 15%，实际回血者脚边亮起绿十字。粮车只减伤。战鼓冷却十八秒，主将习得「擂鼓」可缩短到十二秒。</p><p>按 <kbd>Tab</kbd> 拉远视角，战场放慢到一成速度。空格暂停布阵，切回亲战恢复常速。按住 J 或「普攻」切到指挥，切回后会继续连打。中途松开就会停止。触屏上可用另一根手指调速、换将或下令。点地面移师，青旗标出目的地，红旗提示该处有危险。再点「固守」守住旗位，护粮时按 F 或点「追击弓手」，可锁定瞄准粮车的弓手。走位即可取消。「守粮」让部队回防粮车，粮车减伤两成。断粮箭来袭时，车旁的主将可以用青色亮起的绝技截箭。截箭只保护粮车，你仍需避开红圈。</p><p>指挥时点「集火」或按 <kbd>G</kbd>，可锁定主将附近的敌人，首领出现后改攻首领。首领蓄力时，用绝技命中或趁三名听令友军近身时再次下令「集火」破招。成功后有 1.6 秒反击时间，伤害增加五成。</p><p>将领抗命时，头像会显示剩余秒数。这时可以换将并切回亲战来接管。积案和误判可能导致抗命、扣兵。可在密报阁安抚将领或收回兵权。密报阁中三条线索有一条是假的，可交叉查证。</p>
+ ['WASD / 方向键','移动武将'],['J / 点敌人','按住追击连打，点敌锁定'],['空格','闪避，方向可自选'],['Q','横扫、突斩、箭雨或护阵'],['E','击鼓，振奋七秒并治疗将士'],['R','服药，每战两瓶，演武一瓶'],['1 – 4','切换在场武将'],['Esc','暂停或返回']].map(([k,v])=>`<div class="between"><kbd>${k}</kbd><span>${v}</span></div>`).join('')}</div>
+ <div><h3>调兵遣将</h3><p>金疮药由上阵武将共用，每瓶最多回复当前武将气血上限的 45%。药键显示余量和可回复的点数，半血时亮起。演武想拿「疾战」星，需在时限内不服药取胜。</p><p>头像左上角的数字是绝技冷却秒数，金菱表示已就绪。换将会保留各人的冷却。陆骁和柳青鸾可先点选敌人再出招，附近有首领正在蓄力时，优先破招。</p><p>触屏拖动战场即可移动，松手停步。长按普攻可自动追击，同时拖动能控制走位。脚下出现红区时，松开方向再闪避，会沿青色箭头脱险。长按普攻会等这招落下后再追击。想马上追击可松开再按。</p><p>亲战、指挥和暂停布阵时都能击鼓。绿色数字表示可治疗人数。七秒内我军普攻伤害提高 35%，所受伤害降低 22%。将士立即回复自身气血上限的 15%，实际回血者脚边亮起绿十字。粮车只减伤。战鼓冷却十八秒，主将习得「擂鼓」可缩短到十二秒。</p><p>按 <kbd>Tab</kbd> 拉远视角，战场放慢到一成速度。空格暂停布阵，切回亲战恢复常速。按住 J 或「普攻」切到指挥，切回后会继续连打。中途松开就会停止。触屏上可用另一根手指调速、换将或下令。点地面移师，青旗标出目的地，红旗提示该处有危险。再点「固守」守住旗位，护粮时按 F 或点「追击弓手」，可锁定瞄准粮车的弓手。走位即可取消。「守粮」让部队回防粮车，粮车减伤两成。断粮箭来袭时，车旁的主将可以用青色亮起的绝技截箭。截箭只保护粮车，你仍需避开红圈。</p><p>指挥时点「集火」或按 <kbd>G</kbd>，可锁定主将附近的敌人，首领出现后改攻首领。首领蓄力时，用绝技命中或趁三名听令友军近身时再次下令「集火」破招。成功后有 1.6 秒反击时间，伤害增加五成。</p><p>将领抗命时，头像会显示剩余秒数。这时可以换将并切回亲战来接管。积案和误判可能导致抗命、扣兵。可在密报阁安抚将领或收回兵权。密报阁中三条线索有一条是假的，可交叉查证。</p>
  <h3>从乡勇到开国</h3><p>红印为下一场主线，青印通往志怪秘境。完成五场主线回到应天登基。败退保留历练，可重打，已克复的地点可再战。通关后可在「演武台」单挑首领，每名武将分别记录最高星级和最快时间。</p><p>军营里点「武将操练」可先择将查看收益。等级落后的武将多得 27 点历练。查看列传、训练和修习都保留原主将。二级后进「武将」选流派，四级且胜两场可选进阶。攻城要打破城门，护粮战要保住粮车。脚下见红圈请及时闪避，拾取绿色药包回血。</p></div></div>
  <div class="actions">${btn(view==='battle'?'pause':'close','我知道了','primary')}</div>`,false,view==='battle'?'pause':'close')
 }
@@ -401,12 +401,12 @@ function finish(m,r){
 function retreatAdvice(m,r){
  if(m.id===1&&r.cart<=0)return '粮车失守。下令「守粮」可减少两成车损。校尉蓄力时，在车旁用绝技截箭。';
  const touch=navigator.maxTouchPoints>0;
- const counter=touch?'点亮起的绝技键':'按 Q';
- const heal=touch?'点药包':'按 R';
+ const counter=touch?'点亮起的绝技键':'按 Q ';
+ const heal=touch?'点药键':'按 R';
  const advice=[];
  if(m.id===1&&r.metBoss&&!r.intercepts&&!r.breaks)advice.push('在车旁'+(touch?'点亮起的青色绝技键':'按 Q')+'截箭，自己仍要闪避。');
  else if(!r.breaks&&r.metBoss)advice.push(m.boss+'蓄力时，'+counter+'破招。');
- if(r.medsUsed<2)advice.push('本场还剩 '+(2-r.medsUsed)+' 瓶药，气血低于一半时'+heal+'。');
+ if(r.medsUsed<2)advice.push('本场还剩 '+(2-r.medsUsed)+' 瓶药，气血降到一半时'+heal+'。');
  if(!advice.length)advice.push('可回营招兵，或切到指挥下令集火。');
  return advice.join('')
 }
@@ -477,7 +477,7 @@ function fight(m=W.missions[selected]){
  const speedButtons=[0,.1,1,2].map(r=>btn('speed'+r,r===0?'暂停':r+'×')).join('');
  app.innerHTML=`<section class="theatre${m.duel?' single':m.scene==='wall'?' siege':''}"><div class="stage"><canvas aria-label="战场，点击地面移动，点击敌人追击"></canvas>
  <div class="hudtop">
- <div class="combatant"><div id="currentpic"></div><div><b id="bname"></b><div class="hp"><i id="hpfill"></i></div><small id="bhealth"></small></div></div>
+ <div class="combatant"><div id="currentpic"></div><div><div class="fighter-name"><b id="bname"></b><span id="med-gain" role="status"></span></div><div class="hp"><i id="hpfill"></i></div><small id="bhealth"></small></div></div>
  <div class="aim"><b>${m.duel?m.boss:m.name}</b><small id="goal"></small><div id="bossLife" hidden><i></i></div></div>
  <div class="btools">${m.duel?'<div class="duel-clock"><b>45.0</b><small>秒</small></div>':btn('Tab','指挥　Tab','changemode')}${icon('pause','暂停','pause')}</div>
  </div>
@@ -523,7 +523,12 @@ function fight(m=W.missions[selected]){
    if(b.view.command)return;
    held.add(k);syncHolds()
   }
-  b.action(k);
+  const gain=b.action(k);
+  if(k==='KeyR'&&gain!==undefined){
+   // Keep healing feedback off the shared boss and command announcements.
+   const v=b.view;
+   medNote={hero:v.general,text:gain?'+'+gain:v.meds?'已满':'药尽',until:performance.now()+1150}
+  }
   if(k==='Tab'&&!m.duel){releaseMove();syncHolds()}
  };
  canvas.onpointerdown=e=>{
@@ -570,6 +575,10 @@ function fight(m=W.missions[selected]){
  let prev=-1,prevMode=null;
  const bossBar=$('#bossLife'),hp=$('#hpfill'),info=$('#bhealth'),goal=$('#goal'),cue=$('#cue'),hint=$('.hintline');
  const chase=$('.chase-archer'),modeKey=$('.changemode');
+ const medKey=$('[data-a="KeyR"]'),medCount=medKey.querySelector('span'),medText=medKey.querySelector('i');
+ const medResult=$('#med-gain'),combatant=$('.combatant');
+ medKey.classList.add('medicine');medKey.setAttribute('aria-keyshortcuts','R');
+ let medNote=null;
  const drumKey=$('[data-a="KeyE"]'),drumText=drumKey?.querySelector('i'),wheel=$('.wheel'),orders=$('.orders');
  const drumHelp='振奋七秒 · 普攻伤害提高 35%，受到的伤害降低 22%，将士回复至多 15% 气血';
  if(drumKey){
@@ -580,6 +589,26 @@ function fight(m=W.missions[selected]){
  const clock=$('.duel-clock b'),tracker=$('.duel-track');
  const team=[...document.querySelectorAll('.teammate')],skill=[...document.querySelectorAll('.skill i')],opts=[...document.querySelectorAll('.speed button,.orders button')];
  function write(el,val){if(el.textContent!==val)el.textContent=val}
+ function medicineHUD(v,g,now,fastDuel){
+  if(medNote&&(medNote.hero!==g||v.command||now>=medNote.until))medNote=null;
+  write(medResult,medNote?.text||'');
+  const gain=b.medicineGain(),ratio=g.hp/g.max;
+  const urgent=ratio<.32&&g.hp>0&&v.won===null;
+  combatant.classList.toggle('wounded',urgent);
+  const remind=gain>0&&!fastDuel&&ratio<=.5;
+  medKey.classList.toggle('needs-med',remind);
+  medKey.classList.toggle('critical-med',remind&&urgent);
+  medKey.classList.toggle('spent',!v.meds);
+  const count='药 ×'+v.meds,text=gain?count+'\n+'+gain:'';
+  const effect=!v.meds?'已用尽':v.command?'切回亲战可用':v.won!==null?'战斗结束':
+   !gain?'气血已满':(remind?(urgent?'气血告急，':'气血不超过一半，'):'')+'可回复 '+gain+' 点气血';
+  if(medCount.textContent!==count||medKey.title!=='金疮药 · '+effect){
+   write(medCount,count);write(medText,text);
+   medKey.title='金疮药 · '+effect;
+   medKey.setAttribute('aria-label','R 金疮药，剩余 '+v.meds+' 瓶，'+effect);
+   medKey.setAttribute('aria-disabled',String(!gain))
+  }
+ }
  function ordersHint(v,boss,count,formation,threat,guarded){
   const defending=v.cart&&v.order==='hold';
   if(boss?.cast&&count>=3)return count+' 人近身 · '+(navigator.maxTouchPoints?'点集火破招':'按 G 集火破招');
@@ -605,7 +634,7 @@ function fight(m=W.missions[selected]){
  function hud(now){
   const v=b.view,g=v.general;
   if(prev!==g.skin){
-   prev=g.skin;$('#currentpic').innerHTML=face(prev);$('#bname').textContent=g.name+'  ·  '+g.st.lv+' 级';
+   prev=g.skin;$('#currentpic').innerHTML=face(prev);$('#bname').innerHTML=esc(g.name)+'<span>  ·  '+g.st.lv+' 级</span>';
    const a=W.arts[prev];artLabel.textContent=a.verb;
    artKey.title=a.name+' · '+a.desc+' 冷却 '+g.st.cd+' 秒';
    artKey.setAttribute('aria-label','Q 绝技 · '+a.name+' · '+a.verb)
@@ -621,11 +650,12 @@ function fight(m=W.missions[selected]){
    teaching=!lessonDone
   }
   const status=boss?.cast?(teaching?'慢放 · ':'')+(v.cart?(next?.wagon?'第二箭':'第一箭'):boss.cast)+'　'+Math.max(.1,nextHit).toFixed(1)+' 秒':boss?boss.name+'　'+Math.ceil(boss.hp/boss.max*100)+'%':'';
+  const fastDuel=m.duel&&v.meds&&v.time<=m.par+1e-9;
   if(m.duel){
    const left=Math.max(0,m.limit-v.time);
    write(clock,(Math.ceil(left*10)/10).toFixed(1));clock.classList.toggle('urgent',left<10);
    write(goal,boss?boss.cast?status:(boss.broken>0?'破绽 · ':'气血 ')+Math.ceil(boss.hp/boss.max*100)+'%':v.won===null?'迎敌准备':'挑战结束');
-   write(tracker,(b.report.breaks?'已破甲':'铁甲 · 减伤 55%')+'　'+(v.meds&&v.time<=m.par?'疾战 '+Math.ceil(m.par-v.time)+' 秒':b.report.breaks>=2?'破势达成':'破势 '+b.report.breaks+'/2'));
+   write(tracker,(b.report.breaks?'已破甲':'减伤 55%')+'　'+(fastDuel?'无药疾战 '+Math.ceil(m.par-v.time)+' 秒':b.report.breaks>=2?'破势达成':'破势 '+b.report.breaks+'/2'));
    tracker.classList.toggle('shattered',b.report.breaks>0)
   }else write(goal,boss?status+(v.cart?' · '+progress:''):'第 '+Math.max(v.wave,1)+' / '+m.waves+' 波　'+progress);
   const gauge=boss||(v.gate&&b.objective.hp>0?b.objective:null);
@@ -679,7 +709,7 @@ function fight(m=W.missions[selected]){
     if(drumKey.style.getPropertyValue('--remaining')!==pct)drumKey.style.setProperty('--remaining',pct)
    }
   }
-  write($('.skill:last-child span'),'药 ×'+v.meds);
+  medicineHUD(v,g,now,fastDuel);
   const fire=b.zones.find(z=>!z.src&&Battle.contains(z,g));
   const inDanger=!!fire||b.zones.some(z=>Battle.contains(z,g));
   const count=boss?.cast?b.nearby(boss):0,near=count>=3;
@@ -715,7 +745,7 @@ function fight(m=W.missions[selected]){
     other?(touch?'换'+other.name+' · '+W.arts[other.skin].verb+'破招':'按 '+(other.skin+1)+' 换将 · Q 破招'):
     cartHelp?cartHelp:
     boss?.cast&&!v.cart&&g.cd<=0&&g.dash<=0?'靠近首领 · 绝技破招':
-    g.hp/g.max<.32&&v.meds?(touch?'气血告急 · 点击药包':'气血告急 · R 服药'):
+    g.hp/g.max<.32&&v.meds&&!fastDuel?(touch?'气血告急 · 点药键':'气血告急 · R 服药'):
     g.ward>0?'护阵减伤三成 · '+Math.ceil(g.ward)+' 秒':
     v.war>0?'普攻 +35% · 承伤 −22%':
     m.duel&&!b.report.breaks&&v.won===null?(touch?'长按普攻 · 亮起时点'+W.arts[g.skin].verb+'破甲':'按住 J 追击 · 绝技亮起时按 Q 破甲'):

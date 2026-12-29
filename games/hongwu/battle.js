@@ -17,11 +17,15 @@ function contains(z,u){
  return d<z.r&&d>=(z.inner||0)
 }
 const canHeal=u=>u.ally&&life(u)&&!u.fixed&&u.hp<u.max;
+// The HUD rounds each endpoint up. Never spend a bottle or take a drop
+// from a wounded teammate for a change invisible on that scale.
+const missingHP=u=>Math.ceil(u.max)-Math.ceil(u.hp);
+const afterDose=u=>Math.min(u.max,u.hp+u.max*.45);
 function create(s,m,finish,notify,difficulty=1){
  const units=[],bolts=[],strokes=[],zones=[],loot=[],labels=[],party=[],keys=new Set(),player={};
  const duel=!!m.duel,gate=!duel&&m.scene==='wall',cart=!duel&&m.id===1;
  if(duel)difficulty=1;
- const report={drums:0,drumHealing:0,warded:0,breaks:0,intercepts:0,time:0,issued:0,orders:0,refusals:[],wounded:[],casualties:[],saved:0,kills:0,losses:0,dodges:0,cart:0,performance:s.heroes.map(()=>({used:false,taken:0,damage:0,dodges:0,kills:0,lead:0}))};
+ const report={drums:0,drumHealing:0,medHealing:0,warded:0,breaks:0,intercepts:0,time:0,issued:0,orders:0,refusals:[],wounded:[],casualties:[],saved:0,kills:0,losses:0,dodges:0,cart:0,performance:s.heroes.map(()=>({used:false,taken:0,damage:0,dodges:0,kills:0,lead:0}))};
  let time=0,flash=0,shake=0,ready=1,fire=4,wave=0,next=-1,won=null,done=false,command=false,rate=1,order='push',manual=null,meds=duel?1:2,beat=null,drum=0,war=0,parry=0,zoom=1,streak=0,streakCD=0,holding=0,unitId=1,hover=null;
  const resistance=s.heroes.map((h,i)=>h.open&&!duel?Intel.refuse(s,i):0);
  const active=duel?m.hero:s.active,stats=duel?World.duelStats(active):World.stats(s,active);
@@ -519,6 +523,10 @@ function create(s,m,finish,notify,difficulty=1){
   const escort=cart&&o==='focus'?(escortCount()?' · 留队护粮':' · 无兵护粮'):'';
   event(prefix+({hold:cart?'固守粮车':pin?'固守旗位':'就地固守',group:'向主将集结',point:'移师旗位',push:'全军出击',focus:focus+escort}[o]))
  }
+ function medicineGain(){
+  if(!meds||command||!life(general)||won!==null||done||duel&&report.kills)return 0;
+  return Math.ceil(afterDose(general))-Math.ceil(general.hp)
+ }
  function action(k){
   if(won!==null||done||duel&&report.kills)return;
   if(duel&&(k==='Tab'||k==='KeyE'||k.startsWith('Digit')))return;
@@ -562,7 +570,13 @@ function create(s,m,finish,notify,difficulty=1){
    manual=null;player.pursuit=null;dodge(general,dx,dy)
   }
   if(k==='KeyQ')art(general);
-  if(k==='KeyR'){if(meds<=0){event('金疮药已用尽');return}if(general.hp>=general.max){event('气血已满');return}meds--;general.hp=Math.min(general.max,general.hp+general.max*.45);Fx.sound('heal');Fx.emit('heal',general.x,general.y)}
+  if(k==='KeyR'){
+   const gain=medicineGain();
+   if(!gain)return 0;
+   meds--;general.hp=afterDose(general);report.medHealing+=gain;
+   Fx.sound('heal');Fx.emit('heal',general.x,general.y);
+   return gain
+  }
   if(k==='KeyJ'){
    player.waitFor=null;
    const enemies=rivals(true),target=manual?.target||closest(general,enemies);
@@ -626,8 +640,8 @@ function create(s,m,finish,notify,difficulty=1){
   }
   for(const list of [zones,labels,bolts,loot,strokes])for(let i=list.length-1;i>=0;i--){
    const z=list[i];
-   if(list===loot){z.life-=dt;const v=party.filter(h=>h&&life(h)&&h.hp<h.max&&D(h,z)<60).sort((a,b)=>(a===general?-1:a.hp/a.max)-(b===general?-1:b.hp/b.max))[0];
-    if(v||z.life<0){if(v){const healed=Math.min(57,v.max-v.hp);v.hp+=healed;say(v,'+'+Math.ceil(healed),'#b3f6ac');Fx.sound('heal');Fx.emit('heal',v.x,v.y)}list.splice(i,1)}continue}
+   if(list===loot){z.life-=dt;const v=party.filter(h=>life(h)&&missingHP(h)>0&&D(h,z)<60).sort((a,b)=>(a===general?-1:a.hp/a.max)-(b===general?-1:b.hp/b.max))[0];
+    if(v||z.life<0){if(v){const before=Math.ceil(v.hp);v.hp=Math.min(v.max,v.hp+57);say(v,'+'+(Math.ceil(v.hp)-before),'#b3f6ac');Fx.sound('heal');Fx.emit('heal',v.x,v.y)}list.splice(i,1)}continue}
    z.ttl-=dt;
    if(z.ttl>0)continue;
    list.splice(i,1);
@@ -639,7 +653,7 @@ function create(s,m,finish,notify,difficulty=1){
   else if(!party.some(life)||cart&&!life(objective))resolve(false);
   else if(duel&&time>=m.limit-1e-8){report.timeout=true;resolve(false)}
  }
- Fx.clear();return {s,m,units,party,bolts,strokes,zones,loot,labels,keys,player,report,canCounter,canIntercept,cartThreat,cartGuarded,escortCount,raider,nearby,focusTarget,formation,escapeGuide,waiting,action,point,dispatch,tick,objective,
+ Fx.clear();return {s,m,units,party,bolts,strokes,zones,loot,labels,keys,player,report,medicineGain,canCounter,canIntercept,cartThreat,cartGuarded,escortCount,raider,nearby,focusTarget,formation,escapeGuide,waiting,action,point,dispatch,tick,objective,
   get view(){return {time,takeoverAt,flash,shake,ready,fire,wave,next,won,done,command,rate,order,manual,meds,beat,drum,war,streak,general,gate,cart}}}
 }
 return {create,contains,canHeal}

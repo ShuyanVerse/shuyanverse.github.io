@@ -205,6 +205,7 @@ function settle(s,m,r){
  if(r.dodges)report('闪避 '+r.dodges+' 次','谋略 +'+r.dodges);
  if(m.id===1)report('粮车剩余 '+Math.ceil(r.cart)+'%',r.intercepts?'截下断粮箭 '+r.intercepts+' 次':r.cart<=0?'粮车失守':r.cart>60?'守住六成以上':'粮道告急');
  if(r.drums)report('击鼓 '+r.drums+' 次',r.drumHealing?'共回复 '+Math.max(1,Math.round(r.drumHealing))+' 点气血':'将士满血 · 仅振奋');
+ if(r.medsUsed)report('服药 '+r.medsUsed+' 次','共回复 '+r.medHealing+' 点气血');
  if(r.warded)report('震山河 · 护阵','为我方抵挡 '+Math.round(r.warded)+' 点伤害');
  s.time+=Math.round(r.time);s.orders+=r.orders;
  s.lord.command+=r.orders*3+Math.min(20,r.saved)+ (r.win?9:2);s.lord.wit+=(r.win?12:3)+r.dodges;
