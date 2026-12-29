@@ -4,6 +4,12 @@ const heroNames=['沈砚','陆骁','柳青鸾','秦烈'], traits=['沉稳','勇�
 const weapons=['长枪','环刀','角弓','铁盾'],ranks=['布衣','义军','千户','吴国公','吴王','皇帝'];
 const campNames=['濠州乡勇','红巾义军','渡江先锋','应天水陆营','吴军精锐','大明禁军'];
 const deeds=['武艺','统军','守御'];
+const arts=[
+ {name:'横扫千军',verb:'横扫',desc:'横扫身边敌人，击退并震慑杂兵。',power:2.85},
+ {name:'烈风斩',verb:'突斩',desc:'提刀突进，斩穿沿途敌人。',power:3.12},
+ {name:'流星矢',verb:'箭雨',desc:'远射箭雨，优先压制蓄力的首领。',power:2.42},
+ {name:'震山河',verb:'护阵',desc:'震击周围敌人，附近友军与粮车减伤三成，持续 4 秒。',power:1.95}
+];
 const styles=[
  [['破军枪','对敌将额外造成四成伤害'],['百战枪','扫击更快，绝技范围扩大'],['镇军枪','任主将时，部众伤害提升两成']],
  [['断岳刀','对敌将额外造成四成伤害'],['回风刀','扫击更快，绝技范围扩大'],['陷阵刀','任主将时，部众伤害提升两成']],
@@ -33,7 +39,7 @@ const tactics=[
 ];
 const missions=[
  ['淮右烽烟','濠州','至正十二年 · 1352','yard','黑风寨主','general','狼群趁着流民逃荒，扑向了村口。朱重八托你守住这最后一车粮。山匪已经闻风而来。','扫清村口，击败黑风寨主','按住 J 或普攻自动追击。用方向键或拖动走位，红圈亮起时闪避。',3,1],
- ['粮道伏兵','滁州','至正十三年 · 1353','yard','拦江校尉','general','滁州城外，运粮的车辙一路延伸到林子里，忽然断了。伏兵图的正是军粮。','守住粮车，击退三波伏兵','不能让粮车被毁。按 Tab 切入指挥，向队伍下达守粮军令。',3,2],
+ ['粮道伏兵','滁州','至正十三年 · 1353','yard','拦江校尉','general','滁州城外，运粮的车辙一路延伸到林子里，忽然断了。伏兵图的正是军粮。','守住粮车，击退三波伏兵','按 Tab 下令守粮。集火首领时，会留一队士兵护粮。',3,2],
  ['渡江取城','应天','至正十六年 · 1356','wall','守门都尉','general','江南春汛刚退。趁守军尚未增援，打开城门，应天就能成为立足江南的根基。','摧毁城门，击败守门都尉','靠近城门攻击。城门倒下后守将将率亲兵迎战。',3,3],
  ['鄱阳烈焰','鄱阳湖','至正二十三年 · 1363','water','连舟统领','general','湖上敌舟首尾相连。风向忽变，火借风势，烧上了甲板。一寸船板也不能退。','避开火雨，击败连舟统领','火雨落点会提前显现。用闪避穿过火场，弓手可以远射。',4,4],
  ['平江决战','平江','至正二十七年 · 1367','wall','镇城大将','general','平江城内最后一道防线仍在顽抗。拿下这座城，回到应天，便可告祭山河。','破门，平定守军，班师应天','破门后守将才会出战。击鼓振奋全军，保留绝技迎战大将。',4,5],
@@ -82,7 +88,10 @@ function manage(s,k,n){
 function stats(s,i){
  const h=s.heroes[i],lv=level(h),a=armyLevel(s),l=lordLevel(s),gear=h.gear,sp=h.path;
  const skill=sp>=0&&h.branch>=0&&canStudy(h)?sp*2+h.branch:-1;
- return {lv,skill,hp:295+lv*35+(gear===0?80:0)+Math.min(140,h.guard*.4)+(i===3?80:0),power:(29+lv*4+Math.min(12,h.art*.035))*(gear===1?1.24:1)*(h.feats.includes('破阵')?1.08:1)*(i===1?1.12:1),range:i===2?405:123,cd:(gear===2?4.9:7)-(skill===3?1:0),tempo:sp===1?.79:1,rad:skill===3?258:sp===1?216:176,anti:sp===0?1.4:1,
+ const rad=skill===3?258:sp===1?216:176;
+ const reach=i===1?285:i===2?510:rad;
+ const splash=i===1?rad-102:i===2?rad-40:rad;
+ return {lv,skill,hp:295+lv*35+(gear===0?80:0)+Math.min(140,h.guard*.4)+(i===3?80:0),power:(29+lv*4+Math.min(12,h.art*.035))*(gear===1?1.24:1)*(h.feats.includes('破阵')?1.08:1)*(i===1?1.12:1),range:i===2?405:123,cd:(gear===2?4.9:7)-(skill===3?1:0),tempo:sp===1?.79:1,rad,reach,splash,anti:sp===0?1.4:1,
  troopHp:(76+9*a+s.holdings[2]*10+(skill===4?28:0))*(gear===0?1.25:1),
  troopDmg:(8+a*1.4+l*.8+Math.min(6,h.lead*.025))*(sp===2?1.2:1)*(gear===1?1.15:1)*(.69+Math.min(100,s.morale+(gear===2?12:0))*.0045)}
 }
@@ -95,12 +104,13 @@ function settle(s,m,r){
  const advanced=r.win&&!m.side&&m.id===s.chapter,first=!s.wins[m.id],rows=[],newcomers=[];
  const report=(k,v)=>rows.push([k,v]);
  if(r.breaks){const bonus=5*Math.min(3,r.breaks);s.lord.wit+=bonus;report('破招 '+r.breaks+' 次','谋略 +'+bonus)}
+ if(r.warded)report('震山河 · 护阵','为我方抵挡 '+Math.round(r.warded)+' 点伤害');
  s.time+=Math.round(r.time);s.orders+=r.orders;
  s.lord.command+=r.orders*3+Math.min(20,r.saved)+ (r.win?9:2);s.lord.wit+=(r.win?12:3)+r.dodges;
  s.army.attack+=Math.round(r.kills*1.7);s.army.hold+=Math.min(35,r.saved)+(m.id===1&&r.win?40:0);s.army.practice+=r.win?27:10;
  for(const [i,d] of r.performance.entries()){
   const h=s.heroes[i];if(!h.open||!d.used)continue;const old=level(h),before=h.feats.length;
-  const art=Math.min(120,Math.floor(d.damage/34)+d.kills*4+6),guard=Math.min(60,Math.floor(d.taken/17)+d.dodges*6+(m.id===1&&r.win?24:2)),lead=Math.min(52,Math.round(d.lead/2)+r.orders*3+(r.win?12:3));
+  const art=Math.min(120,Math.floor(d.damage/34)+d.kills*4+6),guard=Math.min(60,Math.floor(d.taken/17)+(i===3?Math.min(12,Math.ceil((r.warded||0)/15)):0)+d.dodges*6+(m.id===1&&r.win?24:2)),lead=Math.min(52,Math.round(d.lead/2)+r.orders*3+(r.win?12:3));
   h.art+=art;h.guard+=guard;h.lead+=lead;if(r.win)h.wins++;
   if(d.kills>=7&&!h.feats.includes('破阵'))h.feats.push('破阵');
   if(d.dodges>=3&&!h.feats.includes('踏风'))h.feats.push('踏风');
@@ -129,5 +139,5 @@ function settle(s,m,r){
  if(r.losses||advanced)report('归营兵员',beforeTroops+' → '+s.troops+' 人'+(advanced?'　含新募乡勇':''));
  return {rows,advanced,newcomers}
 }
-return {tactics,branches,canStudy,deploy,missions,heroNames,traits,kinds,weapons,ranks,campNames,deeds,styles,gear,level,lordLevel,armyLevel,init,log,norm,manage,stats,settle,unlocks,decrees,choose,clamp};
+return {arts,tactics,branches,canStudy,deploy,missions,heroNames,traits,kinds,weapons,ranks,campNames,deeds,styles,gear,level,lordLevel,armyLevel,init,log,norm,manage,stats,settle,unlocks,decrees,choose,clamp};
 })();

@@ -77,6 +77,10 @@ function dialog(id,heading,content,narrow=false,close='close'){
  const focused=old&&document.activeElement.dataset?.a;
  modal=id;app.inert=true;layer.hidden=false;match?.resetInput?.();
  layer.innerHTML=`<div role="dialog" aria-modal="true" aria-label="${heading}" class="paper ${narrow?'narrow':''} panel-${id}"><header><h2>${heading}</h2>${close?icon('cross','关闭',close):''}</header><div class="paperbody">${content}</div></div>`;
+ if(id==='mission'){
+  const panel=layer.firstElementChild,footer=$('.panel-mission .actions');
+  panel.append(footer)
+ }
  $('.paperbody').scrollTop=top;
  const selectedBtn=focused&&layer.querySelector('[data-a="'+focused+'"]:not(:disabled)');
  (selectedBtn||layer.querySelector('button:not(:disabled)'))?.focus({preventScroll:true})
@@ -97,8 +101,8 @@ function settings(){
 }
 function help(){
  dialog('help','征战指南',`<div class="guide"><div><h3>亲自出战</h3>${[
- ['WASD / 方向键','移动武将'],['J / 点敌人','按住追击连打，点敌锁定'],['空格','沿移动方向闪避'],['Q','范围绝技'],['E','击鼓提振，恢复全军'],['R','服药，每战两次'],['1 – 4','切换在场武将'],['Esc','暂停或返回']].map(([k,v])=>`<div class="between"><kbd>${k}</kbd><span>${v}</span></div>`).join('')}</div>
- <div><h3>调兵遣将</h3><p>触屏拖动战场即可移动，松手停步。长按普攻可自动追击，同时拖动能控制走位。</p><p>按 <kbd>Tab</kbd> 拉远视角，战场放慢到一成速度。点地面指定驻守位置，或下令出击、集结、固守、集火。空格暂停布阵，切回亲战恢复常速。</p><p>首领蓄力时，用绝技命中或趁三名友军近身时下令「集火」破招。成功后有 1.6 秒反击时间，伤害增加五成。</p><p>将领自行判断战况。积案和误判可能导致抗命、扣兵。可在密报阁安抚将领或收回兵权。密报阁中三条线索有一条是假的，可交叉查证。</p>
+ ['WASD / 方向键','移动武将'],['J / 点敌人','按住追击连打，点敌锁定'],['空格','沿移动方向闪避'],['Q','横扫、突斩、箭雨或护阵'],['E','击鼓提振，恢复全军'],['R','服药，每战两次'],['1 – 4','切换在场武将'],['Esc','暂停或返回']].map(([k,v])=>`<div class="between"><kbd>${k}</kbd><span>${v}</span></div>`).join('')}</div>
+ <div><h3>调兵遣将</h3><p>头像上的金菱表示绝技已就绪。换将会保留各人的冷却。陆骁和柳青鸾可先点选敌人再出招，附近有首领正在蓄力时，优先破招。</p><p>触屏拖动战场即可移动，松手停步。长按普攻可自动追击，同时拖动能控制走位。</p><p>按 <kbd>Tab</kbd> 拉远视角，战场放慢到一成速度。点地面指定驻守位置，或下令出击、集结、固守、集火。空格暂停布阵，切回亲战恢复常速。</p><p>首领蓄力时，用绝技命中或趁三名友军近身时下令「集火」破招。成功后有 1.6 秒反击时间，伤害增加五成。</p><p>将领自行判断战况。积案和误判可能导致抗命、扣兵。可在密报阁安抚将领或收回兵权。密报阁中三条线索有一条是假的，可交叉查证。</p>
  <h3>从乡勇到开国</h3><p>红印为下一场主线，青印通往志怪秘境。完成五场主线回到应天登基。败退保留历练，可重打，已克复的地点可再战。</p><p>训练或立功可提升武将等级。二级后进「武将」选流派，四级且胜两场可选进阶。攻城要打破城门，护粮战要保住粮车。脚下见红圈请及时闪避，拾取绿色药包回血。</p></div></div>
  <div class="actions">${btn(view==='battle'?'pause':'close','我知道了','primary')}</div>`,false,view==='battle'?'pause':'close')
 }
@@ -120,6 +124,10 @@ function map(){
  <div class="destination"><div><small>${end?'应天 · 大明':'主线 · 第'+cn[s.chapter+1]+'战'}</small><strong>${end?'开国称帝':W.missions[s.chapter].name}</strong></div>${btn(end?'ending':'mission:'+s.chapter,(end?ic('crown')+'登基':ic('sword')+'出征')+ic('right',18),'primary')}</div></div></section>`;
  if(s.decrees.length<Math.min(4,s.chapter))decree()
 }
+function artInfo(i){
+ const a=W.arts[i],cd=W.stats(s,i).cd;
+ return `<div class="artinfo"><b>${a.name}</b><span>冷却 ${cd} 秒</span><small>${a.desc}</small></div>`
+}
 function mission(i){
  const m=W.missions[i],off=W.unlocks[i]>s.chapter;
  if(off){tip('先完成「'+W.missions[W.unlocks[i]-1].name+'」');return}
@@ -129,6 +137,7 @@ function mission(i){
  <details class="scout"><summary>探报 · ${m.boss}的「${W.tactics[i][0]}」</summary>
  <p>${W.tactics[i][1]}</p><p>蓄力时首领会格挡。亲战用绝技命中，或三名友军近身后下令集火，可打断招式。破招后有 1.6 秒反击时间。</p></details><div class="march">随军兵员 ${W.deploy(s,m)} 人${i===0&&!s.wins[0]?`　·　${Math.min(3,s.troops-3)} 人留守村口`:'' }${Intel.penalty(s)?btn('intel','扣兵 '+Intel.penalty(s)+' 人 · 查密报'):''}</div>
  <div class="roster">${s.heroes.map((h,j)=>!h.open?'':btn('lead:'+j,face(j)+h.name,j===s.active?'selected':'')).join('')}</div>
+ ${artInfo(s.active)}
  <div class="actions">${btn('camp','整备')+btn('fight',ic('sword')+(s.wins[i]?'再战':'出战')+' · '+modes[prefs.diff],'primary')}</div>`,true)
 }
 function res(){return `<div class="balance">${ic('coin',17)} 银两 ${s.silver}　${ic('food',17)} 粮草 ${s.food}　${ic('flag',17)} 军心 ${s.morale}</div>`}
@@ -152,6 +161,7 @@ function heroes(){
  <div class="dim">武艺 ${h.art}　守御 ${h.guard}　统军 ${h.lead}</div>
  <div class="xp"><i style="width:${(h.art+h.lead+h.guard)%90/90*100}%"></i></div>
  <small>距下一级还需 ${90-(h.art+h.lead+h.guard)%90} 历练</small>
+ ${artInfo(i)}
  <h4>天赋</h4>${h.feats.map(t=>`<small>${t}　${perks[t]}</small>`).join('')||'<small>击杀、闪避、护粮可在实战中觉醒天赋。</small>'}
  </div><div><div class="between"><h4>武学流派</h4><small>${lv<2?'二级解锁':h.path<0?'首次修习免费':'改修 20 银，重置进阶'}</small></div>
  <div class="choices">${W.styles[i].map(([title,d],j)=>btn('path:'+j,`<span>${title}</span><small>${d}</small>${h.path===j?ic('check'):''}`,h.path===j?'selected':'',lv<2?'disabled':'')).join('')}</div>
@@ -184,12 +194,12 @@ function finish(m,r){
 function showResult(){
  const {m,r,conclusion:c}=over;
  dialog('result',m.name+' · 战报',`<div class="summary"><div class="eyebrow">${m.place}　·　${Math.floor(r.time)} 秒</div><h3>${r.win?'大捷':'兵退重整'}</h3><div>击退 ${r.kills} 人　·　退阵 ${r.losses} 人　·　军令 ${r.orders} 道</div></div>
- ${!r.win?`<p>${m.id===1&&r.cart<=0?'粮车失守，下一战可在指挥视角下令固守粮车。':'武将均已负伤。可前往军营整备，或切入指挥视角调兵。'}已保留本次历练。${r.breaks?'':'下次可趁首领蓄力时贴身用绝技破招。'}</p>`:c.advanced?`<p>主公晋为「${W.ranks[s.chapter]}」。${s.chapter===5?'班师应天，准备登基。':'密报阁收到一封新的军情。'}</p>`:''}
+ ${!r.win?`<p>${m.id===1&&r.cart<=0?'粮车失守，下一战可在指挥视角下令固守粮车。':'武将均已负伤。可前往军营整备，或切入指挥视角调兵。'}已保留本次历练。${r.breaks?'':'下次可趁首领蓄力时用绝技破招。'}</p>`:c.advanced?`<p>主公晋为「${W.ranks[s.chapter]}」。${s.chapter===5?'班师应天，准备登基。':'密报阁收到一封新的军情。'}</p>`:''}
  <div class="reward">${c.rows.map(([k,d])=>`<div class="between"><b>${k}</b><span>${d}</span></div>`).join('')}</div>
  <div class="actions">${!r.win?btn('map','返回营地')+btn('fight','再战','primary'):btn(c.advanced&&s.chapter===5?'ending':'map',c.advanced&&s.chapter===5?'应天登基':c.advanced?'军帐议事':'返回舆图','primary')}</div>`,true,'')
 }
 function pause(){
- if(match)dialog('pause','战场暂停',`<p>${match.m.goal}</p><div class="decisions">${btn('close','继续征战','primary')+btn('help','征战指南')+btn('settings','游戏设置')+btn('retreat','撤回营地')}</div>`,true)
+ if(match)dialog('pause','战场暂停',`<p>${match.m.goal}</p>${artInfo(match.view.general.skin)}<div class="decisions">${btn('close','继续征战','primary')+btn('help','征战指南')+btn('settings','游戏设置')+btn('retreat','撤回营地')}</div>`,true)
 }
 function retreat(){dialog('retreat','鸣金收兵',`<p>放弃本场的战功与历练，回到出战前的进度。</p><div class="actions">${btn('pause','取消')+btn('map','确认撤回','primary')}</div>`,true,'pause')}
 function fight(){
@@ -202,7 +212,7 @@ function fight(){
  <div class="aim"><b>${m.name}</b><small id="goal"></small><div id="bossLife" hidden><i></i></div></div>
  <div class="btools">${btn('Tab','指挥　Tab','changemode')+icon('pause','暂停','pause')}</div>
  </div>
- <div class="team">${s.heroes.map((a,j)=>!a.open?'':btn('Digit'+(j+1),face(j)+`<small>${j+1}</small><i class="squad-vital"></i>`,'teammate','title="'+a.name+'" aria-label="接管'+a.name+'"')).join('')}</div>
+ <div class="team">${s.heroes.map((a,j)=>!a.open?'':btn('Digit'+(j+1),face(j)+`<small>${j+1}</small><i class="squad-vital"></i><i class="squad-art" aria-hidden="true"></i>`,'teammate','title="'+a.name+'" aria-label="接管'+a.name+'"')).join('')}</div>
  <div class="cue" id="cue"></div><div class="joystick" aria-hidden="true" hidden><i></i></div>
  <div class="bottombar">
  <div class="speed strip" hidden>${speedButtons}</div>
@@ -245,6 +255,14 @@ function fight(){
   releaseMove()
  };
  canvas.onlostpointercapture=canvas.onpointercancel=e=>{if(drag?.id===e.pointerId)releaseMove()};
+ // Browsers can omit a click for a second finger while the first is held.
+ // Trigger combat actions on contact. Keyboard activation still uses click.
+ for(const el of document.querySelectorAll('.wheel .skill:not([data-a="KeyJ"]),.teammate')){
+  el.onpointerdown=e=>{
+   if(e.button!==0||modal||match!==b||el.disabled)return;
+   b.action(el.dataset.a)
+  }
+ }
  hit.onpointerdown=e=>{
   if(modal||match!==b||attackId!==null||e.button!==0)return;
   attackId=e.pointerId;hit.setPointerCapture(e.pointerId);hit.classList.add('pressed');b.keys.add('mouse');b.action('KeyJ')
@@ -253,11 +271,17 @@ function fight(){
  $('.stage').oncontextmenu=e=>e.preventDefault();
  let prev=-1,prevMode=null;
  const bossBar=$('#bossLife'),hp=$('#hpfill'),info=$('#bhealth'),goal=$('#goal'),cue=$('#cue'),hint=$('.hintline');
+ const artKey=$('[data-a="KeyQ"]'),artLabel=artKey.querySelector('span');
  const team=[...document.querySelectorAll('.teammate')],skill=[...document.querySelectorAll('.skill i')],opts=[...document.querySelectorAll('.speed button,.orders button')];
  function write(el,val){if(el.textContent!==val)el.textContent=val}
  function hud(now){
   const v=b.view,g=v.general;
-  if(prev!==g.skin){prev=g.skin;$('#currentpic').innerHTML=face(prev);$('#bname').textContent=g.name+'  ·  '+g.st.lv+' 级'}
+  if(prev!==g.skin){
+   prev=g.skin;$('#currentpic').innerHTML=face(prev);$('#bname').textContent=g.name+'  ·  '+g.st.lv+' 级';
+   const a=W.arts[prev];artLabel.textContent=a.verb;
+   artKey.title=a.name+' · '+a.desc+' 冷却 '+g.st.cd+' 秒';
+   artKey.setAttribute('aria-label','Q 绝技 · '+a.name+' · '+a.verb)
+  }
   hp.style.width=100*g.hp/g.max+'%';write(info,Math.ceil(g.hp)+' / '+Math.ceil(g.max)+'　　我军 '+b.units.filter(u=>u.ally&&u.hp>0&&!u.fixed).length);
   const boss=b.units.find(u=>u.boss&&u.hp>0);
   const foes=b.units.filter(u=>!u.ally&&!u.fixed&&u.hp>0).length;
@@ -271,22 +295,38 @@ function fight(){
    prevMode=v.command;$('.speed').hidden=$('.orders').hidden=!v.command;$('.wheel').hidden=$('.bhelp').hidden=v.command;
    $('.changemode').textContent=(v.command?'亲战':'指挥')+'　Tab';$('.stage').classList.toggle('strategic',v.command)
   }
-  team.forEach((el,i)=>{el.classList.toggle('active',g.skin===i);const unit=b.party[i],pct=Math.max(0,Math.ceil(unit.hp/unit.max*100));el.disabled=!pct;if(el.dataset.hp!==String(pct)){el.dataset.hp=pct;el.style.setProperty("--life",pct+"%");el.classList.toggle("wounded",pct<=32);el.title=unit.name+"　"+(pct?pct+"%":"已退阵")}});
+  const counter=b.canCounter(boss);
+  const other=!counter&&boss?.cast&&!v.command&&b.party.find(u=>u&&u!==g&&b.canCounter(boss,u));
+  team.forEach(el=>{
+   const i=Number(el.dataset.a.slice(-1))-1,unit=b.party[i];
+   const pct=Math.ceil(100*unit.hp/unit.max),cool=Math.ceil(unit.cd);
+   el.classList.toggle('active',g===unit);
+   el.classList.toggle('available',!!pct&&cool===0);
+   el.classList.toggle('break-ready',unit===other);
+   if(el.dataset.hp!==String(pct)||el.dataset.cool!==String(cool)){
+    el.disabled=!pct;el.dataset.hp=pct;el.dataset.cool=cool;
+    el.style.setProperty('--life',pct+'%');el.classList.toggle('wounded',pct<=32);
+    el.title=unit.name+'　'+(pct?pct+'% · '+W.arts[i].name+(cool?' '+cool+' 秒':' 就绪'):'已退阵');
+    el.setAttribute('aria-label','接管'+el.title)
+   }
+  });
   if(v.command)opts.forEach(el=>{el.classList.toggle('selected',[v.order,'speed'+v.rate].includes(el.dataset.a))});
-  else [0,g.dodge,g.cd,v.drum,0].forEach((cd,i)=>write(skill[i],cd>0?cd.toFixed(1):''));
+  else [0,g.dodge,g.cd,v.drum,0].forEach((cd,i)=>write(skill[i],cd>0?Math.max(.1,cd).toFixed(1):''));
   write($('.skill:last-child span'),'药 ×'+v.meds);
   const inDanger=b.zones.some(z=>Battle.contains(z,g)&&z.ttl>.08);
   const near=boss?.cast&&b.units.filter(u=>u.ally&&!u.fixed&&u.hp>0&&u.refuse<=0&&Math.hypot(u.x-boss.x,(u.y-boss.y)*1.15)<210).length>=3;
-  const counter=boss?.cast&&!v.command&&g.cd<=0&&g.dash<=0&&Math.hypot(g.x-boss.x,(g.y-boss.y)*1.15)<g.st.rad*(g.kind==='bow'?1.4:1);
   bossBar.classList.toggle('charging',!!boss?.cast);
   hint.classList.toggle('danger',inDanger&&!v.command&&!counter);
-  hint.classList.toggle('opening',!!(counter||v.command&&near||boss?.broken>0));
+  hint.classList.toggle('opening',!!(counter||other&&!inDanger||v.command&&near||boss?.broken>0));
   skill[2].parentElement.classList.toggle('pulse',!!counter);
   $('.orders [data-a="focus"]').classList.toggle('pulse',!!near);
   const touch=navigator.maxTouchPoints>0;
-  write(hint,boss?.broken>0?'破招 · 伤害 +50%':counter?(touch?'绝技破招':'按 Q 破招'):v.command&&near?'集火破招':v.command?(v.rate===0?'暂停布阵 · 点击地面调兵':touch?'点击地面调兵':'点击地面调兵　·　空格暂停布阵'):
+  write(hint,boss?.broken>0?'破招 · 伤害 +50%':counter?(touch?'点'+W.arts[g.skin].verb+'破招':'按 Q 破招'):v.command&&near?'集火破招':v.command?(v.rate===0?'暂停布阵 · 点击地面调兵':touch?'点击地面调兵':'点击地面调兵　·　空格暂停布阵'):
     inDanger?(g.dodge>0?'躲开红区':touch?'拖动方向，点闪避':'方向键 + 空格闪避'):
+    other?(touch?'换'+other.name+' · '+W.arts[other.skin].verb+'破招':'按 '+(other.skin+1)+' 换将 · Q 破招'):
+    boss?.cast&&g.cd<=0&&g.dash<=0?'靠近首领 · 绝技破招':
     g.hp/g.max<.32&&v.meds?(touch?'气血告急 · 点击药包':'气血告急 · R 服药'):
+    g.ward>0?'护阵减伤三成 · '+Math.ceil(g.ward)+' 秒':
     v.war>0?'战鼓振奋 · '+Math.ceil(v.war)+' 秒':
     touch&&v.time<7?'拖动移动 · 长按普攻追击':'');
   if(v.gate&&b.objective.hp>0&&b.units.every(u=>u.ally||u.fixed||u.hp===0)&&v.wave>0&&v.time-stalled>9){alert('城门未破 · 点击城门或命全军出击');stalled=v.time}
@@ -347,7 +387,15 @@ function send(action){
  case 'load':s=pending;pending=null;save();map();tip('进度已恢复');break;
  case 'help':help();break;
  case 'mission':mission(n);break;
- case 'hero':case 'lead':W.manage(s,'select',n);save();a==='hero'?heroes():mission(selected);break;
+ case 'hero':W.manage(s,'select',n);save();heroes();break;
+ case 'lead':{
+  W.manage(s,'select',n);save();
+  for(const el of layer.querySelectorAll('.roster button'))el.classList.toggle('selected',el.dataset.a===action);
+  const info=$('.panel-mission .artinfo');
+  info.outerHTML=artInfo(n);
+  $('.panel-mission .artinfo').scrollIntoView({block:'nearest'});
+  break
+ }
  case 'choose':tip(W.choose(s,n));save();map();break;
  case 'fight':fight();break;
  case 'pause':pause();break;
@@ -378,7 +426,7 @@ document.addEventListener('click',e=>{
  const el=e.target.closest('button');if(!el){if(e.target===layer)dismiss();return}
  if(el.dataset.a!=='sound')unlock();if(el.disabled)return;
  if(el.dataset.intel){const msg=Intel.act(s,el.dataset.intel);sound('coin');W.norm(s);if(msg){tip(msg);if(!el.dataset.intel.startsWith('spy'))W.log(s,msg)}save();intel();return}
- if(el.dataset.a==='KeyJ'&&e.detail>0)return;
+ if(e.detail>0&&el.matches('.wheel .skill,.teammate'))return;
  if(el.dataset.a)send(el.dataset.a)
 });
 document.addEventListener('keydown',e=>{

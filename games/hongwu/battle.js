@@ -14,14 +14,14 @@ function contains(z,u){
  return d<z.r&&d>=(z.inner||0)
 }
 function create(s,m,finish,notify,difficulty=1){
- const units=[],bolts=[],zones=[],loot=[],labels=[],party=[],keys=new Set(),player={};
+ const units=[],bolts=[],strokes=[],zones=[],loot=[],labels=[],party=[],keys=new Set(),player={};
  const gate=m.scene==='wall',cart=m.id===1;
- const report={breaks:0,time:0,orders:0,saved:0,kills:0,losses:0,dodges:0,cart:0,performance:s.heroes.map(()=>({used:false,taken:0,damage:0,dodges:0,kills:0,lead:0}))};
+ const report={warded:0,breaks:0,time:0,orders:0,saved:0,kills:0,losses:0,dodges:0,cart:0,performance:s.heroes.map(()=>({used:false,taken:0,damage:0,dodges:0,kills:0,lead:0}))};
  let time=0,flash=0,shake=0,ready=1,fire=4,wave=0,next=-1,won=null,done=false,command=false,rate=1,order='push',manual=null,meds=2,drum=0,war=0,parry=0,zoom=1,streak=0,streakCD=0,holding=0,unitId=1,hover=null;
  const resistance=s.heroes.map((h,i)=>h.open?Intel.refuse(s,i):0);
  let stats=World.stats(s,s.active),general,objective;
  function add(kind,x,y,hp,speed,pow,range,extra={}){
-  const u={id:unitId++,kind,x,y,hp,max:hp,speed,pow,range,attack:0,dash:0,hurt:0,dead:0,vx:0,vy:0,face:-1,seed:R(1,100),cool:R(.1,.8),dodge:0,cd:0,special:2,immune:0,rolling:0,refuse:0,hold:0,combo:0,comboT:0,skin:0,ally:false,hero:false,boss:false,...extra};
+  const u={id:unitId++,kind,x,y,hp,max:hp,speed,pow,range,attack:0,dash:0,hurt:0,dead:0,vx:0,vy:0,face:-1,seed:R(1,100),cool:R(.1,.8),dodge:0,cd:0,special:2,ward:0,immune:0,rolling:0,refuse:0,hold:0,combo:0,comboT:0,skin:0,ally:false,hero:false,boss:false,...extra};
   units.push(u);return u
  }
  function say(u,t,col='#ffe9ad',z=18){
@@ -65,6 +65,10 @@ function create(s,m,finish,notify,difficulty=1){
   if(u.boss)atk*=u.cast?.24:u.broken>0?1.5:1;
   if(u.boss&&u.hp<u.max*.3&&src?.st?.skill===0)atk*=1.5;
   let d=Math.max(1,Math.round(atk*R(.89,1.09)*(u.ally&&war>0?.78:1)*(u.ally&&order==='hold'?.8:1)*(u.hero&&u.protect?.93:1)));
+  if(u.ward>0){
+   const reduced=Math.max(1,Math.round(d*.7));
+   report.warded+=Math.min(u.hp,d)-Math.min(u.hp,reduced);d=reduced
+  }
   d=Math.min(d,u.hp);u.hp-=d;u.hurt=1;
   if(u.hero)report.performance[u.skin].taken+=d;
   if(src?.hero){report.performance[src.skin].damage+=d;report.performance[src.skin].lead+=.22}
@@ -108,15 +112,76 @@ function create(s,m,finish,notify,difficulty=1){
    if(hits.length&&manualHit){shake=heavy?5:1.5;Fx.sound(heavy?'crit':'hit')}
   }else if(target&&D(u,target)<u.range+10)receive(u,target,dmg)
  }
- function art(u){
+ // Plan once from live positions. The HUD, auto-caster and damage all use
+ // the same footprint. A charging boss takes priority over a manual lock.
+ function aimArt(u,enemies){
+  const {reach,splash:r}=u.st;
+  const from={x:u.x,y:u.y};
+  if(u.kind==='spear'||u.kind==='guard')return {...from,r};
+  const options=enemies.filter(v=>D(u,v)<=reach);
+  if(!options.length)return null;
+  const lock=u===general&&!command?manual?.target:null;
+  let target=options.find(v=>v.cast);
+  if(!target&&lock&&life(lock)){
+   if(!options.includes(lock))return null;
+   target=lock
+  }
+  if(!target&&u.kind==='bow'){
+   let best=-Infinity;
+   for(const v of options){
+    const score=enemies.filter(e=>D(v,e)<r).length+(v.boss?.75:0)-D(u,v)/1200;
+    if(score>best){target=v;best=score}
+   }
+  }
+  if(!target)target=closest(u,options);
+  if(u.kind==='bow')return {x:target.x,y:target.y,r};
+  const d=D(u,target)||1,scale=1+53/d;
+  return {from,x:C(u.x+(target.x-u.x)*scale,43,1237),y:C(u.y+(target.y-u.y)*scale,197,604),r}
+ }
+ function canCounter(boss,u=general){
+  if(!boss?.cast||!life(boss)||command||!u||!life(u)||u.cd>0||u.dash>0)return false;
+  const z=aimArt(u,rivals(true));
+  return !!z&&contains(z,boss)
+ }
+ function art(u,enemies=rivals(true),ai=false){
   if(!life(u)||u.cd>0||u.dash>0)return;
-  u.cd=u.st.cd;u.attack=1;u.immune=.34;shake=6;
-  const radius=u.st.rad*(u.kind==='bow'?1.4:1);
-  Fx.sound('spin');Fx.emit('spin',u.x,u.y,u.face);say(u,['横扫千军','烈风斩','流星矢','震山河'][u.skin],'#ffd489',20);
-  for(const v of rivals(true))if(D(u,v)<radius){
-    if(v.cast&&u===general&&!command)interrupt(v);
-    receive(u,v,u.pow*2.85*(v.boss?u.st.anti:1),true);
-    if(!v.fixed&&!v.cast){v.x+=Math.sign(v.x-u.x)*30;v.cool=Math.max(.48,v.cool)}}
+  const z=aimArt(u,enemies);
+  if(!z){if(!ai)event(enemies.length?'目标太远 · 靠近后再出招':'尚无目标 · 等待接敌');return}
+  const hits=enemies.filter(v=>contains(z,v));
+  if(ai){
+   // Keep this opening available to a player swapping heroes.
+   if(!command&&hits.some(v=>v.cast))return;
+   if(hits.length<2&&!hits.some(v=>v.boss))return
+  }
+  const spec=World.arts[u.skin],bow=u.kind==='bow',guard=u.kind==='guard',blade=u.kind==='blade';
+  u.cd=u.st.cd;u.attack=1;u.immune=Math.max(u.immune,.34);
+  shake=Math.max(shake,ai?1:bow?2:5);
+  if(z.x!==u.x)u.face=Math.sign(z.x-u.x);
+  say(u,spec.name,guard?'#9feedd':bow?'#c8ecff':'#ffd489',20);
+  const duration=blade?.4:guard?.72:.58;
+  if(blade||bow||guard)strokes.push({...z,kind:u.kind,ttl:duration,max:duration,origin:{x:u.x,y:u.y}});
+  if(blade){
+   u.dash=1;u.dx=(z.x-u.x)*5.5/835;u.dy=(z.y-u.y)*5.5/835;
+   if(!ai&&!manual?.target)manual=null;
+   Fx.emit('dash',u.x,u.y,u.face,'#ffad60');Fx.sound('dash');Fx.sound('slash')
+  }else if(bow){
+   Fx.sound('bow');Fx.emit('arrowhit',z.x,z.y-25,1,'#bfe9fc')
+  }else if(guard){
+   for(const ally of units)if(ally.ally&&life(ally)&&contains(z,ally))ally.ward=4;
+   Fx.sound('order');Fx.emit('level',u.x,u.y,u.face,'#97ebdd')
+  }else {Fx.sound('spin');Fx.emit('spin',u.x,u.y,u.face)}
+  for(const v of hits){
+   if(v.cast&&!ai&&!command)interrupt(v);
+   receive(u,v,u.pow*spec.power*(v.boss?u.st.anti:1),true);
+   if(!v.fixed&&!v.cast&&life(v)&&!blade&&!bow){
+    v.cool=Math.max(.48,v.cool);
+    if(!guard){
+     const stretch=(v.boss?22:52)/(D(u,v)||1);
+     v.x=C(v.x+(v.x-u.x)*stretch,43,1237);v.y=C(v.y+(v.y-u.y)*stretch,197,604);
+     if(!v.boss)v.hold=Math.max(v.hold,.55)
+    }
+   }
+  }
  }
  function dodge(u,dx,dy){
   if(u.dodge>0||u.dash>0)return;
@@ -224,11 +289,22 @@ function create(s,m,finish,notify,difficulty=1){
        if(order==='group'&&u!==general){goal=general;shouldFollow=D(u,goal)>129}
        if(order==='focus')v=enemies.find(z=>z.boss)||v;
      }
-     if(!shouldFollow&&u.st&&v&&u.cd<=0&&D(u,v)<139&&(v.boss||enemies.filter(a=>D(u,a)<160).length>=2))art(u);
+     if(!shouldFollow&&v&&u.cd<=0&&D(u,v)<=Math.min(u.st.reach,u.range+20)){
+      art(u,enemies,true);
+      if(u.dash>0)return;
+      if(!life(v))v=closest(u,enemies.filter(life))
+     }
      if(u.skin===2&&v&&D(u,v)<86&&u.dodge<=0)dodge(u,u.x-v.x,u.y-v.y);
      if(u.skin===0&&u.hp<u.max*.25&&loot.length&&!shouldFollow){goal=closest(u,loot);shouldFollow=true}
      speed*=u.skin===1? .92:.75;
-    }else if(order==='focus')v=enemies.find(z=>z.boss)||v;
+    }else if(order==='focus'){
+     // The escort keeps the supply wagon covered while the strike force focuses.
+     if(cart&&u.group===0&&life(objective)){
+      goal=objective;
+      v=closest(u,enemies.filter(e=>D(e,objective)<265));
+      shouldFollow=D(u,goal)>158||!v
+     }else v=enemies.find(z=>z.boss)||v
+    }
     if(shouldFollow&&goal){stride(u,goal.x+Math.sin(u.seed)*57,goal.y+Math.cos(u.seed)*50,speed,dt,8);if(v)swing(u,v,enemies,false);return}
   }else{
    if(cart&&u.focus&&life(objective))v=objective;
@@ -251,7 +327,7 @@ function create(s,m,finish,notify,difficulty=1){
   }
   if(!parry){report.orders=Math.min(report.orders+1,9);parry=1.2}
   if(!p&&cart&&o==='hold')player.pos=objective;
-  if(obey.length)event(obey.join('、')+' 抗命 · 暂不受调遣');else event('军令 · '+({hold:cart?'固守粮车':'就地固守',group:'向主将集结',point:'移师指定位置',push:'全军出击',focus:'集火首领'}[o]));
+  if(obey.length)event(obey.join('、')+' 抗命 · 暂不受调遣');else event('军令 · '+({hold:cart?'固守粮车':'就地固守',group:'向主将集结',point:'移师指定位置',push:'全军出击',focus:cart?'集火首领 · 留队护粮':'集火首领'}[o]));
   Fx.emit('order',player.pos.x,player.pos.y);Fx.sound('order');
   if(o==='focus'){
    const boss=units.find(u=>u.cast&&life(u));
@@ -306,6 +382,7 @@ function create(s,m,finish,notify,difficulty=1){
   if(order==='hold'||cart&&life(objective)&&D(general,objective)<145)holding+=dt;
   for(const u of units){
    if(!life(u)){u.dead=Math.min(1,u.dead+dt*2.1);continue}
+   if(u.ward>0)u.ward=Math.max(0,u.ward-dt);
    if(u.fixed)continue;
    u.vx=u.vy=0;u.attack=Math.max(0,u.attack-dt*3.1);u.hurt=Math.max(0,u.hurt-dt*6.4);
    if(u.boss)u.broken=Math.max(0,u.broken-dt);
@@ -321,7 +398,7 @@ function create(s,m,finish,notify,difficulty=1){
    }
    u.x=C(u.x,43,1237);u.y=C(u.y,197,604);
   }
-  for(const list of [zones,labels,bolts,loot])for(let i=list.length-1;i>=0;i--){
+  for(const list of [zones,labels,bolts,loot,strokes])for(let i=list.length-1;i>=0;i--){
    const z=list[i];
    if(list===loot){z.life-=dt;const v=party.filter(h=>h&&life(h)&&h.hp<h.max&&D(h,z)<60).sort((a,b)=>(a===general?-1:a.hp/a.max)-(b===general?-1:b.hp/b.max))[0];
     if(v||z.life<0){if(v){const healed=Math.min(57,v.max-v.hp);v.hp+=healed;say(v,'+'+Math.ceil(healed),'#b3f6ac');Fx.sound('heal');Fx.emit('heal',v.x,v.y)}list.splice(i,1)}continue}
@@ -333,7 +410,7 @@ function create(s,m,finish,notify,difficulty=1){
   }
   if(!party.some(life)||cart&&!life(objective))resolve(false)
  }
- Fx.clear();return {s,m,units,party,bolts,zones,loot,labels,keys,player,report,action,point,dispatch,tick,objective,
+ Fx.clear();return {s,m,units,party,bolts,strokes,zones,loot,labels,keys,player,report,canCounter,action,point,dispatch,tick,objective,
   get view(){return {time,flash,shake,ready,fire,wave,next,won,done,command,rate,order,manual,meds,drum,war,streak,general,gate,cart}}}
 }
 return {create,contains}

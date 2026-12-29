@@ -37,10 +37,11 @@ function battlefield(canvas,battle,image){
   if(sp){
    const initial=y;
    while(placed.some(p=>Math.abs(p.x-x)<(w+p.w)/2+4&&Math.abs(p.y-y)<29))y-=30;
-   placed.push({x,y,w});
+   placed.push({x,y,w:Math.max(w,(u.name.length+(u.refuse>0||u.broken>0?4:0))*17)});
    if(initial-y>12)box(x-1,y+7,2,initial-y-5,'#ffefb46e')
   }
   box(x-w/2-1,y-1,w+2,h+2,'#24150feb');box(x-w/2,y,w*u.hp/u.max,h,u.ally?current?'#fee396':'#81c9ae':'#fa6452');
+  if(u.ward>0&&sp)box(x-w/2,y+h+2,w*u.ward/4,3,'#88f7ee');
   if(sp)text((u.refuse>0?'抗命 · ':u.broken>0?'破绽 · ':'')+u.name,x,y-5,sp&&u!==g&&!u.boss?14:17,current?'#fff2c2':u.ally?'#c0eacf':'#ffe3c1')
  }
  function warning(h,t,g){
@@ -82,6 +83,52 @@ function battlefield(canvas,battle,image){
    else text(h.ttl<central.ttl?'先入内圈':'先到外圈',h.x,h.y+42,16,'#ffe5c6')
   }else text(h.from?'突':'危',h.x,h.y,20,'#ffe5c6')
  }
+ // Marks are anchored at the cast position and age in simulation time.
+ function paintArt(a){
+  const k=1-a.ttl/a.max,fade=Math.min(1,(1-k)*2.2),tau=2*Math.PI;
+  c.save();c.translate(a.x,a.y);c.globalAlpha=fade;
+  if(a.kind==='bow'){
+   const dir=a.x<a.origin.x?-1:1;
+   const r=a.r*(.78+.22*Math.min(1,k*4));
+   ellipse(0,0,r,r/1.15,'#61c6fa14','#9fdfff94',1.6);
+   c.scale(dir,1);
+   for(let i=0;i<17;i++){
+    const d=r*.94*Math.sqrt(i/17),v=i*2.4;
+    const t=k-(i%5)*.065;
+    if(t<0)continue;
+    const left=Math.max(0,1-t*3.7);
+    c.save();c.translate(Math.cos(v)*d,Math.sin(v)*d/1.15);
+    c.globalAlpha=fade*Math.max(0,Math.min(1,(.61-t)*3.5));
+    if(left===0)ellipse(0,0,5+24*(t-.27),3+9*(t-.27),'#f0fcffbb','#acecff',2);
+    c.rotate(-.45);c.translate(0,-(185+i%3*35)*left);
+    const trail=c.createLinearGradient(0,-114,0,0);
+    trail.addColorStop(0,'#59b1ff00');trail.addColorStop(1,'#c6f5ffb5');
+    box(-3,-114,6,110,trail);box(-1,-61,2,59,'#f7fcff');
+    c.beginPath();c.moveTo(0,2);c.lineTo(-5,-14);c.lineTo(0,-10);c.lineTo(5,-14);
+    c.fillStyle='#eafaff';c.fill();c.restore()
+   }
+  }else if(a.kind==='blade'){
+   const dx=a.x-a.origin.x,dy=a.y-a.origin.y,len=Math.hypot(dx,dy);
+   c.translate(-dx,-dy-28);c.rotate(Math.atan2(dy,dx));
+   const tip=len*Math.min(1,k*2.2);
+   for(let i=-2;i<=2;i++){
+    c.save();c.translate(0,i*a.r*.28);c.rotate(i*.027);
+    c.beginPath();c.moveTo(-15,0);
+    c.quadraticCurveTo(tip*.5,i*11-9,tip+54,0);
+    c.quadraticCurveTo(tip*.58,i*11+13,tip,-2);c.closePath();
+    c.fillStyle=i===0?'#fff8d2':'#f691409c';c.fill();
+    c.strokeStyle=i===0?'#fff3af':'#ffbc66';c.lineWidth=1.4;c.stroke();c.restore()
+   }
+   c.beginPath();c.arc(tip-17,0,a.r*.84,-1.24,1.24);c.strokeStyle='#ffe6a0';c.lineWidth=6*fade;c.stroke()
+  }else{
+   c.scale(1,1/1.15);
+   const r=a.r*(1-.81*(1-k)**4);
+   ellipse(0,0,r,r,'#65e4be1c','#97ffe6',2);
+   c.rotate(k*.6);c.setLineDash([r*.16,r*(tau/12-.16)]);
+   ellipse(0,0,r*.95,r*.95,null,'#a4f4db',6*fade)
+  }
+  c.restore()
+ }
  function draw(dt){
   const b=battle,v=b.view,g=v.general,t=v.time;
   cam.k=v.command&&v.rate===0?1:cam.k+((v.command?1:1.16)-cam.k)*.16;
@@ -109,16 +156,41 @@ function battlefield(canvas,battle,image){
   }
   for(const h of b.zones)warning(h,t,g);
   for(const l of b.loot){ellipse(l.x,l.y,20,8,'#8ac49066');let y=l.y-10-Math.sin(5*t)*4;ellipse(l.x,y,10,10,'#2b8661','#b7f7b2',2);box(l.x-5,y-1.5,10,3,'#f1fad7');box(l.x-1.5,y-5,3,10,'#f1fad7')}
+  for(const a of b.strokes)if(a.kind==='guard')paintArt(a);
+  for(const u of b.units)if(u.hp>0&&u.ward>0){
+   const r=u.fixed?67:u.hero?32:20;
+   c.globalAlpha=Math.min(1,u.ward*3);
+   ellipse(u.x,u.y,r,r*.39,'#80ffca23','#86ffe0ab',2);
+   c.globalAlpha=1
+  }
   if(g.hp>0){ellipse(g.x,g.y,36,14,'#ffd57533','#ffecaa',2.3);ellipse(g.x,g.y,42,18,null,'#ffdfa78e',1)}
   const list=b.units.filter(u=>u.dead<1).sort((a,d)=>a.y-d.y);
   for(const u of list)if(u.fixed){if(u.hp>0)prop(u)}else paintFighter(c,u,t);
+  for(const a of b.strokes)if(a.kind!=='guard')paintArt(a);
   for(const a of b.bolts){
    const k=1-a.ttl/a.full;c.save();c.translate(a.x+(a.ex-a.x)*k,a.y+(a.ey-a.y)*k-28*Math.sin(Math.PI*k));c.rotate(Math.atan2(a.ey-a.y-87*Math.cos(k*Math.PI),a.ex-a.x));
    box(-31,-1,32,2,'#2c1d11');box(-29,-2,5,4,a.src.ally?'#ffb43c':'#ac3430');box(-6,-2,7,4,'#f8eecc');c.restore()
   }
   Fx.draw(c,dt);
   placed.length=0;for(let i=list.length-1;i>=0;i--)if(list[i].hp>0)bar(list[i],g);
-  for(const a of b.labels){c.globalAlpha=Math.min(1,a.ttl*4);text(a.t,a.x,a.y-(.78-a.ttl)*56,a.z,a.col)}c.globalAlpha=1;
+  // Reserve space for names, ability callouts and then damage. Move a
+  // number only upwards during its lifetime so it doesn't snap back down.
+  for(const ability of [true,false])for(const a of b.labels){
+   if((a.z===20)!==ability)continue;
+   const w=ability?a.t.length*20:Math.max(42,a.t.length*13);
+   const base=a.y-(.78-a.ttl)*56;
+   let y=base-(a.lift||0);
+   for(let n=0;n<5;n++){
+    const mark=placed.find(q=>Math.abs(q.x-a.x)<(q.w+w)/2+4&&y>q.y-29&&y<q.y+34);
+    if(!mark)break;
+    y=mark.y-30
+   }
+   if(base-y>115||cam.y+cam.k*y<70)continue;
+   a.lift=base-y;
+   placed.push({x:a.x,y,w});
+   c.globalAlpha=Math.min(1,a.ttl*4);text(a.t,a.x,y,a.z,a.col)
+  }
+  c.globalAlpha=1;
   const warm=b.m.scene!=='temple';
   for(const [x,y,d,i] of particles){c.globalAlpha=.58*d;c.fillStyle=warm?'#ffdb84':'#92fff3';const xx=(x+t*17*d)%1280,yy=720-((y+t*28*d)%720);c.fillRect(xx+12*Math.sin(t*d+i),yy,3*d,5*d)}
   c.globalAlpha=1;c.restore();
