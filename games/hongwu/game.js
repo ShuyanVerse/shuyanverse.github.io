@@ -166,7 +166,7 @@ function settings(){
 function help(){
  dialog('help','征战指南',`<div class="guide"><div><h3>亲自出战</h3>${[
  ['WASD / 方向键','移动武将'],['J / 点敌人','按住追击连打，点敌锁定'],['空格','闪避，方向可自选'],['Q','横扫、突斩、箭雨或护阵'],['E','击鼓，振奋七秒并治疗将士'],['R','服药，每战两瓶，演武一瓶'],['1 – 4','切换在场武将'],['Esc','暂停或返回']].map(([k,v])=>`<div class="between"><kbd>${k}</kbd><span>${v}</span></div>`).join('')}</div>
- <div><h3>调兵遣将</h3><p>金疮药由上阵武将共用，每瓶最多回复当前武将气血上限的 45%。药键显示余量和可回复的点数，半血时亮起。演武想拿「疾战」星，需在时限内不服药取胜。</p><p>绝技就绪后，地面的虚线标出攻击范围。横扫、突斩和箭雨会显示可击中的目标数。没有目标时不耗绝技，也不会获得短暂无敌。护阵显示可保护的人数，包含自己，「护车」表示粮车也在范围内。截箭和破招优先显示。</p><p>头像左上角的数字是绝技冷却秒数，金菱表示已就绪。换将会保留各人的冷却。首领蓄力时，陆骁和柳青鸾会优先瞄准射程内的首领。若首领稍远，又没有手选目标，他们会先找能同时打到首领的敌兵。</p><p>金色弧线标出箭雨的破招方向。刚亮起破招时，若瞄准的敌兵已退阵，箭雨可能会保留。想打其他敌人，再按一次即可。长按普攻时，为了不错过破招，主将追兵途中有时会停步四分之一秒。手动走位和闪避随时生效。</p><p>竖屏亲战时，点战场边缘的标记可追击画面外的敌人、攻城或回防粮车。切到指挥可看全场。</p><p>末波粮车耐久降至 65% 或以下，有敌兵攻车时会亮起警示。切到指挥，点「守粮」再回亲战，粮车仍减伤两成。校尉倒下后，点「回援粮车」或按 F 追击攻车敌兵，移动可取消。</p><p>触屏拖动战场即可移动，松手停步。轻点敌人时，以手指按下时的目标为准。长按普攻可自动追击，同时拖动能控制走位。脚下出现红区时，青色箭头标出闪避落点。松开方向时，闪避会尽量避开追兵和弓手。近战武将还有一半以上气血且正在连打时，会保持攻势。按住方向可自行选点。长按普攻会等这招落下后再追击，期间仍能攻击和走位。想马上追击可松开再按。</p><p>亲战、指挥和暂停布阵时都能击鼓。绿色数字表示可治疗人数。七秒内我军普攻伤害提高 35%，所受伤害降低 22%。将士立即回复自身气血上限的 15%，实际回血者脚边亮起绿十字。粮车只减伤。战鼓冷却十八秒，主将习得「擂鼓」可缩短到十二秒。</p><p>按 <kbd>Tab</kbd> 拉远视角，战场放慢到一成速度。空格暂停布阵，切回亲战恢复常速。按住 J 或「普攻」切到指挥，切回后会继续连打。中途松开就会停止。触屏上可用另一根手指调速、换将或下令。点地面移师，青旗标出目的地，红旗提示该处有危险。遇到火雨或妖火，士兵会就近避火。指挥时，遇险的士兵脚下会出现金色折线。越早点队伍附近的圈外空地，越有时间绕开火圈。主将绕火时，青线和金箭标出路线。火圈封路时，主将会等火落再前进。落火后点「出击」恢复进攻。再点「固守」守住旗位，护粮时按 F 或点「追击弓手」，可锁定瞄准粮车的弓手。走位即可取消。下令「守粮」，士兵会在车旁列成环阵，弓手还击敌方射手，武将在外围接敌。车上方显示已到位的士兵人数。切回亲战后粮车仍减伤两成。断粮箭来袭时，车旁的主将可以用青色亮起的绝技截箭。截箭只保护粮车，你仍需避开红圈。</p><p>指挥时点「集火」或按 <kbd>G</kbd>，可锁定主将附近的敌人，首领出现后改攻首领。</p><p>首领蓄力时，看上方的招式和倒计时。横屏时，顶端金线越短，下一击就越近。断粮箭分两次落下，第一箭过后还要留意粮车。</p><p>鄱阳湖的连舟火按数字顺序引爆，金色编号是下一击。破招能截断剩下的攻击。虚线圈里的火雨和妖火仍会落下。同一轮落火，每人最多受伤一次。气血条上的条纹预告留在圈内最多会损失的气血。武将名旁出现「危」时，这一击可能让主将退阵。两招重叠时，亲战先用亮起的按键。若落火就在一瞬间，施放绝技的短暂无敌能挡住这一击。集火没有这层保护。</p><p>应天守将使出贯阵枪时，金色折线标出枪路上的士兵。首次攻取应天时，若第一枪瞄准至少三名士兵，亲战会短暂慢放，方便你出招。铁血难度和演武保持原速。用绝技命中正在蓄力的首领即可破招。切入慢速指挥时，武将会保留能命中首领的绝技，切回亲战可手动出招。若已有三名听令友军近身，也可直接下令「集火」破招。破招后，青色倒计时表示首领多受五成伤害的 1.6 秒。首战教学中，单指破招后会短暂慢放，按住普攻立即恢复常速。点普攻或按住 J，原地优先打攻击范围内的首领。若距离不够，点「追击首领」或按 F 可上前锁定，走位即可取消。青色箭尾表示追击箭，须在倒计时结束前命中。战报会列出这段时间内，你亲自操控武将用普攻击中首领的次数和伤害。</p><p>将领抗命时，头像会显示剩余秒数。这时可以换将并切回亲战来接管。积案和误判可能导致抗命、扣兵。可在密报阁安抚将领或收回兵权。密报阁中三条线索有一条是假的，可交叉查证。</p>
+ <div><h3>调兵遣将</h3><p>金疮药由上阵武将共用，每瓶最多回复当前武将气血上限的 45%。药键显示余量和可回复的点数，半血时亮起。演武想拿「疾战」星，需在时限内不服药取胜。</p><p>绝技就绪后，地面的虚线标出攻击范围。横扫、突斩和箭雨会显示可击中的目标数。没有目标时不耗绝技，也不会获得短暂无敌。护阵显示可保护的人数，包含自己，「护车」表示粮车也在范围内。截箭和破招优先显示。</p><p>头像左上角的数字是绝技冷却秒数，金菱表示已就绪。换将会保留各人的冷却。首领蓄力时，陆骁和柳青鸾会优先瞄准射程内的首领。若首领稍远，又没有手选目标，他们会先找能同时打到首领的敌兵。</p><p>金色弧线标出箭雨的破招方向。刚亮起破招时，若瞄准的敌兵已退阵，箭雨可能会保留。想打其他敌人，再按一次即可。长按普攻时，为了不错过破招，主将追兵途中有时会停步四分之一秒。手动走位和闪避随时生效。</p><p>竖屏亲战时，点战场边缘的标记可追击画面外的敌人、攻城或回防粮车。切到指挥可看全场。</p><p>末波粮车耐久降至 65% 或以下，有敌兵攻车时会亮起警示。切到指挥，点「守粮」再回亲战，粮车仍减伤两成。改令会撤销减伤，集火留守的士兵也不例外。主将绝技能命中校尉时，回亲战破招可保留守粮。用集火破招后，可再点「守粮」。校尉倒下后，点「回援粮车」或按 F 追击攻车敌兵，移动可取消。</p><p>触屏拖动战场即可移动，松手停步。轻点敌人时，以手指按下时的目标为准。长按普攻可自动追击，同时拖动能控制走位。脚下出现红区时，青色箭头标出闪避落点。松开方向时，闪避会尽量避开追兵和弓手。近战武将还有一半以上气血且正在连打时，会保持攻势。按住方向可自行选点。长按普攻会等这招落下后再追击，期间仍能攻击和走位。想马上追击可松开再按。</p><p>亲战、指挥和暂停布阵时都能击鼓。绿色数字表示可治疗人数。七秒内我军普攻伤害提高 35%，所受伤害降低 22%。将士立即回复自身气血上限的 15%，实际回血者脚边亮起绿十字。粮车只减伤。战鼓冷却十八秒，主将习得「擂鼓」可缩短到十二秒。</p><p>按 <kbd>Tab</kbd> 拉远视角，战场放慢到一成速度。空格暂停布阵，切回亲战恢复常速。按住 J 或「普攻」切到指挥，切回后会继续连打。中途松开就会停止。触屏上可用另一根手指调速、换将或下令。点地面移师，青旗标出目的地，红旗提示该处有危险。遇到火雨或妖火，士兵会就近避火。指挥时，遇险的士兵脚下会出现金色折线。越早点队伍附近的圈外空地，越有时间绕开火圈。主将绕火时，青线和金箭标出路线。火圈封路时，主将会等火落再前进。落火后点「出击」恢复进攻。再点「固守」守住旗位，护粮时按 F 或点「追击弓手」，可锁定瞄准粮车的弓手。走位即可取消。下令「守粮」，士兵会在车旁列成环阵，弓手还击敌方射手，武将在外围接敌。车上方显示已到位的士兵人数。切回亲战后粮车仍减伤两成。断粮箭来袭时，车旁的主将可以用青色亮起的绝技截箭。截箭只保护粮车，你仍需避开红圈。</p><p>指挥时点「集火」或按 <kbd>G</kbd>，可锁定主将附近的敌人，首领出现后改攻首领。</p><p>首领蓄力时，看上方的招式和倒计时。横屏时，顶端金线越短，下一击就越近。断粮箭分两次落下，第一箭过后还要留意粮车。</p><p>鄱阳湖的连舟火按数字顺序引爆，金色编号是下一击。破招能截断剩下的攻击。虚线圈里的火雨和妖火仍会落下。同一轮落火，每人最多受伤一次。气血条上的条纹预告留在圈内最多会损失的气血。武将名旁出现「危」时，这一击可能让主将退阵。两招重叠时，亲战先用亮起的按键。若落火就在一瞬间，施放绝技的短暂无敌能挡住这一击。集火没有这层保护。</p><p>应天守将使出贯阵枪时，金色折线标出枪路上的士兵。首次攻取应天时，若第一枪瞄准至少三名士兵，亲战会短暂慢放，方便你出招。铁血难度和演武保持原速。用绝技命中正在蓄力的首领即可破招。切入慢速指挥时，武将会保留能命中首领的绝技，切回亲战可手动出招。若已有三名听令友军近身，也可直接下令「集火」破招。破招后，青色倒计时表示首领多受五成伤害的 1.6 秒。首战教学中，单指破招后会短暂慢放，按住普攻立即恢复常速。点普攻或按住 J，原地优先打攻击范围内的首领。若距离不够，点「追击首领」或按 F 可上前锁定，走位即可取消。青色箭尾表示追击箭，须在倒计时结束前命中。战报会列出这段时间内，你亲自操控武将用普攻击中首领的次数和伤害。</p><p>将领抗命时，头像会显示剩余秒数。这时可以换将并切回亲战来接管。积案和误判可能导致抗命、扣兵。可在密报阁安抚将领或收回兵权。密报阁中三条线索有一条是假的，可交叉查证。</p>
  <h3>从乡勇到开国</h3><p>红印为下一场主线，青印通往志怪秘境。完成五场主线回到应天登基。败退保留历练，可重打，已克复的地点可再战。通关后可在「演武台」单挑首领，每名武将分别记录最高星级和最快时间。</p><p>军帐议事时可比较两策对随军人数和士兵攻防的影响。军营会列出在册人数与实际随军人数。招募前先看谁会扣兵，点「查密报」可直达相关案卷。军营里点「武将操练」可先择将查看收益。等级落后的武将多得 27 点历练。战报点「武将来投」可查看新将。出征时点画像更换主将，士兵气血和攻击随之更新。所有已招募武将都会随军。</p><p>战报和出征页可直接修习，主将优先。修习副将不换主将。进「武将」可预览各派及进阶，确认后才修习。二级可定流派，四级且胜两场可选进阶。首次免费，同派换招 15 两，换流派含重选进阶共 20 两。攻城要打破城门，护粮战要保住粮车。脚下见红圈请及时闪避，拾取绿色药包回血。</p><h3>审案与调兵</h3><p>战前点「查密报」直达扣兵案。查齐三路线索可辨伪，也可提前选判词，核对后再落印。明断任一案可让扣兵归队。急需兵力时可安抚或收回兵符，原案仍可查阅。</p></div></div>
  <div class="actions">${btn(view==='battle'?'pause':'close','我知道了','primary')}</div>`,false,view==='battle'?'pause':'close')
 }
@@ -785,7 +785,10 @@ function fight(m=W.missions[selected]){
  let teaching=false,followSlow=0,lessonDone=m.duel||m.id!==0||!!s.wins[0]||!!s.defeats||prefs.diff===2;
  let lanceLesson=m.id===2&&!m.duel&&!s.wins[2]&&prefs.diff!==2;
  let breachUntil=0;
- const commandButtons=btn('push','出击')+btn('group','集结')+btn('hold',m.id===1?'守粮':'固守')+btn('focus','集火','','aria-keyshortcuts="G" title="集火 · G"');
+ const convoy=m.id===1&&!m.duel;
+ const commandButtons=btn('push','出击')+btn('group','集结')+
+  (convoy?btn('hold','<span>守粮</span><span class="order-note">减两成</span>','supply-order','aria-label="守粮，全军与粮车减伤两成" title="全军与粮车减伤两成，改令即撤"'):btn('hold','固守'))+
+  btn('focus',convoy?'<span>集火</span><span class="order-note"></span>':'集火',convoy?'supply-order':'','aria-keyshortcuts="G" title="集火 · G"');
  const speedButtons=[0,.1,1,2].map(r=>btn('speed'+r,r===0?'暂停':r+'×')).join('');
  app.innerHTML=`<section class="theatre${m.duel?' single':m.scene==='wall'?' siege':''}"><div class="stage"><canvas aria-label="战场，点击地面移动，点击敌人追击"></canvas>
  <div class="hudtop">
@@ -812,6 +815,8 @@ function fight(m=W.missions[selected]){
   if(msg.startsWith('城门已破')&&b.view.manual?.target===b.objective)breachUntil=b.view.time+3;
   // A fast G → E → Tab must leave time to read the rescue count.
   const now=performance.now();
+  // A quick return to personal combat must not erase the order result.
+  if(now<cueUntil&&receipt.includes('已撤守粮')&&msg.startsWith('亲战 · '))return;
   if(now<cueUntil&&receipt.startsWith('截断枪势')){
    if(msg.startsWith('亲战 · ')||msg.startsWith('指挥 · '))return;
    if(msg.startsWith('战鼓振奋')){
@@ -975,6 +980,7 @@ function fight(m=W.missions[selected]){
  reach.className='reach';artKey.append(reach);artKey.setAttribute('aria-keyshortcuts','Q');
  const clock=$('.duel-clock b'),tracker=$('.duel-track');
  const team=[...document.querySelectorAll('.teammate')],skill=[...document.querySelectorAll('.skill i')],opts=[...document.querySelectorAll('.speed button,.orders button')];
+ const holdKey=$('.orders [data-a="hold"]'),focusKey=$('.orders [data-a="focus"]');
  function write(el,val){if(el.textContent!==val)el.textContent=val}
  function medicineHUD(v,g,now,fastDuel){
   if(medNote&&(medNote.hero!==g||v.command||now>=medNote.until))medNote=null;
@@ -997,12 +1003,14 @@ function fight(m=W.missions[selected]){
   }
  }
  let rallyUntil=0;
- function ordersHint(v,boss,count,formation,threat,guarded,exposed,returnArt,fire,saveBoth,alarm){
+ function ordersHint(v,boss,count,formation,threat,guarded,exposed,returnArt,fire,saveBoth,alarm,restoreGuard,returnCover){
   const defending=v.cart&&v.order==='hold';
   if(saveBoth)return (navigator.maxTouchPoints?'回亲战 · 点'+W.arts[v.general.skin].verb:'Tab 回亲战 · Q ')+'破招避火';
+  if(defending&&(returnArt||returnCover))return (navigator.maxTouchPoints?'回亲战 · 点'+W.arts[v.general.skin].verb:'Tab 回亲战 · Q ')+(returnCover?'截箭':'破招');
   if(boss?.cast&&count>=3)return count+' 人近身 · '+(navigator.maxTouchPoints?'点集火破招':'按 G 集火破招');
   if(guarded)return '已护住粮车 · 士兵仍会受伤';
-  if(defending&&boss?.cast)return '守粮中 · 粮车减伤两成';
+  if(defending&&boss?.cast)return '近身 '+count+'/3 · 还差 '+(3-count)+' 人';
+  if(restoreGuard)return '已破招 · 点守粮减伤';
   if(formation?.danger&&!defending)return '旗位遇险 · 点地移师';
   const failed=receipt.endsWith('未破招')&&boss?.cast;
   if(returnArt)return (failed?'未破招':'近身 '+count+'/3')+' · 回亲战'+(navigator.maxTouchPoints?'点'+W.arts[v.general.skin].verb:'按 Q');
@@ -1025,7 +1033,7 @@ function fight(m=W.missions[selected]){
   if(v.order==='focus'){
    const foe=b.focusTarget();
    if(!foe)return '集火 · 等待接敌';
-   return (foe.boss?'集火首领':foe.fixed?'集火城门':'集火近敌')+(v.cart?(b.escortCount()?' · '+b.escortCount()+' 人护粮':' · 无兵护粮'):'')
+   return (foe.boss?'集火首领':foe.fixed?'集火城门':'集火近敌')+(v.cart?' · 留守 '+b.escortCount()+' 人':'')
   }
   if(v.order==='group')return '向'+v.general.name+'集结';
   return !v.rate?'暂停布阵 · 点地移师':navigator.maxTouchPoints?'点击地面调兵':'点地移师 · 空格暂停'
@@ -1139,7 +1147,7 @@ function fight(m=W.missions[selected]){
    render.resize();bounds=null
   }
   const options=b.breakOptions(boss);
-  const {count,near,counter,other,canFocus,returnArt}=options;
+  const {count,near,counter,other,canFocus,returnArt,returnCover}=options;
   if(receipt===keptArrow&&(counter||!boss?.cast||g.kind!=='bow')){receipt='';cueUntil=0}
   const {fire,first:fireFirst,loss,rescue:saveBoth}=b.fireOrder(boss,options);
   const lethal=loss>0&&loss>=g.hp;
@@ -1211,11 +1219,13 @@ function fight(m=W.missions[selected]){
   const exposed=v.won===null?b.fireRisk():0;
   const rally=exposed>0&&!v.command&&!inDanger&&!counter&&!other&&!canFocus&&!boss?.cast&&!(g.hp/g.max<.32&&v.meds);
   const backToArt=returnArt&&!fireFirst;
+  const keepGuard=defending&&backToArt;
+  const restoreGuard=v.command&&v.cart&&v.order==='focus'&&opening;
   const moving=(exposed>0||!!fire)&&v.command&&!risk&&!near&&!backToArt;
   if(v.order!=='point')rallyUntil=0;
   else if(b.zones.some(z=>!z.src))rallyUntil=v.time+2.5;
   if(modeKey){
-   modeKey.classList.toggle('rally-call',offerFocus||offerHold||rally||saveBoth||!!(v.command&&alarm&&defending&&v.rate<=.1&&!boss?.cast));
+   modeKey.classList.toggle('rally-call',offerFocus||offerHold||rally||saveBoth||keepGuard||returnCover||!!(v.command&&alarm&&defending&&v.rate<=.1&&!boss?.cast));
    // Keep the regular label in the layout so the button never moves under a finger.
    const call=offerFocus?(touch?'战场指挥\n再点集火':'指挥 Tab\n再按 G 破招'):
     offerHold?(touch?'战场指挥\n再点守粮':'指挥 Tab\n再点守粮'):'';
@@ -1228,18 +1238,28 @@ function fight(m=W.missions[selected]){
   const medHelp=touch?'气血告急 · 点药键':'气血告急 · R 服药';
   const waitMed=waitHint&&needsMed&&!blockReady;
   hint.classList.toggle('roll-wait',!!waitHint&&!blockReady&&!protectedCart&&!rally);
-  hint.classList.toggle('escaped',!risk&&!rally&&(formation?.path&&!moving&&!boss?.cast||waitHint&&!waitMed||blockReady||protectedCart||v.command&&defending&&boss?.cast&&!near));
+  hint.classList.toggle('escaped',!risk&&!rally&&(formation?.path&&!moving&&!boss?.cast||waitHint&&!waitMed||blockReady||protectedCart||restoreGuard||returnCover));
   const warnEvade=!v.command&&!saveLine&&!breakFirst&&inDanger&&(!counter||fireFirst);
   const rollReady=g.dodge<=0&&g.dash<=0;
-  const holdNow=!!alarm&&v.command&&!defending&&!boss?.cast;
+  const holdNow=restoreGuard||!!alarm&&v.command&&!defending&&!boss?.cast;
   if(holdNow&&receipt==='指挥 · 点击地面调兵')cueUntil=0;
-  hint.classList.toggle('danger',risk||rally||moving||waitMed||warnEvade&&!blockReady||holdNow||offerHold&&!clearing);
-  hint.classList.toggle('opening',!waitHint&&!risk&&!moving&&!rally&&!!(v.command&&near||saveLine||breakFirst||!fire&&(counter||other&&!inDanger||!inDanger&&canFocus)));
+  hint.classList.toggle('danger',risk||rally||moving||waitMed||warnEvade&&!blockReady||holdNow&&!restoreGuard||offerHold&&!clearing);
+  hint.classList.toggle('opening',!waitHint&&!risk&&!moving&&!rally&&!!(keepGuard||v.command&&near||saveLine||breakFirst||!fire&&(counter||other&&!inDanger||!inDanger&&canFocus)));
   skill[1].parentElement.classList.toggle('evade',warnEvade&&rollReady);
   artKey.classList.toggle('pulse',!!counter&&!fireFirst);
   artKey.classList.toggle('intercept',blockReady);
-  $('.orders [data-a="hold"]').classList.toggle('intercept',holdNow||v.command&&!!threat&&!defending&&!near&&!risk);
-  $('.orders [data-a="focus"]').classList.toggle('pulse',!!near&&!saveBoth);
+  holdKey.classList.toggle('intercept',holdNow||v.command&&!!threat&&!defending&&!near&&!risk);
+  focusKey.classList.toggle('pulse',!!near&&!saveBoth&&!keepGuard);
+  if(v.command&&v.cart){
+   const n=b.escortCount();
+   write(focusKey.lastChild,defending?'撤守粮':n?'留'+n+'人':'无留守');
+   focusKey.classList.toggle('drops-guard',defending);
+   const effect='集火，'+(defending?'撤销守粮减伤，':'')+'留守 '+n+' 人'+(boss?.cast?'，近身 '+count+'/3':'');
+   if(focusKey.getAttribute('aria-label')!==effect){
+    focusKey.setAttribute('aria-label',effect);
+    focusKey.title=effect+' · G'
+   }
+  }
   // The top clock belongs to the boss. Keep the separate fire clock in
   // view during orders and pause, including after a successful focus.
   const rain=fire||(exposed?b.zones.find(z=>!z.src):null);
@@ -1281,7 +1301,7 @@ function fight(m=W.missions[selected]){
    (g.kind==='bow'&&!m.duel&&preview?.count>1?' · 覆盖 '+preview.count+' 人':''):'';
   const rescue=lance&&!v.command?counterText||focusHelp||swapHelp:'';
   const cartAdvice=warnCart?(defending?'守粮中 · 车损减两成':touch?'粮车受袭 · 指挥 → 守粮':'粮车受袭 · Tab → 守粮'):'';
-  write(hint,advance||helpCart?'':v.command?ordersHint(v,boss,count,formation,threat,guarded,exposed,backToArt,fire,saveBoth,alarm):dangerText||guardText||fireHelp||rescue||(waitHint?(waitMed?medHelp:'暂缓追击 · 仍可走位'):follow?follow:counter?counterText+(m.id===0&&teaching&&inDanger&&rollReady?(touch?' 或点闪避':' 或空格闪避'):''):
+  write(hint,advance||helpCart?'':v.command?ordersHint(v,boss,count,formation,threat,guarded,exposed,backToArt,fire,saveBoth,alarm,restoreGuard,returnCover):dangerText||guardText||fireHelp||rescue||(waitHint?(waitMed?medHelp:'暂缓追击 · 仍可走位'):follow?follow:counter?counterText+(m.id===0&&teaching&&inDanger&&rollReady?(touch?' 或点闪避':' 或空格闪避'):''):
     focusHelp?(inDanger&&!breakFirst?evade+' 或 ':'')+focusHelp:
     swapHelp?(inDanger?evade+' 或 ':'')+swapHelp:
     inDanger?(!rollReady?'躲开红区':touch?'点闪避 · 可拖动选方向':'空格闪避 · 可按方向键'):
@@ -1312,13 +1332,16 @@ function fight(m=W.missions[selected]){
   cue.classList.toggle('lance',!!lance);
   cue.classList.toggle('rain-alert',!!rainAlert);
   cue.classList.toggle('relief',!lance&&receipt.startsWith('截断枪势'));
+  cue.classList.toggle('guard-ended',!!v.cart&&receipt.includes('已撤守粮'));
   if(chaseMark&&(v.manual?.target!==chaseMark||chaseMark.hp<=0||v.won!==null)){
    receipt='';cueUntil=0;chaseMark=null
   }
   // A rejected focus order only describes that cast, even on a long pause.
-  if(!boss?.cast&&receipt.endsWith('未破招')){receipt='';cueUntil=0}
+  const arrows=receipt==='断粮箭来袭';
+  if(!boss?.cast&&(arrows||receipt.endsWith('未破招'))){receipt='';cueUntil=0}
   const warning=receipt.endsWith('未破招')&&v.command?'未破招 · '+lance+' 名士兵遇险':'枪路上有 '+lance+' 名士兵';
-  write(cue,rainAlert||(lance?warning:receipt));
+  const plan=arrows&&boss?.cast?(near?'指挥 · 先破招再守粮':'指挥 · 集火破招需三人近身'):receipt;
+  write(cue,rainAlert||(lance?warning:plan));
   cue.hidden=!rainAlert&&!lance&&now>cueUntil;
   return loss
  }

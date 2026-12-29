@@ -219,8 +219,10 @@ function create(s,m,finish,notify,difficulty=1){
   const other=casting&&!command&&!counter&&party.find(u=>u&&u!==general&&canCounter(boss,u));
   // A ready ally is another option, not a reason to hide the focus order.
   const canFocus=near&&!command&&!counter&&!duel;
-  const returnArt=casting&&command&&rate<1&&!near&&canHitCast(boss,general);
-  return {count,near,counter,other,canFocus,returnArt}
+  // A personal counter keeps the escort order even when focus could break.
+  const returnArt=casting&&command&&rate<1&&(!near||cart&&order==='hold')&&canHitCast(boss,general);
+  const returnCover=casting&&command&&rate<1&&cart&&order==='hold'&&!near&&!returnArt&&canCover(general);
+  return {count,near,counter,other,canFocus,returnArt,returnCover}
  }
  // A break cancels every remaining boss impact for the whole party. It
  // never clears ambient fire, even if two circles share the same centre.
@@ -265,11 +267,12 @@ function create(s,m,finish,notify,difficulty=1){
   }
   return first
  }
- function canIntercept(u=general){
-  if(!cart||command||!life(u)||u!==general||u.cd>0||u.dash>0||D(u,objective)>coverRadius)return false;
+ function canCover(u){
+  if(!cart||!life(u)||u!==general||u.cd>0||u.dash>0||D(u,objective)>coverRadius)return false;
   const z=cartThreat();
-  return !!z&&!canCounter(z.src,u)
+  return !!z&&!canHitCast(z.src,u)
  }
+ function canIntercept(u=general){return !command&&canCover(u)}
  function cartGuarded(){
   return cart&&life(objective)&&zones.some(z=>z.intercepted)
  }
@@ -866,6 +869,7 @@ function create(s,m,finish,notify,difficulty=1){
  }
  function dispatch(o,p){
   if(!command||!['hold','group','point','push','focus'].includes(o))return;
+  const dropGuard=cart&&order==='hold'&&o!=='hold';
   const pin=o==='hold'&&(order==='point'||order==='hold')&&player.pos;
   order=o;player.pos=cart&&o==='hold'?objective:p||pin||{x:general.x,y:general.y};
   player.focus=focusTarget();
@@ -880,18 +884,21 @@ function create(s,m,finish,notify,difficulty=1){
   report.issued++;
   if(!parry){report.orders=Math.min(report.orders+1,9);parry=1.2}
   const rejected=party.filter(u=>life(u)&&u.refuse>0).map(u=>u.name);
-  const prefix=rejected.length?rejected.join('、')+'抗命 · ':'军令 · ';
+  const prefix=(rejected.length?rejected.join('、')+'抗命 · ':dropGuard?'':'军令 · ')+(dropGuard?'已撤守粮 · ':'');
   Fx.sound('order');
   const target=player.focus;
   if(target?.cast){
    const n=nearby(target);
-   if(n>=3)interrupt(target);
+   if(n>=3){
+    interrupt(target);
+    if(cart)event(prefix+'集火破招')
+   }
    else event(prefix+'近身 '+n+'/3 · 未破招');
    return
   }
   const focus=!target?'等待接敌':target.boss?'集火首领':target.fixed?'集火城门':'集火近敌';
-  const escort=cart&&o==='focus'?(escortCount()?' · 留队护粮':' · 无兵护粮'):'';
-  event(prefix+({hold:cart?'环阵守粮':pin?'固守旗位':'就地固守',group:'向主将集结',point:'移师旗位',push:'全军出击',focus:focus+escort}[o]))
+  const escort=cart&&o==='focus'&&!dropGuard?' · 留守 '+escortCount()+' 人':'';
+  event(prefix+({hold:cart?'守粮减伤两成':pin?'固守旗位':'就地固守',group:'向主将集结',point:'移师旗位',push:'全军出击',focus:focus+escort}[o]))
  }
  function medicineGain(){
   if(!meds||command||!life(general)||won!==null||done||duel&&report.kills)return 0;
@@ -904,7 +911,8 @@ function create(s,m,finish,notify,difficulty=1){
    // Switching views is not a new attack. Keep waiting for a dodged strike.
    command=!command;detour=null;manual=null;player.pursuit=player.stick=null;keys.clear();rate=command?.1:1;
    const boss=command&&units.find(u=>u.boss&&life(u)&&u.cast);
-   const cue=boss&&nearby(boss)>=3?'指挥 · 集火打断'+boss.cast:'指挥 · 点击地面调兵';
+   const cue=cart&&order==='hold'?'守粮减伤两成 · 改令即撤':cart&&boss?'断粮箭来袭':
+    boss&&nearby(boss)>=3?'指挥 · 集火打断'+boss.cast:'指挥 · 点击地面调兵';
    event(command?cue:'亲战 · '+general.name);Fx.sound('order');return
   }
   if(k.startsWith('Digit')){switchTo(Number(k.slice(-1))-1);return}

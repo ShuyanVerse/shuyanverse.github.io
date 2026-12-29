@@ -859,6 +859,22 @@ button.primary:not(:disabled):hover{filter:brightness(1.18);border-color:#f5d29b
  .stage .orders .drum i:not(:empty){font-size:13px}
 }
 
+/* The two escort buttons keep their original hit boxes when the order changes. */
+.stage .orders .supply-order{position:relative;line-height:1}
+.stage .orders .supply-order.selected:not(.pulse){color:#fff4cf;border-color:#edc078;background:#503819}
+.stage .orders .supply-order[data-a="hold"].selected{background:#123d34;border-color:#a5efd0;color:#effff8}
+.supply-order>span{pointer-events:none}
+.supply-order>span:first-child{transform:translateY(-.47em)}
+.supply-order .order-note{position:absolute;top:54%;left:0;right:0;white-space:nowrap;text-align:center;letter-spacing:0;font:700 clamp(10px,1.02cqw,18px)/1.12 var(--serif);color:#ead2a0}
+.supply-order[data-a="hold"] .order-note{color:#9ff6d8}
+.supply-order.drops-guard .order-note{color:#ffb88e}
+.supply-order.pulse .order-note{color:#fff2c7}
+.stage #cue.guard-ended{color:#ffd6ae;letter-spacing:.05em;background:linear-gradient(90deg,transparent,#521f12ee 14%,#521f12ee 86%,transparent)}
+@media(orientation:portrait){.supply-order .order-note{font-size:12px}}
+@media(orientation:landscape) and (max-width:1000px),(orientation:landscape) and (max-height:530px){
+ .supply-order .order-note{font-size:clamp(10px,1.58cqw,16px)}
+}
+
 /* The same brass highlight leads from personal combat to the focus order. */
 .changemode{position:relative}
 .changemode:has(.break-path:not([hidden]))>span:first-child{visibility:hidden}
