@@ -16,7 +16,7 @@ function contains(z,u){
  const d=distanceToAxis(z,u);
  return d<z.r&&d>=(z.inner||0)
 }
-const openingTime=1.6;
+const openingTime=1.6,artImmunity=.34;
 const canHeal=u=>u.ally&&life(u)&&!u.fixed&&u.hp<u.max;
 // The HUD rounds each endpoint up. Never spend a bottle or take a drop
 // from a wounded teammate for a change invisible on that scale.
@@ -203,6 +203,21 @@ function create(s,m,finish,notify,difficulty=1){
   const returnArt=casting&&command&&rate<1&&!near&&canHitCast(boss,general);
   return {count,near,counter,other,canFocus,returnArt}
  }
+ // A break cancels every remaining boss impact for the whole party. It
+ // never clears ambient fire, even if two circles share the same centre.
+ function fireOrder(boss,options){
+  let fire=null,impact=Infinity;
+  for(const z of zones){
+   if(z.src){
+    if(z.src===boss)impact=Math.min(impact,z.ttl)
+   }else if((!fire||z.ttl<fire.ttl)&&contains(z,general)&&z.ttl+.04>general.immune)fire=z
+  }
+  // Allow a small margin for the end of the art's invulnerable frames.
+  const art=options.counter||options.returnArt;
+  const first=!!fire&&(!art&&!options.canFocus||
+   fire.ttl<impact&&!(art&&fire.ttl<=artImmunity-.04));
+  return {fire,first}
+ }
  // Both impacts can cover the cart. Show the next damaging hit, including
  // the first arrow if the boss targeted someone standing beside the cart.
  const repeated=(u,boss,when)=>boss&&u.struckBy===boss.id&&when-u.struckAt<.48;
@@ -263,7 +278,7 @@ function create(s,m,finish,notify,difficulty=1){
    if(hits.length<2&&!hits.some(v=>v.boss))return
   }
   const spec=World.arts[u.skin],bow=u.kind==='bow',guard=u.kind==='guard',blade=u.kind==='blade';
-  u.cd=u.st.cd;u.attack=1;u.immune=Math.max(u.immune,.34);
+  u.cd=u.st.cd;u.attack=1;u.immune=Math.max(u.immune,artImmunity);
   if(cover){
    const threat=cartThreat();
    // Cover applies to the wagon alone and only to this particular volley.
@@ -355,7 +370,7 @@ function create(s,m,finish,notify,difficulty=1){
   }
   if(m.id===2)line(525,83);
   if(m.id===3){
-   for(let j=-1;j<=1;j++)circle({x:C(p.x+j*182,38,1242),y:p.y},91,.92,(j+1)*.18);
+   for(let j=-1;j<=1;j++)zone(u,{x:C(p.x+j*182,38,1242),y:p.y},91,damage*.92,delay+(j+1)*.18,{salvo:j+2});
    u.hold+=.36
   }
   if(m.id===4){
@@ -890,7 +905,7 @@ function create(s,m,finish,notify,difficulty=1){
   else if(!party.some(life)||cart&&!life(objective))resolve(false);
   else if(duel&&time>=m.limit-1e-8){report.timeout=true;resolve(false)}
  }
- Fx.clear();return {s,m,units,party,bolts,strokes,zones,loot,labels,keys,player,report,medicineGain,artPreview,canCounter,breakOptions,canIntercept,cartThreat,cartGuarded,escortCount,raider,nearby,focusTarget,formation,fireRisk,inFire,lanceRisk,inLance,escapeGuide,waiting,action,pick,point,dispatch,tick,objective,
+ Fx.clear();return {s,m,units,party,bolts,strokes,zones,loot,labels,keys,player,report,medicineGain,artPreview,canCounter,breakOptions,fireOrder,canIntercept,cartThreat,cartGuarded,escortCount,raider,nearby,focusTarget,formation,fireRisk,inFire,lanceRisk,inLance,escapeGuide,waiting,action,pick,point,dispatch,tick,objective,
   get view(){return {time,takeoverAt,flash,shake,ready,fire,wave,next,won,done,command,rate,order,manual,meds,beat,drum,war,streak,general,gate,cart}}}
 }
 return {create,contains,canHeal,openingTime}

@@ -346,22 +346,25 @@ function battlefield(canvas,battle,image){
   };
   point(-76,1);point(15,-1);c.restore()
  }
- function nameplates(list,g,tip){
+ function nameplates(list,g,tip,next,command){
   // No text over the controlled fighter, boss or the selected fighter's markers.
   for(const u of list){
    if(u.hp<=0)continue;
    if(u===g)reserve(u.x,66,u.y-93,u.y+31);
    else if(u.boss)reserve(u.x,76,u.y-94,u.y+4)
   }
-  if(g.hp>0)bar(g,g,tip);
+  if(!battle.m.duel&&g.hp>0)bar(g,g,tip);
   if(tip)reserve(tip.x,tip.w,tip.top,tip.bottom);
-  for(const u of list)if(u.hp>0&&(u.boss||u.fixed))bar(u,g);
+  if(!battle.m.duel)for(const u of list)if(u.hp>0&&(u.boss||u.fixed))bar(u,g);
+  if(next)for(const h of battle.zones)if(h.salvo)salvoMark(h,h===next,command);
+  if(battle.m.duel)return;
   for(const u of list)if(u.hp>0&&u.hero&&u!==g)bar(u,g);
   for(const u of list)if(u.hp>0&&!u.boss&&!u.hero&&!u.fixed)bar(u,g)
  }
- function warning(h,t,g){
+ function warning(h,t,g,next){
   const k=clamp(1-h.ttl/h.max,0,1),danger=Battle.contains(h,g);
   const bright=h.ttl<.38,edge=bright?'#fff6b9':h.wagon?'#ffda75':danger?'#ffcd83':'#ff9a5f';
+  const fireInside=h.inner&&battle.zones.some(z=>!z.src&&Math.hypot(h.x-z.x,(h.y-z.y)*1.15)<h.inner+z.r);
   c.save();c.translate(h.x,h.y);c.scale(1,1/1.15);
   const paint=(color,width,fill)=>{
    if(fill){c.fillStyle=fill;c.fill('evenodd')}
@@ -387,16 +390,43 @@ function battlefield(canvas,battle,image){
     c.beginPath();c.arc(0,0,r,0,2*Math.PI);
     if(inner){c.moveTo(inner,0);c.arc(0,0,inner,0,2*Math.PI)}
    }
-   ring(h.r);paint(edge,h.wagon?3.5:2,fill);
+   const lead=h===next,spirit=!h.src&&battle.m.id===7;
+   if(!h.src)c.setLineDash([14,7]);
+   ring(h.r);paint(lead?'#ffed9c':spirit?'#e7cbff':edge,lead?5:!h.src||h.wagon?3.5:2,spirit?'#94339975':fill);
+   if(!h.src)c.setLineDash([]);
    ring(Math.max(.1,inner+(h.r-inner)*k));paint('#fe8652',2.5,'#ee452d77');
-   if(inner)ellipse(0,0,inner-2,inner-2,'#41bd9940','#9de9cd',3)
+   if(inner&&!fireInside)ellipse(0,0,inner-2,inner-2,'#41bd9940','#9de9cd',3)
   }
   c.restore();
   if(h.inner){
    const central=battle.zones.find(z=>z!==h&&z.src===h.src&&!z.inner&&Battle.contains(z,h));
-   if(!central)text('内圈安全',h.x,h.y+Math.min(40,h.inner*.52),16,'#a9ffe5');
+   if(!central)text(fireInside?'回内圈 · 避妖火':'内圈安全',h.x,h.y+Math.min(40,h.inner*.52),compact?21:16,fireInside?'#ffe5c6':'#a9ffe5');
    else text(h.ttl<central.ttl?'先入内圈':'先到外圈',h.x,h.y+42,16,'#ffe5c6')
-  }else if(h.src)text(h.from?'突':'危',h.x,h.y,20,'#ffe5c6')
+  }else if(h.src&&!h.salvo)text(h.from?'突':'危',h.x,h.y,20,'#ffe5c6')
+ }
+ // The first and last circle may be clipped to the deck edge. Offset
+ // their badges from the middle one without ever renumbering a survivor.
+ function salvoMark(h,lead,command){
+  const r=compact?(command?25:19):15,s=r+3;
+  const inset=h.salvo===2?(h.x<100?65:h.x>1180?-65:0):0;
+  let x=h.x+inset,y=h.y+(inset?42:71);
+  if(blocked(x,2*s,y-s,y+s)){
+   // Keep the controlled hero, boss, orders and escape arrow visible.
+   const side=x<640?65:-65;
+   for(const [dx,dy] of [[side,48],[-side,48],[side,16],[-side,16],[0,60],[0,-65]]){
+    const cx=h.x+dx,cy=h.y+dy;
+    if(cx<s||cx>1280-s||blocked(cx,2*s,cy-s,cy+s))continue;
+    x=cx;y=cy;break
+   }
+   if(blocked(x,2*s,y-s,y+s))return
+  }
+  reserve(x,2*s,y-s,y+s);
+  const gold=lead?'#ffe794':'#ffc38b';
+  ellipse(x,y,r+3,r+3,'#32170eef','#34170a',2);
+  ellipse(x,y,r,r,lead?'#ffdc82':'#6e2415',gold,2.5);
+  c.save();c.font='bold '+Math.round(r*1.58)+'px Georgia,serif';
+  c.textAlign='center';c.textBaseline='middle';c.fillStyle=lead?'#4f200d':'#fff0d2';
+  c.fillText(String(h.salvo),x,y+1);c.restore()
  }
  // Projectiles and their warning circles share the simulation clock, including
  // slow motion and pause. They finish exactly at the advertised point of impact.
@@ -896,7 +926,8 @@ function battlefield(canvas,battle,image){
   }
   if(v.command)box(0,0,1280,720,'#10252530');
   else artRange(preview,g);
-  for(const h of b.zones)warning(h,t,g);
+  const next=b.zones.find(h=>h.salvo);
+  for(const h of b.zones)warning(h,t,g,next);
   const flag=v.command&&commandMark(b,v,t);
   if(v.command){
    const target=b.focusTarget();
@@ -951,10 +982,9 @@ function battlefield(canvas,battle,image){
   const tip=windStep(g,guide,t);
   if(flag)banner(flag,t);
   if(v.cart)markArcher(b.raider(),v.manual?.target,t);
-  if(!b.m.duel){
-   nameplates(list,g,tip);
-   if(g.hp>0)leader(g,danger,t-v.takeoverAt)
-  }else if(tip)reserve(tip.x,tip.w,tip.top,tip.bottom);
+  if(!b.m.duel||next)nameplates(list,g,tip,next,v.command);
+  else if(tip)reserve(tip.x,tip.w,tip.top,tip.bottom);
+  if(!b.m.duel&&g.hp>0)leader(g,danger,t-v.takeoverAt);
   // Reserve space for names, ability callouts and then damage. Move a
   // number only upwards during its lifetime so it doesn't snap back down.
   for(const ability of [true,false])for(const a of b.labels){
