@@ -449,11 +449,37 @@ function battlefield(canvas,battle,image){
   }
   c.restore()
  }
+ // Replace the commander's straight spoke with the actual detour.
+ // Dotted spokes still show the rest of the formation.
+ function fireTrail(u,via,p,t){
+  const route=[...via,p],k=compact?1.4:1;
+  c.save();c.lineJoin='round';c.lineCap='round';
+  c.beginPath();c.moveTo(u.x,u.y);
+  for(const q of route)c.lineTo(q.x,q.y);
+  c.strokeStyle='#102625dc';c.lineWidth=7*k;c.stroke();
+  c.strokeStyle='#75edcb';c.lineWidth=3*k;c.stroke();
+  c.strokeStyle='#fff4c4';c.lineWidth=2*k;c.setLineDash([14,45]);c.lineDashOffset=-t*85;c.stroke();
+  c.setLineDash([]);
+  let a=u,at=35*k;
+  for(const q of route){
+   const x=q.x-a.x,y=q.y-a.y,d=Math.hypot(x,y);
+   for(;at<d;at+=56*k){
+    if(q===p&&d-at<17)break;
+    c.save();c.translate(a.x+at*x/d,a.y+at*y/d);c.rotate(Math.atan2(y,x));c.scale(k,k);
+    c.beginPath();c.moveTo(-5,-6);c.lineTo(3,0);c.lineTo(-5,6);
+    c.strokeStyle='#162c27';c.lineWidth=7;c.stroke();c.strokeStyle='#ffe39e';c.lineWidth=3.5;c.stroke();
+    c.restore()
+   }
+   a=q;at-=d
+  }
+  c.restore()
+ }
  let occupiedPin=null;
  function commandMark(b,v,t){
   const formation=b.formation(),guard=v.order==='hold';
   if(!formation)return;
   const {p,r}=formation,risk=guard&&v.cart?!!b.cartThreat():formation.danger;
+  if(formation.path?.length)fireTrail(v.general,formation.path,p,t);
   const rim=risk?'#ffab73':'#90f2d6',gold='#ffda86',ink='#24170f';
   c.save();c.translate(p.x,p.y);c.lineJoin='round';c.lineCap='round';
   c.save();c.scale(1,1/1.15);
@@ -464,7 +490,7 @@ function battlefield(canvas,battle,image){
   // One approach arrow per sector, prioritising officers over foot soldiers.
   let sectors=0;
   for(const u of b.units){
-   if(!u.ally||u.fixed||u.hp<=0||u.refuse>0)continue;
+   if(!u.ally||u.fixed||u.hp<=0||u.refuse>0||formation.path&&u===v.general)continue;
    const dx=u.x-p.x,dy=(u.y-p.y)*1.15,d=Math.hypot(dx,dy);
    if(d<r+23)continue;
    const a=Math.atan2(dy,dx),bit=1<<(Math.round(a*3/Math.PI)+6)%6;

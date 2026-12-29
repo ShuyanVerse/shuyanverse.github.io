@@ -415,24 +415,28 @@ function create(s,m,finish,notify,difficulty=1){
   for(const u of units)if(inFire(u))count++;
   return count
  }
- // Only redirect infantry's next normal step. A safe pin gives them time to
+ // Only redirect the next ordinary step. A safe pin gives the column time to
  // skirt the fire. An explicit order into the flames still takes priority.
  const headings=Array.from({length:12},(_,i)=>[Math.cos(i*Math.PI/6),Math.sin(i*Math.PI/6)]);
- function skirtFire(u,dt,rain){
+ function skirtFire(u,dt,rain,speed=u.speed,goal=null){
   const directed=order==='point'||order==='hold'&&!cart;
   const ttl=rain[0].ttl;
-  if(ttl>(directed?1.1:.42)||directed&&rain.some(z=>contains(z,player.pos)))return;
+  if(!goal&&(ttl>(directed?1.1:.42)||directed&&rain.some(z=>contains(z,player.pos))))return;
   const x=u.x-u.vx*dt,y=u.y-u.vy*dt;
-  const horizon=Math.max(dt,Math.min(ttl,.45)),reach=u.speed*horizon;
+  const remaining=goal?Math.hypot(x-goal.x,y-goal.y)/speed:Infinity;
+  const horizon=Math.max(dt,Math.min(ttl,.45,remaining)),reach=speed*horizon;
   function clearance(a,b){
    let d=Infinity;
    for(const z of rain)d=Math.min(d,Math.hypot(a-z.x,(b-z.y)*1.15)-z.r);
    return d
   }
   const current=clearance(x,y);
-  if(current>reach*1.15+5||current>=0&&clearance(x+u.vx*horizon,y+u.vy*horizon)>=4)return;
+  if(current>reach*1.15+5||current>=0&&clearance(x+u.vx*horizon,y+u.vy*horizon)>=(goal?0:4))return;
   const pace=Math.hypot(u.vx,u.vy);
   if(!pace&&current>=0)return;
+  // Withdrawing ranks need an extra half-body of clearance to absorb
+  // sideways shoves from neighbours moving into their formation slots.
+  const buffer=directed?28:6;
   let best=-Infinity,dx=0,dy=0;
   for(const [hx,hy] of headings){
    const a=C(x+hx*reach,43,1237),b=C(y+hy*reach,197,604);
@@ -441,24 +445,77 @@ function create(s,m,finish,notify,difficulty=1){
    const danger=zones.some(z=>z.src&&z.ttl<=ttl+.25&&contains(z,{x:a,y:b}));
    // Keep the same side of a circle when two tangents score nearly alike.
    const bias=u.evadeAt>=time-.09?(hx*u.evadeX+hy*u.evadeY)*18:0;
-   const score=Math.min(6,gap)*5+advance+bias-(danger?reach:0);
+   const score=Math.min(buffer,gap)*5+advance+bias-(danger?reach:0);
    if(score>best){best=score;dx=hx;dy=hy}
   }
   u.evadeAt=time;u.evadeX=dx;u.evadeY=dy;
-  u.vx=dx*u.speed;u.vy=dy*u.speed;
+  u.vx=dx*speed;u.vy=dy*speed;
   u.x=x+u.vx*dt;u.y=y+u.vy*dt;
   if(u.attack<=0&&Math.abs(dx)>.1)u.face=dx>0?1:-1
+ }
+ // Visibility graph for the commander's route. The same waypoints are
+ // drawn under the flag and walked at the officer's usual marching speed.
+ let detour=null;
+ const marchSpeed=u=>u.speed*(u.hero&&u.skin!==1?.75:1);
+ function firePath(u,p,rain){
+  if(!rain.length||u.hold>0||u.dash>0||!obeys(u)||zones.some(z=>contains(z,p)||contains(z,u)))return null;
+  // Ignore distant hazards that will be gone before arrival. Once committed,
+  // keep the same side until there is a clear line or the flames disperse.
+  const active=detour?.pin===p&&detour.unit===u&&detour.fire===rain[0]&&detour.count===zones.length;
+  const dx=p.x-u.x,dy=p.y-u.y;
+  const k=active?1:Math.min(1,(rain[0].ttl*marchSpeed(u)+6)/(Math.hypot(dx,dy)||1));
+  const reach={x:u.x+dx*k,y:u.y+dy*k};
+  if(!rain.some(z=>distanceToAxis({x:u.x,y:u.y,from:reach},z)<Math.min(z.r+5,D(u,z),D(p,z))-.001))return null;
+  // A detour must also stay clear of the boss's simultaneous blasts.
+  const blocked=(a,b,pad=0)=>zones.some(z=>{
+   if(z.inner&&D(a,z)<z.inner&&D(b,z)<z.inner)return false;
+   return distanceToAxis({x:a.x,y:a.y,from:b},z)<z.r+pad
+  });
+  if(active){
+   let via=detour.via;
+   if(!via.length)return via;
+   if(D(u,via[0])<5)via=via.slice(1);
+   if(via.length&&!blocked(u,via[0]))return via
+  }
+  const points=[u,p];
+  for(const z of rain)for(const [dx,dy] of headings){
+   const q={x:C(z.x+dx*(z.r+13),43,1237),y:C(z.y+dy*(z.r+13)/1.15,197,604)};
+   if(D(u,q)>=5&&!zones.some(a=>contains(a,q)))points.push(q)
+  }
+  // Dijkstra over at most four rings of twelve points, plus start and pin.
+  const cost=points.map(()=>Infinity),prev=[],seen=[];
+  cost[0]=0;
+  for(;;){
+   let i=-1;
+   for(let k=0;k<points.length;k++)if(!seen[k]&&cost[k]<(i<0?Infinity:cost[i]))i=k;
+   // A continuous line of fire can seal the deck. Wait on this side.
+   // [] means hold until impact, null means no detour is needed.
+   if(i<0)return [];
+   if(i===1)break;
+   seen[i]=true;
+   const a=points[i];
+   for(let j=1;j<points.length;j++){
+    if(seen[j]||!i&&j===1)continue;
+    const b=points[j],next=cost[i]+Math.hypot(a.x-b.x,a.y-b.y);
+    if(next>=cost[j]||blocked(a,b,i&&j!==1?5:0))continue;
+    cost[j]=next;prev[j]=i
+   }
+  }
+  const via=[];
+  for(let i=prev[1];i;i=prev[i])via.unshift(points[i]);
+  return via
  }
  const radius=()=>order==='point'?85:150;
  function formation(){
   if(order!=='point'&&order!=='hold')return null;
   const p=player.pos,r=radius();
   const team=units.filter(obeys);
-  return {p,r,total:team.length,ready:team.filter(u=>D(u,p)<=r).length,danger:zones.some(z=>contains(z,p))}
+  const path=command&&zones.length?firePath(general,p,zones.filter(z=>!z.src)):null;
+  return {p,r,path,total:team.length,ready:team.filter(u=>D(u,p)<=r).length,danger:zones.some(z=>contains(z,p))}
  }
  // The leader heads for the pin, not the perimeter of the unit formation.
  // Prioritise leaving a telegraph over chasing or dashing back into it.
- function march(u,dt,v,enemies){
+ function march(u,dt,v,enemies,rain){
   const p=player.pos,leader=u===general;
   const r=radius();
   const safe=zones.length&&!zones.some(z=>contains(z,p));
@@ -476,15 +533,26 @@ function create(s,m,finish,notify,difficulty=1){
     if(!safe||!zones.some(z=>contains(z,slot))){goal=slot;break}
    }
   }
-  stride(u,goal.x,goal.y,u.speed*(u.hero&&u.skin!==1?.75:1),dt,leader?3:8);
+  const speed=marchSpeed(u);
+  const walking=u.hero&&safe&&rain?.length&&u.hold<=0;
+  const via=walking&&leader&&firePath(u,goal,rain);
+  if(via){
+   detour={unit:u,pin:p,fire:rain[0],count:zones.length,via};
+   if(via.length)stride(u,via[0].x,via[0].y,speed,dt)
+  }else{
+   if(leader)detour=null;
+   const dodgeFire=walking&&(!leader||rain.some(z=>contains(z,u)));
+   stride(u,goal.x,goal.y,speed,dt,leader?3:8);
+   if(dodgeFire)skirtFire(u,dt,rain,speed,goal)
+  }
   if(v)swing(u,v,enemies,false);
   return true
  }
- function auto(u,dt,enemies){
+ function auto(u,dt,enemies,rain){
   let v=closest(u,enemies);
   let speed=u.speed,shouldFollow=false,goal=null;
   if(u.ally){
-    if((order==='point'||order==='hold'&&!cart)&&u.refuse<=0&&march(u,dt,v,enemies))return;
+    if((order==='point'||order==='hold'&&!cart)&&u.refuse<=0&&march(u,dt,v,enemies,rain))return;
     if(!u.hero&&(order==='hold'&&cart||order==='group')){
      goal=order==='hold'?objective:general;
      shouldFollow=D(u,goal)>140||D(u,v||u)>Math.max(130,u.range);
@@ -533,7 +601,7 @@ function create(s,m,finish,notify,difficulty=1){
  let takeoverAt=-1;
  function switchTo(i){
   const v=party[i];if(!v||!life(v))return;
-  general=v;takeoverAt=time;manual=null;player.waitFor=player.pursuit=null;
+  general=v;takeoverAt=time;detour=null;manual=null;player.waitFor=player.pursuit=null;
   event(command?v.name+' · 切回亲战接管':'接管 · '+v.name);Fx.sound('click')
  }
  function dispatch(o,p){
@@ -574,7 +642,7 @@ function create(s,m,finish,notify,difficulty=1){
   if(duel&&(k==='Tab'||k==='KeyE'||k.startsWith('Digit')))return;
   if(k==='Tab'){
    // Switching views is not a new attack. Keep waiting for a dodged strike.
-   command=!command;manual=null;player.pursuit=player.stick=null;keys.clear();rate=command?.1:1;
+   command=!command;detour=null;manual=null;player.pursuit=player.stick=null;keys.clear();rate=command?.1:1;
    const boss=command&&units.find(u=>u.boss&&life(u)&&u.cast);
    const cue=boss&&nearby(boss)>=3?'指挥 · 集火打断'+boss.cast:'指挥 · 点击地面调兵';
    event(command?cue:'亲战 · '+general.name);Fx.sound('order');return
@@ -668,7 +736,7 @@ function create(s,m,finish,notify,difficulty=1){
    else if(u===general&&!command)control(u,dt,foes.filter(life));
    else{
     const face=u.face;
-    auto(u,dt,(u.ally?foes:ours).filter(life));
+    auto(u,dt,(u.ally?foes:ours).filter(life),rain);
     if(rain?.length&&soldier(u)&&u.hold<=0){
      skirtFire(u,dt,rain);
      // Don't flip back on every stride during a detour. Attacks turn immediately.
