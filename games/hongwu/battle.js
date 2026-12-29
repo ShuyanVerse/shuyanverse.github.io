@@ -51,6 +51,16 @@ function create(s,m,finish,notify,difficulty=1){
  const num=duel?0:World.deploy(s,m);
  for(let i=0;i<num;i++)add(i%4===3?'bow':i%2?'guard':'spear',215-Math.floor(i/6)*42,238+i%6*59,stats.troopHp,108+R(-9,12),stats.troopDmg,i%4===3?305:72,{ally:true,face:1,group:i%3});
  if(gate||cart)objective=add(gate?'gate':'cart',gate?664:357,gate?206:389,(gate?510+m.tier*86:560)*(gate?difficulty:1),0,0,0,{fixed:true,ally:cart,name:cart?'粮车':'城门'});
+ // Spread the escort beyond the wagon's own arrow circle, within the
+ // 150-unit rally area. Assign once so a casualty never rotates the line.
+ if(cart){
+  const guard=units.filter(u=>u.ally&&!u.fixed&&!u.hero);
+  const posts=guard.map((_,i)=>{
+   const angle=2*Math.PI*(i+.5)/guard.length;
+   return {x:objective.x+Math.cos(angle)*122,y:objective.y+Math.sin(angle)*122/1.15}
+  }).sort((a,b)=>b.x-a.x);
+  for(const u of guard)u.post=u.kind==='bow'?posts.shift():posts.pop();
+ }
  const rivals=ally=>units.filter(u=>u.ally!==ally&&life(u));
  const closest=(u,a)=>{let v,min=1e6;for(const b of a){const d=D(u,b);if(d<min){min=d;v=b}}return v};
  function spawn(){
@@ -537,9 +547,10 @@ function create(s,m,finish,notify,difficulty=1){
  function formation(){
   if(order!=='point'&&order!=='hold')return null;
   const p=player.pos,r=radius();
-  const team=units.filter(obeys);
+  const escort=cart&&order==='hold';
+  const team=units.filter(u=>obeys(u)&&(!escort||u.post));
   const path=command&&zones.length?firePath(general,p,zones.filter(z=>!z.src)):null;
-  return {p,r,path,total:team.length,ready:team.filter(u=>D(u,p)<=r).length,danger:zones.some(z=>contains(z,p))}
+  return {p,r,path,escort,total:team.length,ready:team.filter(u=>D(u,p)<=r).length,danger:zones.some(z=>contains(z,p))}
  }
  // The leader heads for the pin, not the perimeter of the unit formation.
  // Prioritise leaving a telegraph over chasing or dashing back into it.
@@ -576,18 +587,41 @@ function create(s,m,finish,notify,difficulty=1){
   if(v)swing(u,v,enemies,false);
   return true
  }
+ // An escort has a fixed post, even between waves. Bowmen facing the
+ // approaching column can answer a cart archer without pursuing it.
+ function guardWagon(u,dt,v,enemies){
+  const p=u.post,bow=u.kind==='bow';
+  if(bow)v=closest(u,enemies.filter(e=>e.focus&&e.kind==='archer'&&D(e,u)<=u.range+7))||v;
+  if(!bow&&v&&D(v,objective)<205&&D(v,u)<152){
+   if(D(u,v)>u.range*.9)stride(u,v.x,v.y,u.speed,dt,u.range*.8)
+  }else stride(u,p.x,p.y,u.speed,dt,5);
+  if(v&&D(u,v)<=u.range+7)swing(u,v,enemies,false);
+  if(!u.vx&&!u.vy&&!u.attack){
+   u.face=v&&D(u,v)<u.range+50?(v.x>u.x?1:-1):p.x>objective.x?1:-1
+  }
+ }
  function auto(u,dt,enemies,rain){
   let v=closest(u,enemies);
   let speed=u.speed,shouldFollow=false,goal=null;
   if(u.ally){
     if((order==='point'||order==='hold'&&!cart)&&u.refuse<=0&&march(u,dt,v,enemies,rain))return;
-    if(!u.hero&&(order==='hold'&&cart||order==='group')){
-     goal=order==='hold'?objective:general;
+    if(u.post&&order==='hold')return guardWagon(u,dt,v,enemies);
+    if(!u.hero&&order==='group'){
+     goal=general;
      shouldFollow=D(u,goal)>140||D(u,v||u)>Math.max(130,u.range);
     }
     if(u.hero){
      if(u.refuse<=0){
-       if(order==='hold'&&cart){goal=objective;shouldFollow=D(u,goal)>165}
+       if(order==='hold'&&cart){
+        // Pick a threat within one attack of the patrol boundary. A wider
+        // recall radius keeps the officer from reversing direction every tick.
+        goal=objective;
+        const d=D(u,goal);
+        const foe=closest(u,enemies.filter(e=>D(e,goal)<220+u.range*.85));
+        if(foe&&d<=244)v=foe;
+        else if(d<140)v=null;
+        else shouldFollow=true
+       }
        if(order==='group'&&u!==general){goal=general;shouldFollow=D(u,goal)>129}
        if(order==='focus')v=life(player.focus)?player.focus:focusTarget()||v;
      }
@@ -597,7 +631,17 @@ function create(s,m,finish,notify,difficulty=1){
       if(!life(v))v=closest(u,enemies.filter(life))
      }
      if(u.skin===2&&v&&D(u,v)<86&&u.dodge<=0)dodge(u,u.x-v.x,u.y-v.y);
-     if(u.skin===0&&u.hp<u.max*.25&&loot.length&&!shouldFollow){goal=closest(u,loot);shouldFollow=true}
+     if(u.skin===0&&u.hp<u.max*.25&&loot.length&&!shouldFollow){
+      if(cart&&order==='hold'){
+       const pack=closest(u,loot.filter(l=>D(l,objective)<220));
+       if(pack){
+        // Approach the pack itself. A formation offset can miss the pickup.
+        stride(u,pack.x,pack.y,u.speed*.75,dt);
+        if(v)swing(u,v,enemies,false);
+        return
+       }
+      }else{goal=closest(u,loot);shouldFollow=true}
+     }
      speed*=u.skin===1? .92:.75;
     }else if(order==='focus'){
      // The escort keeps the supply wagon covered while the strike force focuses.
@@ -659,7 +703,7 @@ function create(s,m,finish,notify,difficulty=1){
   }
   const focus=!target?'等待接敌':target.boss?'集火首领':target.fixed?'集火城门':'集火近敌';
   const escort=cart&&o==='focus'?(escortCount()?' · 留队护粮':' · 无兵护粮'):'';
-  event(prefix+({hold:cart?'固守粮车':pin?'固守旗位':'就地固守',group:'向主将集结',point:'移师旗位',push:'全军出击',focus:focus+escort}[o]))
+  event(prefix+({hold:cart?'环阵守粮':pin?'固守旗位':'就地固守',group:'向主将集结',point:'移师旗位',push:'全军出击',focus:focus+escort}[o]))
  }
  function medicineGain(){
   if(!meds||command||!life(general)||won!==null||done||duel&&report.kills)return 0;

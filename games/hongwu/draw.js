@@ -193,7 +193,9 @@ function battlefield(canvas,battle,image){
   if(!sp&&(u.hp>=u.max||compact&&u.ally))return;
   const w=u.boss?108:u.fixed?125:current?82:u.hero?55:30,h=sp?6:4;
   const simple=compact&&!important&&!u.refuse;
-  const name=sp&&!simple?(u.refuse>0?'抗命 · ':u.broken>0?'破绽 · ':'')+u.name:'';
+  const watch=u.fixed&&u.ally&&battle.formation();
+  const name=watch?.escort?(watch.total?'守粮 '+watch.ready+' 人':'守粮中'):
+   sp&&!simple?(u.refuse>0?'抗命 · ':u.broken>0?'破绽 · ':'')+u.name:'';
   const size=compact?22:important?17:14;
   const width=Math.max(w,name.length*size),top=name?size+8:0,bottom=h+(u.ward>0?6:1);
   let x=clamp(u.x,width/2+4,1276-width/2);
@@ -519,12 +521,24 @@ function battlefield(canvas,battle,image){
   c.setLineDash([12,6]);c.lineDashOffset=-t*17;
   ellipse(0,0,r,r,null,rim,compact?3.7:2);
   c.setLineDash([]);c.lineDashOffset=0;
+  // Keep the same station marks when the wagon is under fire. They show
+  // where soldiers will return, without painting over the incoming volley.
+  if(formation.escort){
+   for(const u of b.units){
+    if(!u.post||u.hp<=0)continue;
+    const x=u.post.x-p.x,y=(u.post.y-p.y)*1.15;
+    c.save();c.translate(x,y);c.rotate(Math.atan2(y,x));
+    c.beginPath();c.moveTo(7,-9);c.lineTo(15,0);c.lineTo(7,9);
+    c.strokeStyle=ink+'b0';c.lineWidth=6;c.stroke();
+    c.strokeStyle=u.kind==='bow'?gold:rim;c.lineWidth=3;c.stroke();c.restore()
+   }
+  }
   // One approach arrow per sector, prioritising officers over foot soldiers.
   let sectors=0;
   for(const u of b.units){
    if(!u.ally||u.fixed||u.hp<=0||u.refuse>0||formation.path&&u===v.general)continue;
    const dx=u.x-p.x,dy=(u.y-p.y)*1.15,d=Math.hypot(dx,dy);
-   if(d<r+23)continue;
+   if(d<r+23||formation.escort&&u.hero&&d<=244)continue;
    const a=Math.atan2(dy,dx),bit=1<<(Math.round(a*3/Math.PI)+6)%6;
    if(sectors&bit)continue;
    sectors|=bit;c.save();c.rotate(a);
@@ -671,7 +685,7 @@ function battlefield(canvas,battle,image){
   // A stable label must not jump between opposite sides of the wagon as
   // a roll begins. Hide it after contact, leaving the shield and hit sparks.
   if(hit){c.restore();return}
-  const y=115;
+  const y=b.view.order==='hold'?(b.view.command?137:126):115;
   const clear=p=>Math.abs(p.x-u.x)>135||p.y<u.y+52;
   if(!noticeShift&&(!clear(g)||guide&&!clear(guide))){
    const near=!clear(g)?g:guide;

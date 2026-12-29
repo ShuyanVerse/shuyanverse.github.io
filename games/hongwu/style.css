@@ -574,6 +574,11 @@ button.primary:not(:disabled):hover{filter:brightness(1.18);border-color:#f5d29b
 
 /* A short-lived shortcut leaves the regular ability wheel in place. */
 .stage .chase-archer{position:absolute;z-index:2;left:1.7%;bottom:3%;min-height:44px;padding:7px 14px;gap:9px;touch-action:none;white-space:nowrap;font-size:clamp(14px,1.4cqw,19px);font-weight:700;letter-spacing:.06em;color:#ffe5ab;background:linear-gradient(120deg,#702717f5,#401c13f5);border:1px solid #f8b975;box-shadow:inset 0 0 0 3px #411c14,inset 0 0 0 4px #b375427d,0 2px 8px #29140370}
+/* In landscape the cart countdown sits over the left touch controls.
+   The archer shortcut is hidden whenever a combat hint occupies this space. */
+@media(pointer:coarse) and (orientation:landscape) and (max-height:560px){
+ .stage:has(.chase-archer):not(.strategic) .hintline:not(:empty){bottom:2.6%;max-width:40%;white-space:normal;line-height:1.2;text-align:left}
+}
 .stage .chase-archer:hover{background-color:#873c1f;filter:brightness(1.15)}
 .stage:has(.chase-archer:not([hidden])) .bhelp{visibility:hidden}
 @media(pointer:coarse){.stage .chase-archer kbd{display:none}}
