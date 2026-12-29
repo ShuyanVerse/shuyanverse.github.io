@@ -427,15 +427,67 @@ button.primary:not(:disabled):hover{filter:brightness(1.18);border-color:#f5d29b
 .panel-result .study-tip{display:flex;gap:9px;align-items:center;line-height:1.6;padding:8px 10px;font-size:14px;color:#f7cf8e;border-left:2px solid #daac64;background:#d6a65b10}
 .study-tip svg{flex:none}
 .panel-result .study-tip span{text-wrap:balance}
-.panel-mission>.actions button.study-now{margin-right:auto}
-:is(.panel-mission,.panel-result)>.actions button.study-now:not(.primary){color:#ffda94;border-color:#a27a45}
-@media(max-width:480px){
+/* Keep a free lesson one tap away, including when a different officer leads. */
+:is(.panel-mission,.panel-result)>.actions button.study-now:not(.primary){
+ flex:none;margin-right:auto;gap:9px;min-height:46px;padding:5px 11px 5px 6px;
+ color:#ffda94;border-color:#a27a45;background:linear-gradient(115deg,#503720aa,#30281877);text-align:left;white-space:nowrap
+}
+.panel-result .paperbody button.newcomer{
+ display:flex;align-items:center;gap:9px;width:100%;padding:9px 12px;margin:0 0 10px;text-align:left;letter-spacing:0;white-space:nowrap;
+ border-color:#b995536e;background:linear-gradient(107deg,#80521b42,#cc913509);line-height:1.4
+}
+.panel-result .paperbody button.newcomer:hover{border-color:#e6c07f;background-color:#73532347}
+.newcomer .face{width:42px;height:42px;box-shadow:0 0 0 1px #dfad5caa}
+.newcomer b,.newcomer small{display:block}
+.newcomer b{color:#ffe2a6;font-size:16px}
+.newcomer small{color:#e0ceb0;font-size:13px}
+.newcomer em{color:#f8d38f;font:600 14px var(--serif);margin-left:auto}
+@media(max-width:399px){
+ .panel-result .paperbody button.newcomer{gap:7px;padding:8px 10px}
+}
+@media(max-width:374px){
+ .panel-result .paperbody button.newcomer{gap:5px;padding:7px}
+ .newcomer b{font-size:15px}
+ .newcomer em span{display:none}
+ .newcomer .face{width:38px;height:38px}
+}
+.study-now .face{width:33px;height:33px;box-shadow:0 0 0 1px #e1b57099}
+.study-now small,.study-now b{display:block;font-size:13px;line-height:1.3;letter-spacing:0}
+.study-now small{color:#ecdcbc}
+.study-now b{font-size:15px;color:#ffdd95}
+.paper .actions .study-now:not(.primary):hover{background-color:#654423;border-color:#ffdc91}
+.lineup-title,.command-stats{display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:2px 6px}
+.lineup-title{margin:0 0 8px}
+.lineup-title b{font-size:15px;color:#ffe0aa}
+.lineup-title span,.command-stats span{font-size:13px;color:#dbceb5}
+.command-stats{margin-top:9px;font-size:14px;line-height:1.55;color:#f3cf88;font-variant-numeric:tabular-nums}
+.panel-mission .march{margin-bottom:9px}
+.panel-mission .artinfo{margin-top:7px}
+:is(.panel-heroes,.panel-mission) .roster button:not(.primary){gap:7px;min-height:48px;padding:5px 9px;white-space:nowrap}
+:is(.panel-heroes,.panel-mission) .roster button>span:not(.face){display:flex;align-items:center;gap:4px;line-height:1.25}
+:is(.panel-heroes,.panel-mission) .roster button>span:has(small){flex-direction:column;align-items:flex-start;gap:1px}
+:is(.panel-heroes,.panel-mission) .roster button small{color:#ffda89;font-size:12px;font-weight:600}
+.panel-mission .roster.lineup{display:grid;grid-template-columns:repeat(auto-fit,minmax(104px,1fr))}
+.paper header .back-link{gap:5px;color:#ffdfa8;border:1px solid var(--edge);padding:8px 10px;min-height:40px;font-size:14px;white-space:nowrap}
+.paper header .back-link:hover{background:#e5af5a24}
+@media(max-width:540px){
+ .paper header:has(.back-link) h2{font-size:18px;letter-spacing:.04em;gap:6px}
+ .paper header .back-link{min-height:44px;padding:5px 8px}
+ .command-stats span{font-size:12px}
+ .panel-mission .roster.lineup:has(button:nth-child(4)){grid-template-columns:repeat(2,1fr)}
+ .panel-mission>.actions .study-now svg,.panel-result>.actions:has([data-a="fight"]) .study-now svg{display:none}
+}
+@media(max-width:374px){
+ .panel-mission>.actions .study-now .face,.panel-result>.actions:has([data-a="fight"]) .study-now .face{display:none}
+ .panel-heroes header .back-link svg{display:none}
+}
+@media(max-width:540px){
  :is(.panel-mission,.panel-result)>.actions:has(.study-now:not([hidden])){padding-inline:8px;gap:6px}
  :is(.panel-mission,.panel-result)>.actions:has(.study-now:not([hidden])) button{min-height:44px;font-size:15px;letter-spacing:0}
  :is(.panel-mission,.panel-result)>.actions:has(.study-now:not([hidden])) button:not(.primary){padding-inline:9px}
  :is(.panel-mission,.panel-result)>.actions:has(.study-now:not([hidden])) button.primary{padding-inline:10px;gap:5px}
 }
-@media(max-width:375px){:is(.panel-mission,.panel-result)>.actions:has(.study-now:not([hidden])) button.primary svg{display:none}}
+@media(max-width:412px){:is(.panel-mission,.panel-result)>.actions:has(.study-now:not([hidden])) button.primary svg{display:none}}
 .save-detail .face{width:43px;height:43px}
 .decree-stock{flex-wrap:wrap;gap:4px 18px;color:#edce9a;font-size:15px;justify-content:space-between}
 .decree-stock .balance{margin:0}

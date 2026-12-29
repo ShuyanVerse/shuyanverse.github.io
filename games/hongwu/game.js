@@ -125,7 +125,7 @@ function title(){
  <div class="leaves" aria-hidden="true">${Array.from({length:14},(_,i)=>`<i style="--i:${i};--x:${(i*37)%98}%;--s:${8+i%7}s"></i>`).join('')}</div></section>`
 }
 function hide(){inquiry=null;lesson=null;modal='';layer.hidden=true;layer.innerHTML='';app.inert=false;if(lastFocus?.isConnected)lastFocus.focus({preventScroll:true});lastFocus=null;match?.resetInput?.()}
-function dialog(id,heading,content,narrow=false,close='close'){
+function dialog(id,heading,content,narrow=false,close='close',back=''){
  if(id!=='lesson')lesson=null;
  if(id!=='intel'&&id!=='ruling')inquiry=null;
  if(modal!==id)toast.classList.remove('show');
@@ -133,7 +133,7 @@ function dialog(id,heading,content,narrow=false,close='close'){
  if(!modal)lastFocus=document.activeElement;
  const focused=old&&document.activeElement.dataset?.a;
  modal=id;app.inert=true;layer.hidden=false;match?.resetInput?.();
- layer.innerHTML=`<div role="dialog" aria-modal="true" aria-label="${heading}" class="paper ${narrow?'narrow':''} panel-${id}"><header><h2>${heading}</h2>${close?icon('cross','关闭',close):''}</header><div class="paperbody">${content}</div></div>`;
+ layer.innerHTML=`<div role="dialog" aria-modal="true" aria-label="${heading}" class="paper ${narrow?'narrow':''} panel-${id}"><header><h2>${heading}</h2>${back?btn(close,ic('back',16)+back,'back-link'):close?icon('cross','关闭',close):''}</header><div class="paperbody">${content}</div></div>`;
  if(['mission','arena','result','load','conflict','start','drill','heroes','lesson','ruling'].includes(id)||layer.querySelector('.duel-actions')){
   const panel=layer.firstElementChild,footer=panel.querySelector('.actions');
   if(id!=='mission'&&id!=='arena')panel.classList.add('fixed-panel');
@@ -167,13 +167,13 @@ function help(){
  dialog('help','征战指南',`<div class="guide"><div><h3>亲自出战</h3>${[
  ['WASD / 方向键','移动武将'],['J / 点敌人','按住追击连打，点敌锁定'],['空格','闪避，方向可自选'],['Q','横扫、突斩、箭雨或护阵'],['E','击鼓，振奋七秒并治疗将士'],['R','服药，每战两瓶，演武一瓶'],['1 – 4','切换在场武将'],['Esc','暂停或返回']].map(([k,v])=>`<div class="between"><kbd>${k}</kbd><span>${v}</span></div>`).join('')}</div>
  <div><h3>调兵遣将</h3><p>金疮药由上阵武将共用，每瓶最多回复当前武将气血上限的 45%。药键显示余量和可回复的点数，半血时亮起。演武想拿「疾战」星，需在时限内不服药取胜。</p><p>绝技就绪后，地面的虚线标出攻击范围。横扫、突斩和箭雨会显示可击中的目标数。没有目标时不耗绝技，也不会获得短暂无敌。护阵显示可保护的人数，包含自己，「护车」表示粮车也在范围内。截箭和破招优先显示。</p><p>头像左上角的数字是绝技冷却秒数，金菱表示已就绪。换将会保留各人的冷却。陆骁和柳青鸾可先点选敌人再出招，附近有首领正在蓄力时，优先破招。</p><p>触屏拖动战场即可移动，松手停步。长按普攻可自动追击，同时拖动能控制走位。脚下出现红区时，松开方向再闪避，会沿青色箭头脱险。长按普攻会等这招落下后再追击。想马上追击可松开再按。</p><p>亲战、指挥和暂停布阵时都能击鼓。绿色数字表示可治疗人数。七秒内我军普攻伤害提高 35%，所受伤害降低 22%。将士立即回复自身气血上限的 15%，实际回血者脚边亮起绿十字。粮车只减伤。战鼓冷却十八秒，主将习得「擂鼓」可缩短到十二秒。</p><p>按 <kbd>Tab</kbd> 拉远视角，战场放慢到一成速度。空格暂停布阵，切回亲战恢复常速。按住 J 或「普攻」切到指挥，切回后会继续连打。中途松开就会停止。触屏上可用另一根手指调速、换将或下令。点地面移师，青旗标出目的地，红旗提示该处有危险。遇到火雨或妖火，士兵会就近避火。指挥时，遇险的士兵脚下会出现金色折线。越早点队伍附近的圈外空地，越有时间绕开火圈。主将绕火时，青线和金箭标出路线。火圈封路时，主将会等火落再前进。落火后点「出击」恢复进攻。再点「固守」守住旗位，护粮时按 F 或点「追击弓手」，可锁定瞄准粮车的弓手。走位即可取消。「守粮」让部队回防粮车，粮车减伤两成。断粮箭来袭时，车旁的主将可以用青色亮起的绝技截箭。截箭只保护粮车，你仍需避开红圈。</p><p>指挥时点「集火」或按 <kbd>G</kbd>，可锁定主将附近的敌人，首领出现后改攻首领。首领蓄力时，用绝技命中即可破招。切入慢速指挥时，武将会保留能命中首领的绝技，切回亲战可手动出招。若已有三名听令友军近身，也可直接下令「集火」破招。成功后有 1.6 秒反击时间，伤害增加五成。</p><p>将领抗命时，头像会显示剩余秒数。这时可以换将并切回亲战来接管。积案和误判可能导致抗命、扣兵。可在密报阁安抚将领或收回兵权。密报阁中三条线索有一条是假的，可交叉查证。</p>
- <h3>从乡勇到开国</h3><p>红印为下一场主线，青印通往志怪秘境。完成五场主线回到应天登基。败退保留历练，可重打，已克复的地点可再战。通关后可在「演武台」单挑首领，每名武将分别记录最高星级和最快时间。</p><p>军营里点「武将操练」可先择将查看收益。等级落后的武将多得 27 点历练。查看列传、训练和修习都保留原主将。进「武将」可预览各派及进阶，确认后才修习。二级可定流派，四级且胜两场可选进阶。首次免费，同派换招 15 两，换流派含重选进阶共 20 两。攻城要打破城门，护粮战要保住粮车。脚下见红圈请及时闪避，拾取绿色药包回血。</p><h3>审案与调兵</h3><p>战前点「查密报」直达扣兵案。查齐三路线索可辨伪，也可提前选判词，核对后再落印。明断任一案可让扣兵归队。急需兵力时可安抚或收回兵符，原案仍可查阅。</p></div></div>
+ <h3>从乡勇到开国</h3><p>红印为下一场主线，青印通往志怪秘境。完成五场主线回到应天登基。败退保留历练，可重打，已克复的地点可再战。通关后可在「演武台」单挑首领，每名武将分别记录最高星级和最快时间。</p><p>军营里点「武将操练」可先择将查看收益。等级落后的武将多得 27 点历练。战报点「武将来投」可查看新将。出征时点画像更换主将，士兵气血和攻击随之更新。所有已招募武将都会随军。</p><p>战报和出征页可直接修习，主将优先。修习副将不换主将。进「武将」可预览各派及进阶，确认后才修习。二级可定流派，四级且胜两场可选进阶。首次免费，同派换招 15 两，换流派含重选进阶共 20 两。攻城要打破城门，护粮战要保住粮车。脚下见红圈请及时闪避，拾取绿色药包回血。</p><h3>审案与调兵</h3><p>战前点「查密报」直达扣兵案。查齐三路线索可辨伪，也可提前选判词，核对后再落印。明断任一案可让扣兵归队。急需兵力时可安抚或收回兵符，原案仍可查阅。</p></div></div>
  <div class="actions">${btn(view==='battle'?'pause':'close','我知道了','primary')}</div>`,false,view==='battle'?'pause':'close')
 }
 const coords=[[13.7,57],[30,29],[52,45],[71,29],[87,48],[19,20],[38,68],[73,70]];
 const nav=[['user','主公','lord'],['team','武将','heroes'],['camp','军营','camp'],['eye','密报阁','intel'],['scroll','纪事','logs']];
 function map(){
- returnToBattlePlan=null;drillState=null;clearBattle();hide();view='map';music();const end=s.chapter===5;
+ returnToBattlePlan=null;drillState=null;parentCamp=null;clearBattle();hide();view='map';music();const end=s.chapter===5;
  const nodes=W.missions.map((m,i)=>{
   const off=s.chapter<W.unlocks[i],won=!!s.wins[i],cur=i===s.chapter&&!end;
   return `<button data-a="mission:${i}" class="pin ${cur?'now':won?'conquered':off?'locked':m.side?'myth':''}" style="left:${coords[i][0]}%;top:${coords[i][1]}%" aria-label="${m.place} · ${m.name}"><span>${ic(off?'lock':won?'check':m.side?'moon':'flag',cur?26:20)}</span><b>${m.place}</b></button>`
@@ -202,23 +202,41 @@ function studyLabel(h){
  if(h.path<0)return W.level(h)>=2?'选流派':'';
  return W.canStudy(h)&&h.branch<0?'选进阶':''
 }
+// Study follows the hero who can learn, independently of who leads the party.
+function studyIndex(){
+ return studyLabel(s.heroes[s.active])?s.active:s.heroes.findIndex(studyLabel)
+}
 function studyButton(){
- const text=studyLabel(s.heroes[s.active]);
- return btn('study',text,'study-now',text?'':'hidden')
+ const i=studyIndex(),h=s.heroes[i];
+ if(!h)return btn('study','','study-now','hidden');
+ return btn('study',face(i)+'<span><small>'+h.name+' · '+W.level(h)+' 级</small><b>免费'+studyLabel(h)+'</b></span>'+ic('right',14),'study-now')
+}
+function memberButton(h,i,leader,chosen){
+ const mode=leader?'lead':'hero',selected=i===chosen,study=studyLabel(h);
+ const tag=h.open?(study?'可'+study:''):'主线第'+cn[i]+'战后加入';
+ const name=h.name+(h.open?' '+W.level(h)+' 级':'');
+ const status=study?'<small>'+tag+'</small>':!h.open?ic('lock',14):'';
+ return btn(mode+':'+i,face(i)+'<span>'+h.name+status+'</span>',selected?'selected':'',
+  'aria-pressed="'+selected+'" aria-label="'+(leader?'选择主将 ':'')+name+(tag?' · '+tag:'')+'"'+(!h.open?' disabled title="'+tag+'"':''))
+}
+function commandStats(){
+ const h=s.heroes[s.active],st=W.stats(s,s.active);
+ return '<div class="command-stats" aria-live="polite"><b>主将 '+h.name+' · '+st.lv+' 级</b><span>士兵气血 '+Math.ceil(st.troopHp)+'　攻击 '+st.troopDmg.toFixed(1)+'</span></div>'
 }
 function mission(i){
  const m=W.missions[i],off=W.unlocks[i]>s.chapter;
  if(off){tip('先完成「'+W.missions[W.unlocks[i]-1].name+'」');return}
  const hint=navigator.maxTouchPoints&&i===0?'长按普攻追击，拖动走位。等绝技键显示目标数再出招。首领蓄力时，点金色绝技键破招，或闪出红圈。':
-  navigator.maxTouchPoints&&i===1?'点「指挥」再点「守粮」，粮车减伤两成。断粮箭来时切回亲战，在车旁点青色绝技截箭，自己仍需闪避。':m.hint;
+  navigator.maxTouchPoints&&i===1?'点「战场指挥」再点「守粮」，切回亲战粮车仍减伤两成。断粮箭来时，在车旁点青色绝技截箭，自己仍需闪避。':m.hint;
  const muster=W.deployment(s,m);
  selected=i;const reward=m.side&&!s.wins[i]?W.gear[i-5][0]:s.wins[i]?'银两、粮草与历练':i<3?'武将 · '+W.heroNames[i+1]:i===3?'晋封吴王':'应天登基';
  dialog('mission',m.name,`<div class="landscape" style="background-image:url(${A(m.scene)})"><span>${m.place}</span><small>${m.age}</small></div>
  <p>${m.story}</p><div class="rules"><div>目标　<b>${m.goal}</b></div><div>战功　<b>${reward}</b></div></div><p class="dim">${hint}</p>
  <details class="scout"><summary>探报 · ${m.boss}的「${W.tactics[i][0]}」</summary>
  <p>${W.tactics[i][1]}</p><p>蓄力时首领会格挡。亲战用绝技命中，或三名听令友军近身后切到指挥，点「集火」或按 G 破招。破招后有 1.6 秒反击时间。</p></details><div class="march">随军兵员 ${muster.deployed} 人${muster.reserves?`　·　${muster.reserves} 人留守村口`:''}${muster.held?btn('intel','扣兵 '+muster.held+' 人 · 查密报'):''}</div>
- <div class="roster">${s.heroes.map((h,j)=>!h.open?'':btn('lead:'+j,face(j)+h.name,j===s.active?'selected':'')).join('')}</div>
- ${artInfo(s.active)}
+ <div class="lineup-title"><b>选择主将</b><span>已招募武将全部随军</span></div>
+ <div class="roster lineup">${s.heroes.map((h,j)=>h.open?memberButton(h,j,true,s.active):'').join('')}</div>
+ ${commandStats()+artInfo(s.active)}
  <div class="actions">${studyButton()+btn('camp','整备')+btn('fight',ic('sword')+(s.wins[i]?'再战':'出战')+' · '+modes[prefs.diff],'primary')}</div>`,true)
 }
 function res(){return `<div class="balance"><span>${ic('coin',17)} 银两 ${s.silver}</span><span>${ic('food',17)} 粮草 ${s.food}</span><span>${ic('flag',17)} 军心 ${s.morale}</span></div>`}
@@ -234,13 +252,13 @@ function lord(){
 `,true)
 }
 // Browsing or training a hero must not change which general leads the next fight.
-let profile=0,drillState=null;
+let profile=0,drillState=null,parentCamp=null;
 function heroes(i=s.active,learned=''){
  profile=i;
  const h=s.heroes[i],stats=W.stats(s,i),lv=stats.lv;
  const effects=h.path>=0?lessonEffects(i,h.path):null;
  const perks={'破阵':'单场斩敌七人，攻击 +8%','踏风':'一战闪避三次，闪避冷却缩短','护粮':'粮车过关剩六成以上，减伤 7%'};
- dialog('heroes',h.name+' · 武将列传',`<div class="roster tabs">${s.heroes.map((a,j)=>btn('hero:'+j,face(j)+a.name+(a.open?'':ic('lock',14)),i===j?'selected':'',!a.open?'disabled title="主线第'+cn[j]+'战后加入"':'')).join('')}</div>
+ dialog('heroes',h.name+' · 武将列传',`<div class="roster tabs">${s.heroes.map((a,j)=>memberButton(a,j,false,i)).join('')}</div>
  <div class="hero-layout"><div><div class="idpic">${face(i)}<div><b>${h.name}</b><small>${h.trait} · ${W.weapons[i]}　${lv} 级</small></div></div>
  <div class="stats"><span>气血<b>${Math.ceil(stats.hp)}</b></span><span>攻击<b>${Math.round(stats.power)}</b></span><span>胜绩<b>${h.wins}</b></span></div>
  <div class="dim">武艺 ${h.art}　守御 ${h.guard}　统军 ${h.lead}</div>
@@ -256,7 +274,8 @@ function heroes(i=s.active,learned=''){
  <div class="choices">${W.gear.map(([title,n,d],j)=>{
  const owner=s.heroes.find(a=>a.gear===j);return btn('equip:'+j,`<span>${title}</span><small>${s.wins[5+j]?d:'通关「'+W.missions[5+j].name+'」获得'}</small><em>${!s.wins[5+j]?ic('lock',15):owner?owner===h?'卸下':'转赠':'装备'}</em>`,owner===h?'selected':'',!s.wins[5+j]?'disabled':'')}).join('')}</div></div></div>
  <div class="actions"><small role="status">${learned?'<b class="lesson-receipt">'+ic('check',16)+learned+'</b>':''}主将 ${s.heroes[s.active].name} · 余银 ${s.silver} 两</small>
- ${i===s.active?'':btn('appoint:'+i,'设为主将')}${drillState?btn('close','返回操练'):btn('drill','前往军营训练')}</div>`)
+ ${i===s.active?'':btn('appoint:'+i,'设为主将')}${drillState?btn('close','返回操练'):btn('drill','前往军营训练')}</div>`,false,'close',
+  drillState?'':parentCamp?'返回军营':returnToBattlePlan?.result?'返回战报':returnToBattlePlan?'返回战前':'')
 }
 // The draft stays out of the campaign, including when the save is exported.
 let lesson=null;
@@ -599,20 +618,31 @@ function musterReport(m,r,t){
   </div></details>
   ${r.wounded?.length?`<div class="injuries">负伤退阵　${r.wounded.map(esc).join('、')}<span>下场可出战</span></div>`:''}`
 }
-function showResult(){
+function newcomerIndex(){
+ const name=over?.conclusion?.newcomers?.[0];
+ return name?s.heroes.findIndex(h=>h.name===name&&h.open):-1
+}
+function showResult(from=null){
  const {m,r,conclusion:c}=over;
  if(m.duel){duelResult(m,r,c);return}
- const active=s.heroes[s.active],study=studyLabel(active);
+ const joined=newcomerIndex();
  dialog('result',m.name+' · 战报',`<div class="summary"><div class="eyebrow">${m.place}　·　${Math.floor(r.time)} 秒</div><h3>${r.win?'大捷':'兵退重整'}</h3><div class="battle-tally"><span>击退 ${r.kills} 人</span><span>士兵退阵 ${r.losses} 人</span><span>下令 ${r.issued} 次</span></div></div>
+ ${joined<0?'':btn('newcomer',face(joined)+'<span><b>武将来投 · '+s.heroes[joined].name+'</b><small>'+W.weapons[joined]+'　'+W.arts[joined].name+'</small></span><em><span>查看</span>列传</em>'+ic('right',15),'newcomer')}
  ${musterReport(m,r,c.roster)}
  ${!r.win?`<p>${retreatAdvice(m,r)}已保留本次历练。</p>`:c.advanced?`<p>主公晋为「${W.ranks[s.chapter]}」。${s.chapter===5?'班师应天，准备登基。':'密报阁收到一封新的军情。'}</p>`:''}
- ${study?`<div class="study-tip">${ic('book',17)}<span>${active.name} ${W.level(active)} 级 · ${r.win?'下次出征':'再战前'}可免费${study}。</span></div>`:''}
  ${r.refusals?.length?`<div class="study-tip refused-tip">${ic('flag',17)}<span>${r.refusals.map(esc).join('、')}曾抗命。回营后可到密报阁查案、安抚或收符。</span></div>`:''}
  ${r.issued>r.orders?`<p class="dim">下令 ${r.issued} 次，${r.orders} 道计功。战场每过 1.2 秒可再计一道，上限九道。</p>`:''}
- <div class="reward">${c.rows.filter(([k])=>k!=='归营兵员').map(([k,d])=>`<div class="between"><b>${k}</b><span>${d}</span></div>`).join('')}</div>
- <div class="actions">${!r.win?btn('map','返回营地')+(study?studyButton():'')+btn('fight','再战','primary'):btn(c.advanced&&s.chapter===5?'ending':'map',c.advanced&&s.chapter===5?'应天登基':c.advanced?'军帐议事':'返回舆图','primary')}</div>`,true,'')
+ <div class="reward">${c.rows.filter(([k])=>k!=='归营兵员'&&(joined<0||k!=='武将来投')).map(([k,d])=>`<div class="between"><b>${k}</b><span>${d}</span></div>`).join('')}</div>
+ <div class="actions">${studyButton()}${!r.win?btn('map','返回舆图')+btn('fight','再战','primary'):btn(c.advanced&&s.chapter===5?'ending':'map',c.advanced&&s.chapter===5?'应天登基':c.advanced?'军帐议事':'返回舆图','primary')}</div>`,true,'')
  const book=$('.muster'),body=$('.paperbody');
+ let reopening=!!from?.expanded;
+ if(reopening)book.open=true;
+ if(from)body.scrollTop=from.top;
+ const next=layer.querySelector('.actions .primary');
+ const resume=from&&layer.querySelector(from.action==='newcomer'?'.newcomer':'.actions [data-a="study"]:not([hidden])');
+ (resume||next)?.focus({preventScroll:true});
  book.ontoggle=()=>{
+  if(reopening&&book.open){reopening=false;return}
   if(!book.open){body.scrollTop=0;return}
   const panel=body.getBoundingClientRect(),bounds=book.getBoundingClientRect();
   // On a short screen keep the disclosure and as much of the ledger as fits.
@@ -621,8 +651,11 @@ function showResult(){
  }
 }
 function pause(){
- if(match?.m.duel){
-  if(match.view.won!==null||match.report.kills)return;
+ // The final animation still runs for a moment after the outcome is known.
+ // Leave settlement to the running battle and keep retreat unavailable.
+ if(!match||match.view.won!==null)return;
+ if(match.m.duel){
+  if(match.report.kills)return;
   const m=match.m;
   dialog('pause','演武暂停',`<p>${m.goal}</p>${duelTargets(m)}${artInfo(m.hero)}<p class="dim">${m.hint}</p><div class="actions duel-actions">${btn('arena','返回演武台')+btn('duelfight','重新挑战')+btn('close','继续挑战','primary')}</div>`,true);return
  }
@@ -1004,25 +1037,35 @@ function dismiss(){
   $('.paperbody').scrollTop=top;layer.querySelector('[data-a="drill"]')?.focus({preventScroll:true});return
  }
  if(match&&modal!=='pause'){pause();return}
+ if(modal==='heroes'&&parentCamp){
+  const {top}=parentCamp;parentCamp=null;camp();
+  $('.paperbody').scrollTop=top;
+  layer.querySelector('[data-a="heroes"]')?.focus({preventScroll:true});return
+ }
  if(view==='report'&&returnToBattlePlan?.result&&['intel','camp','heroes'].includes(modal)){
-  returnToBattlePlan=null;showResult();
-  layer.querySelector('[data-a="fight"]')?.focus({preventScroll:true});return
+  const from=returnToBattlePlan;returnToBattlePlan=null;
+  showResult(from);return
  }
  if(view==='map'&&returnToBattlePlan&&['intel','camp','heroes'].includes(modal)){
   const from=returnToBattlePlan;returnToBattlePlan=null;mission(selected);
   $('.scout').open=from.scout;
   $('.paperbody').scrollTop=from.top;
-  layer.querySelector('[data-a="fight"]')?.focus({preventScroll:true});
+  const origin=layer.querySelector('[data-a="'+from.action+'"]:not([hidden])');
+  (origin||layer.querySelector('[data-a="fight"]'))?.focus({preventScroll:true});
   return
  }
- if(view==='map'){const trigger=lastFocus?.dataset?.a;map();if(trigger)app.querySelector('[data-a="'+trigger+'"]')?.focus({preventScroll:true});return}hide()
+ if(view==='map'){
+  const trigger=lastFocus?.dataset?.a,foot=lastFocus?.closest?.('.destination')?'.destination ':'';
+  map();if(trigger)app.querySelector(foot+'[data-a="'+trigger+'"]')?.focus({preventScroll:true});return
+ }
+ hide()
 }
 function send(action){
  const [a,val]=action.split(':'),n=Number(val);
  if(match&&!modal&&!['pause','sound','full'].includes(a)){match.input(a);return}
  if(['new','load','map','hero','appoint','drill','lead','choose','fight','duelfight','duels','path','branch','learn','equip','intel','inquest','ratify','recruit','train','feast','build','trade'].includes(a)&&outdated()){conflict();return}
  if(!['fight','close','sound','opt','train','ratify'].includes(a))sound('click');
- if(modal==='mission'&&['camp','intel','study'].includes(a))returnToBattlePlan={scout:$('.scout').open,top:$('.paperbody').scrollTop};
+ if(modal==='mission'&&['camp','intel','study'].includes(a))returnToBattlePlan={action:a,scout:$('.scout').open,top:$('.paperbody').scrollTop};
  switch(a){
  case 'title':title();break;
  case 'new':if(s||damaged)preview(W.init(),'new');else replaceCampaign(W.init());break;
@@ -1069,8 +1112,14 @@ function send(action){
   }
   break;
  case 'lead':{
-  W.manage(s,'select',n);persist();
-  for(const el of layer.querySelectorAll('.roster button'))el.classList.toggle('selected',el.dataset.a===action);
+  if(modal!=='mission'||!s.heroes[n]?.open)break;
+  if(n!==s.active){W.manage(s,'select',n);persist()}
+  for(const el of layer.querySelectorAll('.roster button')){
+   const picked=el.dataset.a===action;
+   el.classList.toggle('selected',picked);
+   el.setAttribute('aria-pressed',String(picked))
+  }
+  $('.panel-mission .command-stats').outerHTML=commandStats();
   const info=$('.panel-mission .artinfo');
   info.outerHTML=artInfo(n);
   $('.panel-mission .study-now').outerHTML=studyButton();
@@ -1082,12 +1131,17 @@ function send(action){
  case 'pause':pause();break;
  case 'retreat':retreat();break;
  case 'ending':ending();break;
- case 'heroes':heroes();break;
+ case 'heroes':
+  if(modal==='camp')parentCamp={top:$('.paperbody').scrollTop};
+  heroes();break;
  case 'path':case 'branch':previewLesson(a,n);break;
  case 'learn':learn();break;
- case 'study':{
-  if(modal==='result')returnToBattlePlan={result:true};
-  openStudy(s.active);break
+ case 'newcomer':case 'study':{
+  const recruit=a==='newcomer',i=recruit?newcomerIndex():studyIndex();
+  if(i<0||!(modal==='result'||!recruit&&modal==='mission'))break;
+  if(modal==='result')returnToBattlePlan={result:true,action:a,top:$('.paperbody').scrollTop,expanded:$('.muster').open};
+  if(recruit)heroes(i);else openStudy(i);
+  break
  }
  case 'logs':logs();break;
  case 'lord':lord();break;
@@ -1209,7 +1263,13 @@ document.addEventListener('keyup',e=>match?.keyUp(e.code));
 window.addEventListener('resize',()=>{
  match?.resize?.();
  const el=document.activeElement;
- if(modal==='intel'&&$('.paperbody').contains(el)&&!el.matches('.ig-tab'))revealIntel(el)
+ if(modal==='intel'&&$('.paperbody').contains(el)&&!el.matches('.ig-tab'))revealIntel(el);
+ if(modal==='heroes'&&el?.matches?.('[data-a^="path:"],[data-a^="branch:"]')){
+  const group=el.parentNode;
+  if(group.offsetHeight+18<=$('.paperbody').clientHeight)group.scrollIntoView({block:'nearest'});
+  else el.scrollIntoView({block:'nearest'})
+ }
+ if(modal==='mission'&&el?.matches?.('[data-a^="lead:"]'))el.scrollIntoView({block:'nearest'})
 });
 window.addEventListener('blur',()=>{match?.resetInput?.();if(match&&!modal)pause()});
 document.addEventListener('visibilitychange',()=>{music();if(document.hidden&&match&&!modal)pause()});
