@@ -16,6 +16,7 @@ function contains(z,u){
  const d=distanceToAxis(z,u);
  return d<z.r&&d>=(z.inner||0)
 }
+const openingTime=1.6;
 const canHeal=u=>u.ally&&life(u)&&!u.fixed&&u.hp<u.max;
 // The HUD rounds each endpoint up. Never spend a bottle or take a drop
 // from a wounded teammate for a change invisible on that scale.
@@ -25,7 +26,7 @@ function create(s,m,finish,notify,difficulty=1){
  const units=[],bolts=[],strokes=[],zones=[],loot=[],labels=[],party=[],keys=new Set(),player={};
  const duel=!!m.duel,gate=!duel&&m.scene==='wall',cart=!duel&&m.id===1;
  if(duel)difficulty=1;
- const report={drums:0,drumHealing:0,medHealing:0,warded:0,breaks:0,intercepts:0,time:0,issued:0,orders:0,refusals:[],wounded:[],casualties:[],saved:0,kills:0,losses:0,dodges:0,cart:0,performance:s.heroes.map(()=>({used:false,taken:0,damage:0,dodges:0,kills:0,lead:0}))};
+ const report={drums:0,drumHealing:0,medHealing:0,warded:0,breaks:0,followHits:0,followDamage:0,intercepts:0,time:0,issued:0,orders:0,refusals:[],wounded:[],casualties:[],saved:0,kills:0,losses:0,dodges:0,cart:0,performance:s.heroes.map(()=>({used:false,taken:0,damage:0,dodges:0,kills:0,lead:0}))};
  let time=0,flash=0,shake=0,ready=1,fire=4,wave=0,next=-1,won=null,done=false,command=false,rate=1,order='push',manual=null,meds=duel?1:2,beat=null,drum=0,war=0,parry=0,zoom=1,streak=0,streakCD=0,holding=0,unitId=1,hover=null;
  const resistance=s.heroes.map((h,i)=>h.open&&!duel?Intel.refuse(s,i):0);
  const active=duel?m.hero:s.active,stats=duel?World.duelStats(active):World.stats(s,active);
@@ -131,7 +132,18 @@ function create(s,m,finish,notify,difficulty=1){
   const k=Math.min(speed,(f-stop)/dt)/f;u.vx=dx*k;u.vy=dy*k;u.x+=u.vx*dt;u.y+=u.vy*dt;
   if(Math.abs(dx)>4)u.face=dx>0?1:-1
  }
- function arrow(u,v,dmg){const dx=v.x-u.x,dy=v.y-u.y,t=Math.max(.14,Math.hypot(dx,dy)/(u.hero?668:475));bolts.push({x:u.x,y:u.y-34,ex:v.x,ey:v.y-24,src:u,target:v,ttl:t,full:t,dmg});if(u.hero||Math.random()<.25)Fx.sound('bow')}
+ // Count only the player's normal attacks during a break, after mitigation
+ // and the HP cap. An arrow must start and land in the same opening.
+ function strike(u,v,dmg,heavy,follow){
+  const before=v.hp;
+  receive(u,v,dmg,heavy);
+  if(follow&&v.broken>0&&before>v.hp){
+   const dealt=before-v.hp;
+   v.followHits++;v.followDamage+=dealt;
+   report.followHits++;report.followDamage+=dealt
+  }
+ }
+ function arrow(u,v,dmg,follow){const dx=v.x-u.x,dy=v.y-u.y,t=Math.max(.14,Math.hypot(dx,dy)/(u.hero?668:475));bolts.push({x:u.x,y:u.y-34,ex:v.x,ey:v.y-24,src:u,target:v,ttl:t,full:t,dmg,follow:follow&&v.broken>0?report.breaks:0});if(u.hero||Math.random()<.25)Fx.sound('bow')}
  function swing(u,target,enemies,manualHit){
   if(u.cool>0||u.dash>.01||u.hold>0)return;
   const hero=u.hero,bow=u.range>240;
@@ -141,11 +153,11 @@ function create(s,m,finish,notify,difficulty=1){
   u.cool=hero?((bow?.57:.40)*(u.combo===2?1.25:1)*u.st.tempo*(manualHit?1:1.32)):u.boss?1.31:R(1.06,1.53);
   const heavy=hero&&u.combo===2,dmg=u.pow*(heavy?1.58:1)*(u.ally&&war>0?1.35:1)*(u===general&&!command?1.13:1);
   if(hero&&!bow){Fx.emit('slash',u.x,u.y,u.face,heavy?'#ffbc61':'#ffeda5');Fx.sound('slash')}
-  if(bow&&target&&D(u,target)<=u.range+22){arrow(u,target,dmg*(target.boss&&hero?u.st.anti:1));return}
+  if(bow&&target&&D(u,target)<=u.range+22){arrow(u,target,dmg*(target.boss&&hero?u.st.anti:1),manualHit);return}
   if(bow)return;
   if(hero){
    const hits=enemies.filter(v=>D(u,v)<=u.range+7&&((v.x-u.x)*u.face>=-24||heavy));
-   for(const v of hits)receive(u,v,dmg*(v.boss?u.st.anti:1),heavy);
+   for(const v of hits)strike(u,v,dmg*(v.boss?u.st.anti:1),heavy,manualHit);
    if(hits.length&&manualHit){shake=heavy?5:1.5;Fx.sound(heavy?'crit':'hit')}
   }else if(target&&D(u,target)<u.range+10)receive(u,target,dmg)
  }
@@ -304,9 +316,9 @@ function create(s,m,finish,notify,difficulty=1){
   u.cast=''
  }
  function interrupt(u){
-  clearCast(u);report.breaks++;u.hold=u.broken=1.6;u.special=Math.max(u.special,3.6);
+  clearCast(u);report.breaks++;u.followHits=u.followDamage=0;
+  u.hold=u.broken=openingTime;u.special=Math.max(u.special,3.6);
   Fx.emit('crit',u.x,u.y-35);Fx.sound('crit');shake=5;
-  event('破招 · 首领受伤增加五成')
  }
  function windup(u,p){
   const enraged=u.hp<u.max*.43;
@@ -786,6 +798,13 @@ function create(s,m,finish,notify,difficulty=1){
   time+=dt;shake=Math.max(0,shake-dt*39);flash=Math.max(0,flash-dt*1.7);drum=Math.max(0,drum-dt);war=Math.max(0,war-dt);parry=Math.max(0,parry-dt);streakCD-=dt;if(streakCD<0)streak=0;
   if(ready>0){ready-=dt;if(ready<=0)spawn()}
   const foes=rivals(true),ours=rivals(false);
+  // Every attacker and projectile sees the same clock, even if the boss
+  // acts last. Avoid a phantom extra hit at exactly 1.6 seconds.
+  const boss=foes.find(u=>u.broken>0);
+  if(boss){
+   boss.broken=boss.broken>dt+1e-9?boss.broken-dt:0;
+   if(!boss.broken&&boss.hold<=dt+1e-9)boss.hold=0
+  }
   if(ready<=0&&foes.filter(u=>!u.fixed).length===0){
     if(wave===m.waves&&!foes.length){resolve(true);return}
     if(wave<m.waves&&(!gate||wave!==m.waves-1||!life(objective))){
@@ -803,7 +822,6 @@ function create(s,m,finish,notify,difficulty=1){
    if(u.ward>0)u.ward=Math.max(0,u.ward-dt);
    if(u.fixed)continue;
    u.vx=u.vy=0;u.attack=Math.max(0,u.attack-dt*3.1);u.hurt=Math.max(0,u.hurt-dt*6.4);
-   if(u.boss)u.broken=Math.max(0,u.broken-dt);
    for(const k of ['cool','cd','immune','hold','special','refuse','rolling','dodge','comboT'])u[k]=Math.max(0,u[k]-dt);
    if(u.dash>0){const step=Math.min(u.dash/dashRate,dt);u.dash=Math.max(0,u.dash-dt*dashRate);u.x+=u.dx*step*dashSpeed;u.y+=u.dy*step*dashSpeed}
    else if(u===general&&!command)control(u,dt,foes.filter(life));
@@ -845,7 +863,7 @@ function create(s,m,finish,notify,difficulty=1){
    if(z.ttl>0)continue;
    list.splice(i,1);
    if(list===zones)impact(z,ours);
-   if(list===bolts){const v=z.target;if(life(v)&&Math.hypot(v.x-z.ex,v.y-24-z.ey)<63){receive(z.src,v,z.dmg);Fx.emit('arrowhit',v.x,v.y-25)}}
+   if(list===bolts){const v=z.target;if(life(v)&&Math.hypot(v.x-z.ex,v.y-24-z.ey)<63){strike(z.src,v,z.dmg,false,z.follow&&z.follow===report.breaks);Fx.emit('arrowhit',v.x,v.y-25)}}
   }
   route=zones.length?escapeGuide():null;
   if(duel&&report.kills)resolve(true);
@@ -855,5 +873,5 @@ function create(s,m,finish,notify,difficulty=1){
  Fx.clear();return {s,m,units,party,bolts,strokes,zones,loot,labels,keys,player,report,medicineGain,artPreview,canCounter,breakOptions,canIntercept,cartThreat,cartGuarded,escortCount,raider,nearby,focusTarget,formation,fireRisk,inFire,escapeGuide,waiting,action,point,dispatch,tick,objective,
   get view(){return {time,takeoverAt,flash,shake,ready,fire,wave,next,won,done,command,rate,order,manual,meds,beat,drum,war,streak,general,gate,cart}}}
 }
-return {create,contains,canHeal}
+return {create,contains,canHeal,openingTime}
 })();

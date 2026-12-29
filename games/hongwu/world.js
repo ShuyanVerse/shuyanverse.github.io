@@ -230,6 +230,7 @@ function settle(s,m,r){
  const advanced=r.win&&!m.side&&m.id===s.chapter,first=!s.wins[m.id],rows=[],newcomers=[];
  const report=(k,v)=>rows.push([k,v]);
  if(r.breaks){const bonus=5*Math.min(3,r.breaks);s.lord.wit+=bonus;report('破招 '+r.breaks+' 次','谋略 +'+bonus)}
+ if(r.followHits)report('破招追击 '+r.followHits+' 次','造成 '+Math.max(1,Math.round(r.followDamage))+' 点伤害');
  if(r.dodges)report('闪避 '+r.dodges+' 次','谋略 +'+r.dodges);
  if(m.id===1)report('粮车剩余 '+Math.ceil(r.cart)+'%',r.intercepts?'截下断粮箭 '+r.intercepts+' 次':r.cart<=0?'粮车失守':r.cart>60?'守住六成以上':'粮道告急');
  if(r.drums)report('击鼓 '+r.drums+' 次',r.drumHealing?'共回复 '+Math.max(1,Math.round(r.drumHealing))+' 点气血':'将士满血 · 仅振奋');
