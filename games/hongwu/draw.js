@@ -402,11 +402,11 @@ function battlefield(canvas,battle,image){
  // slow motion and pause. They finish exactly at the advertised point of impact.
  // A short chevron at each threatened soldier's feet, visible even when
  // the rank in front obscures their body. Never cover a leader's marker.
- function fireMarks(b,list,g){
+ function troopMarks(list,g,threatened){
   c.save();
   c.lineJoin='round';c.lineCap='round';
   for(const u of list){
-   if(!b.inFire(u)||Math.abs(g.x-u.x)<34&&u.y-g.y>-109&&u.y-g.y<25)continue;
+   if(!threatened(u)||Math.abs(g.x-u.x)<34&&u.y-g.y>-109&&u.y-g.y<25)continue;
    const x=u.x,y=u.y+7,w=compact?10:8;
    c.beginPath();c.moveTo(x-w,y);c.lineTo(x,y+w*.6);c.lineTo(x+w,y);
    c.strokeStyle='#691920';c.lineWidth=compact?10:8;c.stroke();
@@ -939,7 +939,8 @@ function battlefield(canvas,battle,image){
   }
   if(v.cart)for(const h of b.zones)if(h.src?.boss)volley(h,t);
   Fx.draw(c,dt);
-  if(v.command&&b.zones.some(z=>!z.src))fireMarks(b,list,g);
+  if(v.command&&b.zones.some(z=>!z.src))troopMarks(list,g,b.inFire);
+  if(b.m.id===2&&!b.m.duel&&b.zones.length)troopMarks(list,g,b.inLance);
   if(selected)revealSelected(danger);
   const guide=b.escapeGuide();
   placed.length=0;

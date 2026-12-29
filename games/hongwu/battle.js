@@ -315,7 +315,20 @@ function create(s,m,finish,notify,difficulty=1){
   for(let i=zones.length-1;i>=0;i--)if(zones[i].src===u)zones.splice(i,1);
   u.cast=''
  }
+ // A snapshot of living soldiers in this spear lane, not a prediction of
+ // fatalities. Count before clearCast removes the actual hit geometry.
+ function inLance(u){
+  return m.id===2&&!duel&&soldier(u)&&zones.some(z=>z.src?.boss&&life(z.src)&&z.from&&contains(z,u))
+ }
+ function lanceRisk(){
+  return m.id===2&&!duel&&won===null&&zones.length?units.filter(inLance).length:0
+ }
  function interrupt(u){
+  const atRisk=lanceRisk();
+  if(atRisk){
+   report.lanceCover=Math.max(report.lanceCover||0,atRisk);
+   event('截断枪势 · '+atRisk+' 名士兵脱险')
+  }
   clearCast(u);report.breaks++;u.followHits=u.followDamage=0;
   u.hold=u.broken=openingTime;u.special=Math.max(u.special,3.6);
   Fx.emit('crit',u.x,u.y-35);Fx.sound('crit');shake=5;
@@ -877,7 +890,7 @@ function create(s,m,finish,notify,difficulty=1){
   else if(!party.some(life)||cart&&!life(objective))resolve(false);
   else if(duel&&time>=m.limit-1e-8){report.timeout=true;resolve(false)}
  }
- Fx.clear();return {s,m,units,party,bolts,strokes,zones,loot,labels,keys,player,report,medicineGain,artPreview,canCounter,breakOptions,canIntercept,cartThreat,cartGuarded,escortCount,raider,nearby,focusTarget,formation,fireRisk,inFire,escapeGuide,waiting,action,pick,point,dispatch,tick,objective,
+ Fx.clear();return {s,m,units,party,bolts,strokes,zones,loot,labels,keys,player,report,medicineGain,artPreview,canCounter,breakOptions,canIntercept,cartThreat,cartGuarded,escortCount,raider,nearby,focusTarget,formation,fireRisk,inFire,lanceRisk,inLance,escapeGuide,waiting,action,pick,point,dispatch,tick,objective,
   get view(){return {time,takeoverAt,flash,shake,ready,fire,wave,next,won,done,command,rate,order,manual,meds,beat,drum,war,streak,general,gate,cart}}}
 }
 return {create,contains,canHeal,openingTime}
