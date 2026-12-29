@@ -124,21 +124,23 @@ function title(){
  <div class="coverfoot"><span>${s?'当前进度　'+W.ranks[s.chapter]+' · '+stages[s.chapter]:damaged?'存档异常　·　可在设置中恢复':'至正十二年　·　濠州'}</span><span>洪武纪　壹</span></div>
  <div class="leaves" aria-hidden="true">${Array.from({length:14},(_,i)=>`<i style="--i:${i};--x:${(i*37)%98}%;--s:${8+i%7}s"></i>`).join('')}</div></section>`
 }
-function hide(){lesson=null;modal='';layer.hidden=true;layer.innerHTML='';app.inert=false;if(lastFocus?.isConnected)lastFocus.focus({preventScroll:true});lastFocus=null;match?.resetInput?.()}
+function hide(){inquiry=null;lesson=null;modal='';layer.hidden=true;layer.innerHTML='';app.inert=false;if(lastFocus?.isConnected)lastFocus.focus({preventScroll:true});lastFocus=null;match?.resetInput?.()}
 function dialog(id,heading,content,narrow=false,close='close'){
  if(id!=='lesson')lesson=null;
+ if(id!=='intel'&&id!=='ruling')inquiry=null;
  if(modal!==id)toast.classList.remove('show');
  const old=modal===id,top=old?($('.paperbody')?.scrollTop||0):0;
  if(!modal)lastFocus=document.activeElement;
  const focused=old&&document.activeElement.dataset?.a;
  modal=id;app.inert=true;layer.hidden=false;match?.resetInput?.();
  layer.innerHTML=`<div role="dialog" aria-modal="true" aria-label="${heading}" class="paper ${narrow?'narrow':''} panel-${id}"><header><h2>${heading}</h2>${close?icon('cross','关闭',close):''}</header><div class="paperbody">${content}</div></div>`;
- if(['mission','arena','result','load','conflict','start','drill','heroes','lesson'].includes(id)||layer.querySelector('.duel-actions')){
+ if(['mission','arena','result','load','conflict','start','drill','heroes','lesson','ruling'].includes(id)||layer.querySelector('.duel-actions')){
   const panel=layer.firstElementChild,footer=panel.querySelector('.actions');
   if(id!=='mission'&&id!=='arena')panel.classList.add('fixed-panel');
   if(old&&id==='lesson')panel.classList.add('comparing');
   panel.append(footer)
  }
+ if(old&&id==='intel')layer.firstElementChild.classList.add('reading');
  $('.paperbody').scrollTop=top;
  const selectedBtn=focused&&layer.querySelector('[data-a="'+focused+'"]:not(:disabled)');
  (selectedBtn||layer.querySelector('button:not(:disabled)'))?.focus({preventScroll:true})
@@ -165,7 +167,7 @@ function help(){
  dialog('help','征战指南',`<div class="guide"><div><h3>亲自出战</h3>${[
  ['WASD / 方向键','移动武将'],['J / 点敌人','按住追击连打，点敌锁定'],['空格','闪避，方向可自选'],['Q','横扫、突斩、箭雨或护阵'],['E','击鼓，振奋七秒并治疗将士'],['R','服药，每战两瓶，演武一瓶'],['1 – 4','切换在场武将'],['Esc','暂停或返回']].map(([k,v])=>`<div class="between"><kbd>${k}</kbd><span>${v}</span></div>`).join('')}</div>
  <div><h3>调兵遣将</h3><p>金疮药由上阵武将共用，每瓶最多回复当前武将气血上限的 45%。药键显示余量和可回复的点数，半血时亮起。演武想拿「疾战」星，需在时限内不服药取胜。</p><p>头像左上角的数字是绝技冷却秒数，金菱表示已就绪。换将会保留各人的冷却。陆骁和柳青鸾可先点选敌人再出招，附近有首领正在蓄力时，优先破招。</p><p>触屏拖动战场即可移动，松手停步。长按普攻可自动追击，同时拖动能控制走位。脚下出现红区时，松开方向再闪避，会沿青色箭头脱险。长按普攻会等这招落下后再追击。想马上追击可松开再按。</p><p>亲战、指挥和暂停布阵时都能击鼓。绿色数字表示可治疗人数。七秒内我军普攻伤害提高 35%，所受伤害降低 22%。将士立即回复自身气血上限的 15%，实际回血者脚边亮起绿十字。粮车只减伤。战鼓冷却十八秒，主将习得「擂鼓」可缩短到十二秒。</p><p>按 <kbd>Tab</kbd> 拉远视角，战场放慢到一成速度。空格暂停布阵，切回亲战恢复常速。按住 J 或「普攻」切到指挥，切回后会继续连打。中途松开就会停止。触屏上可用另一根手指调速、换将或下令。点地面移师，青旗标出目的地，红旗提示该处有危险。再点「固守」守住旗位，护粮时按 F 或点「追击弓手」，可锁定瞄准粮车的弓手。走位即可取消。「守粮」让部队回防粮车，粮车减伤两成。断粮箭来袭时，车旁的主将可以用青色亮起的绝技截箭。截箭只保护粮车，你仍需避开红圈。</p><p>指挥时点「集火」或按 <kbd>G</kbd>，可锁定主将附近的敌人，首领出现后改攻首领。首领蓄力时，用绝技命中或趁三名听令友军近身时再次下令「集火」破招。成功后有 1.6 秒反击时间，伤害增加五成。</p><p>将领抗命时，头像会显示剩余秒数。这时可以换将并切回亲战来接管。积案和误判可能导致抗命、扣兵。可在密报阁安抚将领或收回兵权。密报阁中三条线索有一条是假的，可交叉查证。</p>
- <h3>从乡勇到开国</h3><p>红印为下一场主线，青印通往志怪秘境。完成五场主线回到应天登基。败退保留历练，可重打，已克复的地点可再战。通关后可在「演武台」单挑首领，每名武将分别记录最高星级和最快时间。</p><p>军营里点「武将操练」可先择将查看收益。等级落后的武将多得 27 点历练。查看列传、训练和修习都保留原主将。进「武将」可预览各派及进阶，确认后才修习。二级可定流派，四级且胜两场可选进阶。首次免费，同派换招 15 两，换流派含重选进阶共 20 两。攻城要打破城门，护粮战要保住粮车。脚下见红圈请及时闪避，拾取绿色药包回血。</p></div></div>
+ <h3>从乡勇到开国</h3><p>红印为下一场主线，青印通往志怪秘境。完成五场主线回到应天登基。败退保留历练，可重打，已克复的地点可再战。通关后可在「演武台」单挑首领，每名武将分别记录最高星级和最快时间。</p><p>军营里点「武将操练」可先择将查看收益。等级落后的武将多得 27 点历练。查看列传、训练和修习都保留原主将。进「武将」可预览各派及进阶，确认后才修习。二级可定流派，四级且胜两场可选进阶。首次免费，同派换招 15 两，换流派含重选进阶共 20 两。攻城要打破城门，护粮战要保住粮车。脚下见红圈请及时闪避，拾取绿色药包回血。</p><h3>审案与调兵</h3><p>战前点「查密报」直达扣兵案。查齐三路线索可辨伪，也可提前选判词，核对后再落印。明断任一案可让扣兵归队。急需兵力时可安抚或收回兵符，原案仍可查阅。</p></div></div>
  <div class="actions">${btn(view==='battle'?'pause':'close','我知道了','primary')}</div>`,false,view==='battle'?'pause':'close')
 }
 const coords=[[13.7,57],[30,29],[52,45],[71,29],[87,48],[19,20],[38,68],[73,70]];
@@ -389,7 +391,84 @@ function camp(){
  <h4>营地建设</h4><div class="service buildings">${buildings.map(([t,d],j)=>btn('build:'+j,`<b>${t} · ${s.holdings[j]} 级</b><small>${d}</small><em>${s.holdings[j]<3?'升建 '+(35+s.holdings[j]*25)+' 银':'已满级'}</em>`,'',s.holdings[j]>=3?'disabled':'')).join('')}</div>
  <div class="between footnote"><small>军伍历练 ${W.trainingPlan(s).before.armyXP} / 100 · 落后最高等级的武将多得 27 历练</small>${btn('heroes','武将培养')}</div>`)
 }
-function intel(){dialog('intel','密报阁',Intel.render(s))}
+// Visiting a file is local UI state. Only a paid report or a ruling changes
+// the saved case. A new chapter or imported campaign gets its own selection.
+const browsedCases=new WeakMap();
+let inquiry=null;
+function rememberCase(){
+ browsedCases.set(s,{chapter:s.chapter,id:inquiry.id})
+}
+function openIntel(){
+ const last=browsedCases.get(s);
+ const held=modal==='mission'?Intel.standOff(s):null;
+ inquiry={id:held?.id??(last?.chapter===s.chapter?last.id:s.intel.focus)};
+ showIntel('.ig-tab[aria-pressed="true"]',0)
+}
+function intelFocus(el){
+ if(!el)return;
+ el.focus({preventScroll:true});
+ revealIntel(el)
+}
+function revealIntel(el){
+ el.scrollIntoView({block:'nearest'});
+ // Show the follow-up action when it fits alongside the evidence or outcome.
+ const follow=el.matches('.ig-judgement')?'.ig-next,.ig-foot':
+  el.matches('.ig-clue')?(layer.querySelector('.ig-clue button')?'.ig-guide':'.ig-verdict'):null;
+ const end=follow&&layer.querySelector(follow);
+ if(end&&end.getBoundingClientRect().bottom-el.getBoundingClientRect().top+18<=$('.paperbody').clientHeight){
+  end.scrollIntoView({block:'nearest'})
+ }
+}
+function showIntel(selector,top){
+ dialog('intel','密报阁',Intel.render(s,inquiry.id,inquiry.receipt));
+ if(top!=null)$('.paperbody').scrollTop=top;
+ intelFocus(layer.querySelector(selector))
+}
+function inquest(choice){
+ if(modal!=='intel'||!inquiry)return;
+ const id=inquiry.id;
+ if(choice==='hold'){
+  $('.paperbody').scrollTop=0;intelFocus(layer.querySelector('.ig-hold'));return
+ }
+ const tab=/^case-([0-5])$/.exec(choice);
+ if(tab&&s.intel.cases[+tab[1]]){
+  inquiry={id:+tab[1]};rememberCase();
+  showIntel('.ig-tab[aria-pressed="true"]',0);return
+ }
+ const spy=/^spy-([0-5])-([0-2])$/.exec(choice);
+ if(spy){
+  const before=s.silver,msg=Intel.act(s,choice,id);
+  if(s.silver===before){tip(msg);return}
+  rememberCase();persist();sound('coin');inquiry.receipt=null;
+  showIntel('.ig-clue:nth-child('+(Number(spy[2])+1)+')');return
+ }
+ const r=Intel.review(s,choice,id);
+ if(!r)return;
+ inquiry.pending={choice,top:$('.paperbody').scrollTop};
+ dialog('ruling',r.title,`<div class="ruling-note">
+ <div class="ruling-title">${r.officer?face(r.officer):ic('scroll',36)}<div><h3>${r.order}</h3><p>${r.summary}</p></div></div>
+ <div class="ruling-lines">${r.lines.map(([label,line],i)=>`<div class="${i&&!r.release?'risk':''}"><b>${label}</b><span>${line.split('　').map(t=>'<em>'+t+'</em>').join('')}</span></div>`).join('')}</div>
+ <p class="ruling-caution">${ic('seal',19)}<span>${r.caution}</span></p></div>
+ <div class="actions">${btn('close','返回案卷')}${btn('ratify',r.button,'primary')}</div>`,true);
+ layer.querySelector('.actions [data-a="close"]')?.focus({preventScroll:true})
+}
+function cancelRuling(){
+ const {choice,top}=inquiry.pending;
+ inquiry.pending=null;
+ showIntel('[data-intel="'+choice+'"]',top)
+}
+function ratify(){
+ if(modal!=='ruling'||!inquiry?.pending)return;
+ const {id,pending:{choice}}=inquiry,r=Intel.review(s,choice,id);
+ if(!r){cancelRuling();return}
+ const before=s.troops-Intel.penalty(s),message=Intel.act(s,choice,id);
+ inquiry.pending=null;
+ if(r.release?Intel.penalty(s)>0:!s.intel.cases[id].verdict){showIntel('.ig-tabs [aria-pressed="true"]');tip(message);return}
+ inquiry.receipt={id,before,message,release:r.release};
+ if(!r.release)rememberCase();
+ W.norm(s);W.log(s,message);persist();sound(r.release?'order':s.intel.cases[id].right?'level':'warn');
+ showIntel(r.release?'.ig-return':'.ig-judgement',0)
+}
 function logs(){dialog('logs','征战纪事',`<p>出战 ${s.wins.reduce((a,b)=>a+b,0)+s.defeats} 次 · 军令计功 ${s.orders} 道 · 平定 ${s.chapter} 地</p><div class="chronicle">${s.logs.map(t=>`<div>${esc(t)}</div>`).join('')}</div>`,true)}
 function ending(){
  dialog('ending','洪武元年',`<div class="sovereign coronation"><div><small>应天　·　公元 1368 年</small><h3>大明开国</h3></div></div>
@@ -863,6 +942,7 @@ function dismiss(){
  if(['decree','result','conflict'].includes(modal))return;
  if(modal==='load'){pending=null;if(pendingSource==='new')start(newDifficulty);else settings();return}
  if(modal==='ending'){map();return}
+ if(modal==='ruling'){cancelRuling();return}
  if(modal==='lesson'){returnFromLesson();return}
  if(modal==='heroes'&&drillState){
   drill();layer.querySelector('[data-a="inspect"]')?.focus({preventScroll:true});return
@@ -889,8 +969,8 @@ function dismiss(){
 function send(action){
  const [a,val]=action.split(':'),n=Number(val);
  if(match&&!modal&&!['pause','sound','full'].includes(a)){match.input(a);return}
- if(['new','load','map','hero','appoint','drill','lead','choose','fight','duelfight','duels','path','branch','learn','equip','recruit','train','feast','build','trade'].includes(a)&&outdated()){conflict();return}
- if(!['fight','close','sound','opt','train'].includes(a))sound('click');
+ if(['new','load','map','hero','appoint','drill','lead','choose','fight','duelfight','duels','path','branch','learn','equip','intel','inquest','ratify','recruit','train','feast','build','trade'].includes(a)&&outdated()){conflict();return}
+ if(!['fight','close','sound','opt','train','ratify'].includes(a))sound('click');
  if(modal==='mission'&&['camp','intel','study'].includes(a))returnToBattlePlan={scout:$('.scout').open,top:$('.paperbody').scrollTop};
  switch(a){
  case 'title':title();break;
@@ -961,7 +1041,9 @@ function send(action){
  case 'logs':logs();break;
  case 'lord':lord();break;
  case 'camp':camp();break;
- case 'intel':intel();break;
+ case 'intel':openIntel();break;
+ case 'inquest':inquest(val);break;
+ case 'ratify':ratify();break;
  default:
   if(['equip','recruit','train','feast','build','trade'].includes(a)){
    if(a==='train'&&modal==='drill'){
@@ -1043,7 +1125,15 @@ document.addEventListener('click',e=>{
  if(e.detail>0&&downPanel!==layer.firstElementChild)return;
  const el=e.target.closest('button');if(!el){if(e.target===layer)dismiss();return}
  if(el.dataset.a!=='sound')unlock();if(el.disabled)return;
- if(el.dataset.intel){if(outdated()){conflict();return}const msg=Intel.act(s,el.dataset.intel);sound('coin');W.norm(s);if(msg){tip(msg);if(!el.dataset.intel.startsWith('spy'))W.log(s,msg)}persist();intel();return}
+ // In landscape the seal can open under the finger that chose a verdict.
+ // A second tap in that same spot must not ratify the order.
+ if(el.dataset.intel){
+  send('inquest:'+el.dataset.intel);
+  if(modal==='ruling'&&e.detail>0)inquiry.pending.tap={x:e.clientX,y:e.clientY,time:e.timeStamp};
+  return
+ }
+ const tap=modal==='ruling'&&inquiry.pending?.tap;
+ if(tap&&e.detail>0&&e.timeStamp-tap.time<450&&Math.hypot(e.clientX-tap.x,e.clientY-tap.y)<28)return;
  if(e.detail>0&&el.matches('.stage button'))return;
  if(el.dataset.a)send(el.dataset.a)
 });
@@ -1054,7 +1144,9 @@ document.addEventListener('keydown',e=>{
   if(e.repeat&&k==='Enter'){e.preventDefault();return}
   if(k==='Escape'){e.preventDefault();dismiss()}
   if(k==='Tab'){const tabbable=[...layer.querySelectorAll('button:not(:disabled),summary')].filter(el=>el.getClientRects().length);const first=tabbable[0],last=tabbable.at(-1);
-   if(e.shiftKey&&document.activeElement===first){e.preventDefault();last?.focus()}else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first?.focus()}}
+   const beyond=modal==='intel'&&last&&(last.compareDocumentPosition(document.activeElement)&Node.DOCUMENT_POSITION_FOLLOWING);
+   if(e.shiftKey&&document.activeElement===first){e.preventDefault();last?.focus()}
+   else if(!e.shiftKey&&(document.activeElement===last||beyond)){e.preventDefault();first?.focus()}}
   return
  }
  if(k==='Escape'){if(match)pause();else if(view==='map')title();return}
@@ -1063,7 +1155,11 @@ document.addEventListener('keydown',e=>{
  }
 });
 document.addEventListener('keyup',e=>match?.keyUp(e.code));
-window.addEventListener('resize',()=>match?.resize?.());
+window.addEventListener('resize',()=>{
+ match?.resize?.();
+ const el=document.activeElement;
+ if(modal==='intel'&&$('.paperbody').contains(el)&&!el.matches('.ig-tab'))revealIntel(el)
+});
 window.addEventListener('blur',()=>{match?.resetInput?.();if(match&&!modal)pause()});
 document.addEventListener('visibilitychange',()=>{music();if(document.hidden&&match&&!modal)pause()});
 title()

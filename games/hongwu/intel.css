@@ -130,9 +130,8 @@
   .ig-sheet .ig-seal {width:28px;height:51px;font-size:16px;letter-spacing:.1em}
 }
 @container intel-sheet (max-width:300px) {
-  .ig-sheet .ig-clue {display:flex;align-items:stretch}
+  .ig-sheet .ig-clue {gap:6px;padding:8px}
   .ig-sheet .ig-clue small {align-self:flex-end}
-  .ig-sheet .ig-verdict {grid-template-columns:1fr}
   .ig-sheet .ig-tabs {gap:3px}
   .ig-sheet .ig-tab {font-size:13px;padding-inline:6px}
 }
@@ -150,4 +149,85 @@
   .ig-sheet .ig-hold {grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding:10px}
   .ig-sheet .ig-hold > div {grid-column:1/-1}
   .ig-sheet .ig-hold button {padding-inline:4px;font-size:13px}
+}
+
+/* Keep the case, next action, and actual muster together after a decision. */
+.panel-intel.reading{animation:none}
+.ig-sheet [tabindex="-1"]{scroll-margin-block:8px}
+.ig-sheet [tabindex="-1"]:focus-visible{outline:2px solid #f8da9b;outline-offset:2px}
+.ig-sheet .ig-tab em{color:#ffbea4;font-style:normal;font-size:12px;letter-spacing:0}
+.ig-sheet .ig-tab[aria-pressed=true]{border-color:#eac781;box-shadow:inset 0 -2px #d3a365}
+.ig-sheet .ig-return{border-left:3px solid #88c099;background:#47775730;padding:10px 14px;margin-bottom:12px}
+.ig-sheet .ig-return b{color:#bfebc9}
+.ig-sheet .ig-return p{font-size:14px;color:#eddbba}
+.ig-sheet .ig-strength{display:flex;gap:6px 14px;align-items:center;flex-wrap:wrap;margin-top:9px;padding-top:8px;border-top:1px solid var(--ig-line)}
+.ig-sheet .ig-strength b{color:var(--ig-paper);letter-spacing:0;font-size:15px}
+.ig-sheet .ig-strength button{font-size:14px;min-height:38px;padding:5px 10px}
+.panel-ruling .paperbody{padding-block:19px 16px}
+.ruling-note{font-size:15px;line-height:1.6;color:#e4d7bb}
+.ruling-note p{line-height:1.6;font-size:15px;color:#e4d7bb;margin:0}
+.ruling-title{display:flex;align-items:center;gap:14px}
+.ruling-title .face{width:61px;height:61px;border:1px solid var(--gold)}
+.ruling-title svg,.ruling-caution svg{color:var(--gold);flex:none}
+.ruling-title h3{font:600 24px/1.4 var(--serif);letter-spacing:.06em;color:#ffdf9a;margin:0 0 3px}
+.ruling-lines{margin:16px 0 12px;padding:1px 15px;background:#09181466;border-block:1px solid var(--edge)}
+.ruling-lines>div{display:flex;align-items:baseline;gap:17px;padding:12px 0}
+.ruling-lines>div+div{border-top:1px solid var(--edge)}
+.ruling-lines b{flex-shrink:0;color:var(--gold)}
+.ruling-lines span{display:flex;flex-wrap:wrap;justify-content:flex-end;flex:1;gap:4px 19px;color:#c7ead1}
+.ruling-lines em{font-style:normal;font-variant-numeric:tabular-nums;white-space:nowrap}
+.ruling-lines .risk span{color:#ffb19b}
+.ruling-note .ruling-caution{display:flex;align-items:flex-start;gap:8px;font-size:14px}
+.ruling-caution svg{margin-top:2px}
+.panel-ruling>.actions button{min-height:44px}
+@container intel-sheet (max-width:640px){
+ .ig-sheet .ig-tab{flex:1 0 calc(50% - 6px);min-height:44px;gap:5px;padding:5px}
+ .ig-sheet .ig-tab:last-child:nth-child(odd){max-width:calc(50% - 2px)}
+ .ig-sheet .ig-hold b{font-size:15px;letter-spacing:0}
+ .ig-sheet .ig-strength{display:grid}
+ .ig-sheet .ig-strength b{font-size:14px}
+ .ig-sheet .ig-seal{margin-top:0}
+}
+@media(max-width:530px){
+ .panel-ruling>header h2{font-size:19px;letter-spacing:.045em;gap:7px}
+ .panel-ruling .paperbody{padding-block:14px}
+ .ruling-title{gap:10px}
+ .ruling-title .face{width:49px;height:49px}
+ .ruling-title h3{font-size:20px}
+ .ruling-note p{font-size:14px}
+ .ruling-lines{padding-inline:10px}
+ .ruling-lines>div{gap:8px;font-size:14px;padding:9px 0}
+ .ruling-lines span{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:8px}
+ .ruling-lines em:only-child{grid-column:1/-1;text-align:right}
+}
+@media(max-height:470px) and (min-width:520px){
+ .panel-ruling>header{padding-block:4px}
+ .panel-ruling>header h2{font-size:19px}
+ .panel-ruling .paperbody{padding-block:8px}
+ .ruling-title .face{width:46px;height:46px}
+ .ruling-title h3{font-size:19px;margin:0}
+ .ruling-lines{margin:7px 0;padding-inline:10px}
+ .ruling-lines>div{padding-block:5px}
+ .ruling-title p,.ruling-lines{font-size:14px}
+ .ruling-lines span{display:flex;column-gap:12px}
+ .panel-ruling>.actions{padding-block:5px}
+}
+.ig-sheet :is(.ig-guide,.ig-verdict,.ig-next,.ig-foot){scroll-margin-bottom:8px}
+.ig-sheet .ig-judgement strong{display:flex;flex-wrap:wrap;column-gap:14px;row-gap:2px}
+.ig-sheet .ig-judgement strong span{white-space:nowrap}
+.ig-sheet .ig-clue button,.ig-sheet .ig-hold button,.ig-sheet .ig-verdict button,.ig-sheet .ig-next button,.ig-sheet .ig-strength button{min-height:44px}
+@container intel-sheet (min-width:435px) and (max-width:640px){
+ .ig-sheet .ig-hold{grid-template-columns:minmax(0,1fr) auto auto;gap:6px}
+ .ig-sheet .ig-hold>div{grid-column:auto}
+ .ig-sheet .ig-hold button{padding-inline:6px}
+ .ig-sheet .ig-tab{flex:1 0 auto}
+ .ig-sheet .ig-strength{display:flex}
+}
+@container intel-sheet (max-width:300px){
+ .ig-sheet .ig-clue button{min-width:95px;padding-inline:4px}
+ .ig-sheet .ig-clue .ig-line{font-size:14px;gap:5px}
+ .ig-sheet .ig-hold p,.ig-sheet .ig-kicker{line-height:1.5}
+ .ig-sheet .ig-judgement{display:block}
+ .ig-sheet .ig-judgement .ig-seal{float:left;writing-mode:horizontal-tb;margin-right:10px;width:48px;height:27px;font-size:15px}
+ .ig-sheet .ig-judgement p{clear:left}
 }
