@@ -680,3 +680,66 @@ button.primary:not(:disabled):hover{filter:brightness(1.18);border-color:#f5d29b
  .stage .drum i:not(:empty){font-size:14px}
  .stage .orders .drum i:not(:empty){font-size:13px}
 }
+
+/* The same brass highlight leads from personal combat to the focus order. */
+.stage .changemode.rally-call{color:#fff3bd;border-color:#ffe08a;background:linear-gradient(130deg,#885422,#5d300d);box-shadow:0 0 12px #ffbe45b8,inset 0 0 11px #ffce6438}
+.stage .teammate .squad-art:not(:empty){top:0;left:0;width:auto;aspect-ratio:auto;transform:none;box-shadow:none;border:none;padding:1px 3px;border-bottom-right-radius:4px;color:#fff3cf;background:#091918e8;font:700 clamp(10px,.94cqw,15px)/1.1 var(--serif);font-variant-numeric:tabular-nums;letter-spacing:0}
+.stage:not(.strategic) .teammate.active .squad-art:not(:empty){display:none}
+@media(pointer:coarse) and (orientation:landscape) and (max-height:560px){
+ .stage .teammate .squad-art:not(:empty){padding-inline:1px;font-size:10px}
+}
+
+/* Campaign muster, immediately below the result. */
+.muster{margin:7px 0 10px;background:linear-gradient(110deg,#243d34cc,#101f1ce0);border:1px solid #997d4e96;font-variant-numeric:tabular-nums}
+.muster summary{padding:10px 15px;cursor:pointer;list-style:none;line-height:1.4}
+.muster summary::-webkit-details-marker{display:none}
+.muster summary:hover{background:#e9bb5c0b}
+.muster summary:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.muster-title,.muster-flow,.muster-caption,.muster-waves,.injuries{display:flex;align-items:center;gap:8px}
+.muster-title{font-size:15px;color:#eed6a7}
+.muster-title b{font-size:19px;letter-spacing:.03em;color:#fff2d4}
+.muster-title em{margin-left:auto;color:#f2c780;font-size:14px}
+.muster-title svg{flex:none;color:#f2c780}
+.muster[open] .muster-title svg:last-child{transform:rotate(90deg)}
+.muster-flow{gap:12px;margin-top:4px;font-size:14px;color:#eae1cd}
+.muster-flow b{color:#ffb293;white-space:nowrap}
+.muster-flow b.gain{color:#9ce4bb}
+.muster-log{padding:10px 15px 12px;background:#0b191980;border-top:1px solid #927c504f;font-size:14px}
+.muster-units{color:#f9e6c3;display:flex;gap:5px 12px;flex-wrap:wrap}
+.muster-units span{white-space:nowrap}
+.muster-units span+span{border-left:1px solid var(--edge);padding-left:12px}
+.muster-log p{font-size:13px;color:#c7c7b5;margin:4px 0 0;line-height:1.6}
+.muster-log p.field-note{color:#e9d09c;margin-top:9px;border-left:2px solid #bf9556;padding-left:9px}
+.muster-caption{justify-content:space-between;color:#f7dfa6;border-top:1px solid #dcc18a30;margin-top:10px;padding-block:8px 5px}
+.muster-caption span{color:#c7c7b5;font-size:13px}
+.cause{display:grid;grid-template-columns:7.5em 1fr 3em;gap:8px;align-items:center;min-height:25px;color:#f1e5d1}
+.cause b{text-align:right}
+.cause i{height:6px;background:linear-gradient(90deg,#b65b3d,#edb977 var(--share),#415047 var(--share))}
+.muster-waves{gap:4px 15px;flex-wrap:wrap;margin-top:8px;font-size:13px;color:#d5c9b2}
+.injuries{flex-wrap:wrap;gap:4px 8px;color:#f0b594;font-size:14px;margin-block:6px}
+.injuries span{font-size:13px;color:#d6cab3}
+@media(max-width:400px){
+ .muster summary,.muster-log{padding:9px}
+ .muster-units{gap:5px 8px}
+ .muster-units span+span{padding-left:8px}
+ .muster-title{gap:5px;font-size:14px}
+ .muster-title b{font-size:17px;letter-spacing:0}
+ .muster-flow{font-size:13px;gap:9px}
+ .muster-waves{gap:6px}
+}
+@media(max-width:350px){
+ .battle-tally span+span{padding-left:5px}
+ .battle-tally{font-size:13px;gap:5px}
+ .muster-title svg:first-child{display:none}
+}
+@media(max-height:540px) and (orientation:landscape){
+ .muster{margin:4px 0 6px}
+ .muster summary{padding:6px 12px}
+ .muster-title b{font-size:17px}
+ .muster-flow{margin-top:2px}
+}
+@media(max-height:355px) and (orientation:landscape){
+ .panel-result .summary:not(.duel-summary){display:grid;grid-template-columns:auto 1fr;align-items:center;column-gap:12px;padding-bottom:2px}
+ .panel-result .summary:not(.duel-summary) h3{grid-row:1/3;margin:0}
+ .panel-result .summary:not(.duel-summary) .eyebrow{grid-column:2}
+}

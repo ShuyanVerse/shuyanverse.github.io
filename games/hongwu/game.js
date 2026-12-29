@@ -162,7 +162,7 @@ function settings(){
 function help(){
  dialog('help','征战指南',`<div class="guide"><div><h3>亲自出战</h3>${[
  ['WASD / 方向键','移动武将'],['J / 点敌人','按住追击连打，点敌锁定'],['空格','闪避，方向可自选'],['Q','横扫、突斩、箭雨或护阵'],['E','击鼓，振奋七秒并治疗将士'],['R','服药，每战两次'],['1 – 4','切换在场武将'],['Esc','暂停或返回']].map(([k,v])=>`<div class="between"><kbd>${k}</kbd><span>${v}</span></div>`).join('')}</div>
- <div><h3>调兵遣将</h3><p>头像上的金菱表示绝技已就绪。换将会保留各人的冷却。陆骁和柳青鸾可先点选敌人再出招，附近有首领正在蓄力时，优先破招。</p><p>触屏拖动战场即可移动，松手停步。长按普攻可自动追击，同时拖动能控制走位。脚下出现红区时，松开方向再闪避，会沿青色箭头脱险。长按普攻会等这招落下后再追击。想马上追击可松开再按。</p><p>亲战、指挥和暂停布阵时都能击鼓。绿色数字表示可治疗人数。七秒内我军普攻伤害提高 35%，所受伤害降低 22%。将士立即回复自身气血上限的 15%，实际回血者脚边亮起绿十字。粮车只减伤。战鼓冷却十八秒，主将习得「擂鼓」可缩短到十二秒。</p><p>按 <kbd>Tab</kbd> 拉远视角，战场放慢到一成速度。空格暂停布阵，切回亲战恢复常速。点地面移师，青旗标出目的地，红旗提示该处有危险。再点「固守」守住旗位，护粮时按 F 或点「追击弓手」，可锁定瞄准粮车的弓手。走位即可取消。「守粮」让部队回防粮车，粮车减伤两成。断粮箭来袭时，车旁的主将可以用青色亮起的绝技截箭。截箭只保护粮车，你仍需避开红圈。</p><p>「集火」会锁定主将附近的敌人，首领出现后改攻首领。首领蓄力时，用绝技命中或趁三名听令友军近身时再次下令「集火」破招。成功后有 1.6 秒反击时间，伤害增加五成。</p><p>将领抗命时，头像会显示剩余秒数。这时可以换将并切回亲战来接管。积案和误判可能导致抗命、扣兵。可在密报阁安抚将领或收回兵权。密报阁中三条线索有一条是假的，可交叉查证。</p>
+ <div><h3>调兵遣将</h3><p>头像左上角的数字是绝技冷却秒数，金菱表示已就绪。换将会保留各人的冷却。陆骁和柳青鸾可先点选敌人再出招，附近有首领正在蓄力时，优先破招。</p><p>触屏拖动战场即可移动，松手停步。长按普攻可自动追击，同时拖动能控制走位。脚下出现红区时，松开方向再闪避，会沿青色箭头脱险。长按普攻会等这招落下后再追击。想马上追击可松开再按。</p><p>亲战、指挥和暂停布阵时都能击鼓。绿色数字表示可治疗人数。七秒内我军普攻伤害提高 35%，所受伤害降低 22%。将士立即回复自身气血上限的 15%，实际回血者脚边亮起绿十字。粮车只减伤。战鼓冷却十八秒，主将习得「擂鼓」可缩短到十二秒。</p><p>按 <kbd>Tab</kbd> 拉远视角，战场放慢到一成速度。空格暂停布阵，切回亲战恢复常速。点地面移师，青旗标出目的地，红旗提示该处有危险。再点「固守」守住旗位，护粮时按 F 或点「追击弓手」，可锁定瞄准粮车的弓手。走位即可取消。「守粮」让部队回防粮车，粮车减伤两成。断粮箭来袭时，车旁的主将可以用青色亮起的绝技截箭。截箭只保护粮车，你仍需避开红圈。</p><p>指挥时点「集火」或按 <kbd>G</kbd>，可锁定主将附近的敌人，首领出现后改攻首领。首领蓄力时，用绝技命中或趁三名听令友军近身时再次下令「集火」破招。成功后有 1.6 秒反击时间，伤害增加五成。</p><p>将领抗命时，头像会显示剩余秒数。这时可以换将并切回亲战来接管。积案和误判可能导致抗命、扣兵。可在密报阁安抚将领或收回兵权。密报阁中三条线索有一条是假的，可交叉查证。</p>
  <h3>从乡勇到开国</h3><p>红印为下一场主线，青印通往志怪秘境。完成五场主线回到应天登基。败退保留历练，可重打，已克复的地点可再战。通关后可在「演武台」单挑首领，每名武将分别记录最高星级和最快时间。</p><p>军营里点「武将操练」可先择将查看收益。等级落后的武将多得 27 点历练。查看列传、训练和修习都保留原主将。二级后进「武将」选流派，四级且胜两场可选进阶。攻城要打破城门，护粮战要保住粮车。脚下见红圈请及时闪避，拾取绿色药包回血。</p></div></div>
  <div class="actions">${btn(view==='battle'?'pause':'close','我知道了','primary')}</div>`,false,view==='battle'?'pause':'close')
 }
@@ -202,11 +202,12 @@ function mission(i){
  if(off){tip('先完成「'+W.missions[W.unlocks[i]-1].name+'」');return}
  const hint=navigator.maxTouchPoints&&i===0?'长按普攻追击，拖动走位。首领蓄力时点亮起的绝技破招，或点闪避撤出红圈。':
   navigator.maxTouchPoints&&i===1?'点「指挥」再点「守粮」，粮车减伤两成。断粮箭来时切回亲战，在车旁点青色绝技截箭，自己仍需闪避。':m.hint;
+ const muster=W.deployment(s,m);
  selected=i;const reward=m.side&&!s.wins[i]?W.gear[i-5][0]:s.wins[i]?'银两、粮草与历练':i<3?'武将 · '+W.heroNames[i+1]:i===3?'晋封吴王':'应天登基';
  dialog('mission',m.name,`<div class="landscape" style="background-image:url(${A(m.scene)})"><span>${m.place}</span><small>${m.age}</small></div>
  <p>${m.story}</p><div class="rules"><div>目标　<b>${m.goal}</b></div><div>战功　<b>${reward}</b></div></div><p class="dim">${hint}</p>
  <details class="scout"><summary>探报 · ${m.boss}的「${W.tactics[i][0]}」</summary>
- <p>${W.tactics[i][1]}</p><p>蓄力时首领会格挡。亲战用绝技命中，或三名友军近身后下令集火，可打断招式。破招后有 1.6 秒反击时间。</p></details><div class="march">随军兵员 ${W.deploy(s,m)} 人${i===0&&!s.wins[0]?`　·　${Math.min(3,s.troops-3)} 人留守村口`:'' }${Intel.penalty(s)?btn('intel','扣兵 '+Intel.penalty(s)+' 人 · 查密报'):''}</div>
+ <p>${W.tactics[i][1]}</p><p>蓄力时首领会格挡。亲战用绝技命中，或三名听令友军近身后切到指挥，点「集火」或按 G 破招。破招后有 1.6 秒反击时间。</p></details><div class="march">随军兵员 ${muster.deployed} 人${muster.reserves?`　·　${muster.reserves} 人留守村口`:''}${muster.held?btn('intel','扣兵 '+muster.held+' 人 · 查密报'):''}</div>
  <div class="roster">${s.heroes.map((h,j)=>!h.open?'':btn('lead:'+j,face(j)+h.name,j===s.active?'selected':'')).join('')}</div>
  ${artInfo(s.active)}
  <div class="actions">${studyButton()+btn('camp','整备')+btn('fight',ic('sword')+(s.wins[i]?'再战':'出战')+' · '+modes[prefs.diff],'primary')}</div>`,true)
@@ -409,16 +410,53 @@ function retreatAdvice(m,r){
  if(!advice.length)advice.push('可回营招兵，或切到指挥下令集火。');
  return advice.join('')
 }
+// Keep the muster for this battle separate from campaign progress and
+// the next mission's levy. Only soldiers count towards permanent losses.
+function musterReport(m,r,t){
+ const sources={special:W.tactics[m.id][0],boss:m.boss+'普攻',fire:m.id===3?'火雨':'妖火',archer:'敌军弓手',bandit:'刀兵',guard:'盾兵',wolf:'狼群',other:'其他攻击'};
+ const totals=new Map(),waves=Array(m.waves).fill(0);
+ for(const hit of r.casualties||[]){
+  totals.set(hit.source,(totals.get(hit.source)||0)+1);
+  waves[hit.wave-1]++
+ }
+ const causes=[...totals].sort((a,b)=>b[1]-a[1]);
+ const hint=totals.has('special')?'三人近身时，切到指挥点「集火」打断蓄力。抗命者不计入人数。':
+  totals.has('fire')?'火圈出现时，切到指挥，点圈外空地让部队撤离。':
+  causes[0]?.[0]==='archer'?'亲战时点敌方弓手，优先追击后排。':'';
+ const notes=['战前 '+t.before+' 人',t.held?'扣兵 '+t.held+' 人':'',t.reserves?'留守 '+t.reserves+' 人':'','随军 '+t.deployed+' 人'].filter(Boolean);
+ const line=t.losses?'退阵后归队 '+t.returned+' 人':'士兵全员归队';
+ return `<details class="muster">
+  <summary><span class="muster-title">${ic('team',18)}在册兵员 <b>${t.before} → ${t.after} 人</b><em>明细</em>${ic('right',14)}</span>
+   <span class="muster-flow"><span>${line}</span>${t.lost?'<b>减员 −'+t.lost+'</b>':''}${t.recruits?'<b class="gain">新募 +'+t.recruits+'</b>':t.after===18?'<span>已满编</span>':''}</span></summary>
+  <div class="muster-log">
+   <div class="muster-units">${notes.map(text=>`<span>${text}</span>`).join('')}</div>
+   <p>每退阵 4 名士兵，兵员减少 1 人，其余归队。武将负伤不扣兵员。</p>
+   ${causes.length?`<div class="muster-caption"><b>退阵原因</b><span>按最后一击统计</span></div>
+    ${causes.map(([source,n])=>`<div class="cause"><span>${sources[source]||sources.other}</span><i aria-hidden="true" style="--share:${100*n/t.losses}%"></i><b>${n} 人</b></div>`).join('')}
+    <div class="muster-waves">${waves.map((n,i)=>n?`<span>第 ${i+1} 波　${n} 人</span>`:'').join('')}</div>`:''}
+   ${hint?'<p class="field-note">'+hint+'</p>':''}
+  </div></details>
+  ${r.wounded?.length?`<div class="injuries">负伤退阵　${r.wounded.map(esc).join('、')}<span>下场可出战</span></div>`:''}`
+}
 function showResult(){
  const {m,r,conclusion:c}=over;
  if(m.duel){duelResult(m,r,c);return}
  const active=s.heroes[s.active],study=studyLabel(active);
- dialog('result',m.name+' · 战报',`<div class="summary"><div class="eyebrow">${m.place}　·　${Math.floor(r.time)} 秒</div><h3>${r.win?'大捷':'兵退重整'}</h3><div class="battle-tally"><span>击退 ${r.kills} 人</span><span>退阵 ${r.losses} 人</span><span title="每 1.2 秒最多计一次，每场最多九道">军令 ${r.orders} 道</span></div></div>
+ dialog('result',m.name+' · 战报',`<div class="summary"><div class="eyebrow">${m.place}　·　${Math.floor(r.time)} 秒</div><h3>${r.win?'大捷':'兵退重整'}</h3><div class="battle-tally"><span>击退 ${r.kills} 人</span><span>士兵退阵 ${r.losses} 人</span><span title="每 1.2 秒最多计一次，每场最多九道">军令 ${r.orders} 道</span></div></div>
+ ${musterReport(m,r,c.roster)}
  ${!r.win?`<p>${retreatAdvice(m,r)}已保留本次历练。</p>`:c.advanced?`<p>主公晋为「${W.ranks[s.chapter]}」。${s.chapter===5?'班师应天，准备登基。':'密报阁收到一封新的军情。'}</p>`:''}
  ${study?`<div class="study-tip">${ic('book',17)}<span>${active.name} ${W.level(active)} 级 · ${r.win?'下次出征':'再战前'}可免费${study}。</span></div>`:''}
  ${r.refusals?.length?`<div class="study-tip refused-tip">${ic('flag',17)}<span>${r.refusals.map(esc).join('、')}曾抗命。回营后可到密报阁查案、安抚或收符。</span></div>`:''}
- <div class="reward">${c.rows.map(([k,d])=>`<div class="between"><b>${k}</b><span>${d}</span></div>`).join('')}</div>
+ <div class="reward">${c.rows.filter(([k])=>k!=='归营兵员').map(([k,d])=>`<div class="between"><b>${k}</b><span>${d}</span></div>`).join('')}</div>
  <div class="actions">${!r.win?btn('map','返回营地')+(study?studyButton():'')+btn('fight','再战','primary'):btn(c.advanced&&s.chapter===5?'ending':'map',c.advanced&&s.chapter===5?'应天登基':c.advanced?'军帐议事':'返回舆图','primary')}</div>`,true,'')
+ const book=$('.muster'),body=$('.paperbody');
+ book.ontoggle=()=>{
+  if(!book.open){body.scrollTop=0;return}
+  const panel=body.getBoundingClientRect(),bounds=book.getBoundingClientRect();
+  // On a short screen keep the disclosure and as much of the ledger as fits.
+  const delta=Math.min(bounds.top-panel.top-6,bounds.bottom-panel.bottom+6);
+  if(delta>0)body.scrollTop+=delta
+ }
 }
 function pause(){
  if(match?.m.duel){
@@ -434,7 +472,7 @@ function fight(m=W.missions[selected]){
  hide();toast.classList.remove('show');clearBattle();view='battle';music();
  // Only the first axe windup on a new campaign offers extra reaction time.
  let teaching=false,lessonDone=m.duel||m.id!==0||!!s.wins[0]||!!s.defeats||prefs.diff===2;
- const commandButtons=btn('push','出击')+btn('group','集结')+btn('hold',m.id===1?'守粮':'固守')+btn('focus','集火');
+ const commandButtons=btn('push','出击')+btn('group','集结')+btn('hold',m.id===1?'守粮':'固守')+btn('focus','集火','','aria-keyshortcuts="G" title="集火 · G"');
  const speedButtons=[0,.1,1,2].map(r=>btn('speed'+r,r===0?'暂停':r+'×')).join('');
  app.innerHTML=`<section class="theatre${m.duel?' single':m.scene==='wall'?' siege':''}"><div class="stage"><canvas aria-label="战场，点击地面移动，点击敌人追击"></canvas>
  <div class="hudtop">
@@ -492,9 +530,10 @@ function fight(m=W.missions[selected]){
  canvas.onlostpointercapture=canvas.onpointercancel=e=>{if(drag?.id===e.pointerId)releaseMove()};
  // Browsers can omit a click for a second finger while the first is held.
  // Trigger combat actions on contact. Keyboard activation still uses click.
- for(const el of document.querySelectorAll('.wheel .skill:not([data-a="KeyJ"]),.teammate,.chase-archer')){
+ for(const el of document.querySelectorAll('.wheel .skill:not([data-a="KeyJ"]),.teammate,.chase-archer,.changemode,.orders [data-a="focus"]')){
   el.onpointerdown=e=>{
    if(e.button!==0||modal||match!==b||el.disabled)return;
+   if(el.dataset.a==='Tab')b.resetInput();
    b.action(el.dataset.a)
   }
  }
@@ -506,7 +545,7 @@ function fight(m=W.missions[selected]){
  $('.stage').oncontextmenu=e=>e.preventDefault();
  let prev=-1,prevMode=null;
  const bossBar=$('#bossLife'),hp=$('#hpfill'),info=$('#bhealth'),goal=$('#goal'),cue=$('#cue'),hint=$('.hintline');
- const chase=$('.chase-archer');
+ const chase=$('.chase-archer'),modeKey=$('.changemode');
  const drumKey=$('[data-a="KeyE"]'),drumText=drumKey?.querySelector('i'),wheel=$('.wheel'),orders=$('.orders');
  const drumHelp='振奋七秒 · 普攻伤害提高 35%，受到的伤害降低 22%，将士回复至多 15% 气血';
  if(drumKey){
@@ -519,7 +558,7 @@ function fight(m=W.missions[selected]){
  function write(el,val){if(el.textContent!==val)el.textContent=val}
  function ordersHint(v,boss,count,formation,threat,guarded){
   const defending=v.cart&&v.order==='hold';
-  if(boss?.cast&&count>=3)return '近身 3/3 · 点集火破招';
+  if(boss?.cast&&count>=3)return count+' 人近身 · '+(navigator.maxTouchPoints?'点集火破招':'按 G 集火破招');
   if(guarded)return '已护住粮车 · 士兵仍会受伤';
   if(defending&&boss?.cast)return '守粮中 · 粮车减伤两成';
   if(formation?.danger&&!defending)return '旗位遇险 · 点地移师';
@@ -576,7 +615,7 @@ function fight(m=W.missions[selected]){
     if(v.command)orders.append(drumKey);
     else wheel.insertBefore(drumKey,wheel.lastElementChild)
    }
-   if(!m.duel)$('.changemode').textContent=(v.command?'亲战':'指挥')+'　Tab';$('.stage').classList.toggle('strategic',v.command)
+   if(modeKey)modeKey.textContent=(v.command?'亲战':'指挥')+'　Tab';$('.stage').classList.toggle('strategic',v.command)
   }
   const counter=b.canCounter(boss);
   const other=!counter&&boss?.cast&&!v.command&&b.party.find(u=>u&&u!==g&&b.canCounter(boss,u));
@@ -589,6 +628,7 @@ function fight(m=W.missions[selected]){
    if(el.dataset.hp!==String(pct)||el.dataset.cool!==String(cool)||el.dataset.refuse!==String(refuse)){
     el.dataset.refuse=refuse;el.classList.toggle('refusing',!!refuse);
     write(el.querySelector('.defiance'),refuse?'抗命'+refuse:'');
+    write(el.querySelector('.squad-art'),pct&&cool?cool+'秒':'');
     el.disabled=!pct;el.dataset.hp=pct;el.dataset.cool=cool;
     el.style.setProperty('--life',pct+'%');el.classList.toggle('wounded',pct<=32);
     el.title=unit.name+'　'+(pct?pct+'% · '+W.arts[i].name+(cool?' '+cool+' 秒':' 就绪')+(refuse?' · 抗命剩余 '+refuse+' 秒，切回亲战可接管':''):'已退阵');
@@ -625,10 +665,13 @@ function fight(m=W.missions[selected]){
   bossBar.classList.toggle('charging',!!boss?.cast);
   const escaped=!v.command&&!inDanger&&b.waiting()&&(b.keys.has('KeyJ')||b.keys.has('mouse'));
   const blockReady=!v.command&&!counter&&cover&&(!other||inDanger);
+  // Offer the command route only when no direct interrupt is ready.
+  const canFocus=near&&!v.command&&!counter&&!other&&!blockReady&&!fire&&!escaped&&v.won===null;
+  modeKey?.classList.toggle('rally-call',canFocus);
   const protectedCart=guarded&&!counter&&!other&&!inDanger&&!near;
   hint.classList.toggle('escaped',!risk&&(escaped||blockReady||protectedCart||v.command&&defending&&boss?.cast&&!near));
   hint.classList.toggle('danger',risk||!v.command&&inDanger&&!blockReady&&(!counter||!!fire));
-  hint.classList.toggle('opening',!escaped&&!risk&&!!(v.command&&near||!fire&&(counter||other&&!inDanger||!inDanger&&boss?.broken>0)));
+  hint.classList.toggle('opening',!escaped&&!risk&&!!(v.command&&near||!fire&&(counter||other&&!inDanger||!inDanger&&(boss?.broken>0||canFocus))));
   skill[1].parentElement.classList.toggle('evade',!v.command&&inDanger&&g.dodge<=0&&(!counter||!!fire));
   artKey.classList.toggle('pulse',!!counter);
   artKey.classList.toggle('intercept',blockReady);
@@ -637,10 +680,12 @@ function fight(m=W.missions[selected]){
   const touch=navigator.maxTouchPoints>0;
   const dangerText=fire&&!v.command?(m.id===3?'火雨':'妖火')+' '+(Math.ceil(fire.ttl*10)/10).toFixed(1)+' 秒 · '+(g.dodge>0?'移出红圈':touch?'点闪避':'空格闪避'):'';
   const evade=g.dodge>0?'移出红区':touch?'点闪避':'空格闪避';
+  const focusHelp=canFocus?(touch?'指挥 → 集火破招':'Tab → G 集火破招'):'';
   const guardText=blockReady?(touch?'点'+W.arts[g.skin].verb+'截箭':'按 Q 截箭')+(inDanger?' · '+evade:' · 保护粮车'):
-   guarded&&!counter&&!other?(inDanger?'粮车有盾 · '+evade:'已护住粮车 · 留意红圈'):'';
+   guarded&&!counter&&!other&&!canFocus?(inDanger?'粮车有盾 · '+evade:'已护住粮车 · 留意红圈'):'';
   const cartHelp=threat?(defending?'守粮中 · 粮车减伤两成':touch?'点指挥 · 守粮减伤':'Tab 指挥 · 守粮减伤'):'';
   write(hint,v.command?ordersHint(v,boss,count,formation,threat,guarded):dangerText||guardText||(escaped?'已脱险 · 稍后自动追击':!inDanger&&boss?.broken>0?'破招 · 伤害 +50%':counter?(touch?'点'+W.arts[g.skin].verb+'破招':'按 Q 破招')+(teaching&&inDanger&&g.dodge<=0?(touch?' 或点闪避':' 或空格闪避'):''):
+    focusHelp?(inDanger?evade+' 或 ':'')+focusHelp:
     inDanger?(g.dodge>0?'躲开红区':touch?'点闪避 · 可拖动选方向':'空格闪避 · 可按方向键'):
     other?(touch?'换'+other.name+' · '+W.arts[other.skin].verb+'破招':'按 '+(other.skin+1)+' 换将 · Q 破招'):
     cartHelp?cartHelp:
@@ -869,7 +914,7 @@ document.addEventListener('click',e=>{
  const el=e.target.closest('button');if(!el){if(e.target===layer)dismiss();return}
  if(el.dataset.a!=='sound')unlock();if(el.disabled)return;
  if(el.dataset.intel){if(outdated()){conflict();return}const msg=Intel.act(s,el.dataset.intel);sound('coin');W.norm(s);if(msg){tip(msg);if(!el.dataset.intel.startsWith('spy'))W.log(s,msg)}persist();intel();return}
- if(e.detail>0&&el.matches('.wheel .skill,.orders .drum,.teammate,.chase-archer'))return;
+ if(e.detail>0&&el.matches('.wheel .skill,.orders .drum,.teammate,.chase-archer,.changemode,.orders [data-a="focus"]'))return;
  if(el.dataset.a)send(el.dataset.a)
 });
 document.addEventListener('keydown',e=>{
@@ -878,12 +923,12 @@ document.addEventListener('keydown',e=>{
  if(modal){
   if(e.repeat&&k==='Enter'){e.preventDefault();return}
   if(k==='Escape'){e.preventDefault();dismiss()}
-  if(k==='Tab'){const tabbable=[...layer.querySelectorAll('button:not(:disabled)')];const first=tabbable[0],last=tabbable.at(-1);
+  if(k==='Tab'){const tabbable=[...layer.querySelectorAll('button:not(:disabled),summary')].filter(el=>el.getClientRects().length);const first=tabbable[0],last=tabbable.at(-1);
    if(e.shiftKey&&document.activeElement===first){e.preventDefault();last?.focus()}else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first?.focus()}}
   return
  }
  if(k==='Escape'){if(match)pause();else if(view==='map')title();return}
- if(match&&['ArrowRight','ArrowLeft','ArrowUp','ArrowDown','KeyJ','KeyW','KeyA','KeyS','KeyD','KeyQ','KeyE','KeyR','KeyF','Space','Tab','Digit1','Digit2','Digit3','Digit4'].includes(k)){
+ if(match&&['ArrowRight','ArrowLeft','ArrowUp','ArrowDown','KeyJ','KeyW','KeyA','KeyS','KeyD','KeyQ','KeyE','KeyR','KeyF','KeyG','Space','Tab','Digit1','Digit2','Digit3','Digit4'].includes(k)){
   e.preventDefault();if(k==='Tab'&&!e.repeat)match.resetInput();match.keys.add(k);if(!e.repeat)match.action(k)
  }
 });

@@ -21,7 +21,7 @@ function create(s,m,finish,notify,difficulty=1){
  const units=[],bolts=[],strokes=[],zones=[],loot=[],labels=[],party=[],keys=new Set(),player={};
  const duel=!!m.duel,gate=!duel&&m.scene==='wall',cart=!duel&&m.id===1;
  if(duel)difficulty=1;
- const report={drums:0,drumHealing:0,warded:0,breaks:0,intercepts:0,time:0,orders:0,refusals:[],saved:0,kills:0,losses:0,dodges:0,cart:0,performance:s.heroes.map(()=>({used:false,taken:0,damage:0,dodges:0,kills:0,lead:0}))};
+ const report={drums:0,drumHealing:0,warded:0,breaks:0,intercepts:0,time:0,orders:0,refusals:[],wounded:[],casualties:[],saved:0,kills:0,losses:0,dodges:0,cart:0,performance:s.heroes.map(()=>({used:false,taken:0,damage:0,dodges:0,kills:0,lead:0}))};
  let time=0,flash=0,shake=0,ready=1,fire=4,wave=0,next=-1,won=null,done=false,command=false,rate=1,order='push',manual=null,meds=duel?1:2,beat=null,drum=0,war=0,parry=0,zoom=1,streak=0,streakCD=0,holding=0,unitId=1,hover=null;
  const resistance=s.heroes.map((h,i)=>h.open&&!duel?Intel.refuse(s,i):0);
  const active=duel?m.hero:s.active,stats=duel?World.duelStats(active):World.stats(s,active);
@@ -72,7 +72,7 @@ function create(s,m,finish,notify,difficulty=1){
   if(u.evade===u.evadeCount)return;
   u.evade=u.evadeCount;report.dodges++;report.performance[u.skin].dodges++;say(u,'闪避','#cdeae6')
  }
- function receive(src,u,atk,crit=false){
+ function receive(src,u,atk,crit=false,hazard=false){
   if(!u||!life(u)||done)return;
   if(u.immune>0){if(u.hero&&u.rolling>0)creditDodge(u);return}
   if(u.boss){
@@ -100,7 +100,14 @@ function create(s,m,finish,notify,difficulty=1){
     if(!duel&&(report.kills%4===0||u.boss))loot.push({x:u.x,y:u.y,life:16});
     if(u.boss){clearCast(u);shake=9;event(m.boss+' 已败')}
    }else if(!u.fixed){
-    if(!u.hero)report.losses++;else{event(u.name+' 负伤退阵');if(u===general){const v=party.find(life);if(v)switchTo(v.skin)}}
+    if(!u.hero){
+     // Only the final blow counts, even when several hazards land together.
+     const source=hazard?(src?'special':'fire'):src?.boss?'boss':src?.kind||'other';
+     report.losses++;report.casualties.push({wave,time,source})
+    }else{
+     report.wounded.push(u.name);event(u.name+' 负伤退阵');
+     if(u===general){const v=party.find(life);if(v)switchTo(v.skin)}
+    }
    }
   }
  }
@@ -320,7 +327,7 @@ function create(s,m,finish,notify,difficulty=1){
     Fx.emit('arrowhit',u.x,u.y-62,1,'#91fff2');Fx.sound('order');
     event('截下断粮箭');continue
    }
-   receive(boss,u,z.dmg,true)
+   receive(boss,u,z.dmg,true,true)
   }
  }
  function moveInput(){
@@ -513,7 +520,12 @@ function create(s,m,finish,notify,difficulty=1){
  function action(k){
   if(won!==null||done||duel&&report.kills)return;
   if(duel&&(k==='Tab'||k==='KeyE'||k.startsWith('Digit')))return;
-  if(k==='Tab'){command=!command;manual=null;player.waitFor=player.pursuit=player.stick=null;keys.clear();rate=command?.1:1;event(command?'指挥 · 点击地面调兵':'亲战 · '+general.name);Fx.sound('order');return}
+  if(k==='Tab'){
+   command=!command;manual=null;player.waitFor=player.pursuit=player.stick=null;keys.clear();rate=command?.1:1;
+   const boss=command&&units.find(u=>u.boss&&life(u)&&u.cast);
+   const cue=boss&&nearby(boss)>=3?'指挥 · 集火打断'+boss.cast:'指挥 · 点击地面调兵';
+   event(command?cue:'亲战 · '+general.name);Fx.sound('order');return
+  }
   if(k.startsWith('Digit')){switchTo(Number(k.slice(-1))-1);return}
   if(k.startsWith('speed')&&command){rate=Number(k.slice(5));return}
   if(k==='KeyE'){
@@ -533,7 +545,7 @@ function create(s,m,finish,notify,difficulty=1){
    event('战鼓振奋 · '+(beat.count?beat.count+' 人共回复 '+Math.max(1,Math.round(beat.healed)):'将士满血'));
    return
   }
-  if(command){if(k==='Space')rate=rate===0?.1:0;else dispatch(k);return}
+  if(command){if(k==='Space')rate=rate===0?.1:0;else dispatch(k==='KeyG'?'focus':k);return}
   if(k==='KeyF'){
    const target=raider(),dir=moveInput();
    if(target&&!dir.x&&!dir.y&&manual?.target!==target){

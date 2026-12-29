@@ -188,13 +188,16 @@ function scoreDuel(s,m,r){
  s.duels[idx]={ms:pb?ms:past.ms,stars:Math.max(stars,past?.stars||0)};
  return {ms,fast,stars,pb,past}
 }
-function deploy(s,m){
- const held=Intel.penalty?.(s)||0,reserves=m.id===0&&!s.wins[0]?3:0;
- return clamp(s.troops-held-reserves,3,18)
+function deployment(s,m){
+ const before=s.troops,held=Intel.penalty?.(s)||0;
+ const reserves=m.id===0&&!s.wins[0]?Math.min(3,Math.max(0,before-held-3)):0;
+ return {before,deployed:clamp(before-held-reserves,3,18),held,reserves}
 }
+function deploy(s,m){return deployment(s,m).deployed}
 function settle(s,m,r){
  if(m.duel)return {duel:true,record:scoreDuel(s,m,r)};
- const beforeTroops=s.troops;
+ // Take the muster before promotion can change the number of troops withheld.
+ const roster=deployment(s,m),beforeTroops=roster.before;
  let recruits=0;
  const advanced=r.win&&!m.side&&m.id===s.chapter,first=!s.wins[m.id],rows=[],newcomers=[];
  const report=(k,v)=>rows.push([k,v]);
@@ -235,7 +238,9 @@ function settle(s,m,r){
  }
  norm(s);
  if(r.losses||advanced)report('归营兵员',beforeTroops+' → '+s.troops+' 人'+(recruits?'　新募 '+recruits+' 人':advanced?'　已满编':''));
- return {rows,advanced,newcomers}
+ const lost=beforeTroops+recruits-s.troops;
+ Object.assign(roster,{losses:r.losses,lost,returned:r.losses-lost,recruits,after:s.troops});
+ return {rows,advanced,newcomers,roster}
 }
-return {duel,duelStats,duelOrder,validDuels,arts,tactics,branches,canStudy,deploy,missions,heroNames,traits,kinds,weapons,ranks,campNames,deeds,styles,gear,level,lordLevel,armyLevel,init,log,norm,manage,trainingPlan,stats,settle,unlocks,decrees,decreeOptions,choose,clamp};
+return {duel,duelStats,duelOrder,validDuels,arts,tactics,branches,canStudy,deploy,deployment,missions,heroNames,traits,kinds,weapons,ranks,campNames,deeds,styles,gear,level,lordLevel,armyLevel,init,log,norm,manage,trainingPlan,stats,settle,unlocks,decrees,decreeOptions,choose,clamp};
 })();
