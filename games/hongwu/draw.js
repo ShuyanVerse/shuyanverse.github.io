@@ -139,16 +139,25 @@ function paintSiegeGate(c,u,t){
 function battlefield(canvas,battle,image){
  const c=canvas.getContext('2d',{alpha:false});
  // The simulation stays in 1280 × 720 world units regardless of CSS size.
- let factor=1,compact=false,dirty=true;
+ let factor=1,compact=false,dirty=true,cut=0,span=1280,pixel=1;
+ let panX=0,panY=0;
  function resize(){dirty=true}
  function fit(){
-  const width=canvas.getBoundingClientRect().width||1280;
-  const steps=Math.max(60,Math.min(160,Math.ceil(width*(window.devicePixelRatio||1)/16)));
+  const rect=canvas.getBoundingClientRect(),width=rect.width||1280;
+  // Keep the vertical world scale. On tall phones allocate only the visible
+  // columns, centered in the same 1280-unit frame as the panoramic view.
+  const height=rect.height||width*9/16;
+  span=height>width*9/16+1?720*width/height:1280;
+  cut=(1280-span)/2;pixel=span/width;
+  const steps=Math.max(60,Math.min(160,Math.ceil(width*(window.devicePixelRatio||1)*80/span)));
   compact=width<660;
   factor=steps/80;
-  if(canvas.width!==16*steps||canvas.height!==9*steps){
-   canvas.width=16*steps;canvas.height=9*steps
+  const columns=Math.round(span*factor);
+  if(canvas.width!==columns||canvas.height!==9*steps){
+   canvas.width=columns;canvas.height=9*steps
   }
+  streakSlot=null;
+  flankRows.clear();
   dirty=false
  }
  const {clamp}=World;const cam={x:0,y:0,k:1};
@@ -161,14 +170,22 @@ function battlefield(canvas,battle,image){
   if(fill){c.fillStyle=fill;c.fill()}if(stroke){c.strokeStyle=stroke;c.lineWidth=size;c.stroke()}
  }
  let bowPin=null;
+ const flanks=[],flankRows=new Map();
  function target(x,y){
   const r=canvas.getBoundingClientRect();
-  const wx=((x-r.left)*1280/r.width-cam.x)/cam.k,wy=((y-r.top)*720/r.height-cam.y)/cam.k;
+  const sx=cut+(x-r.left)*canvas.width/(factor*r.width),sy=(y-r.top)*720/r.height;
+  const wx=(sx-panX)/cam.k,wy=(sy-panY)/cam.k;
   // The lintel is above the playable floor. Translate taps to the gate's hit point.
   const v=battle.view,door=battle.objective;
-  if(bowPin&&!v.command&&bowPin.u.hp>0&&Math.hypot(wx-bowPin.x,wy-bowPin.y)<=bowPin.r)
-   return {x:bowPin.u.x,y:bowPin.u.y-26};
-  if(v.gate&&!v.command&&door.hp>0&&wx>=615&&wx<=793&&wy>=54&&wy<=166)return {x:door.x,y:door.y-26};
+  if(!v.command){
+   for(const f of flanks)if(Math.abs(sx-f.x)<=f.w/2&&Math.abs(sy-f.y)<=22*pixel){
+    const u=f.u;
+    return {x:u.x,y:u.ally?u.y:u.y-26,mark:u.ally?null:u}
+   }
+   if(bowPin&&bowPin.u.hp>0&&Math.hypot(wx-bowPin.x,wy-bowPin.y)<=bowPin.r)
+    return {x:bowPin.u.x,y:bowPin.u.y-26,mark:bowPin.u};
+   if(v.gate&&door.hp>0&&wx>=615&&wx<=793&&wy>=54&&wy<=166)return {x:door.x,y:door.y-26,mark:door}
+  }
   return {x:clamp(wx,43,1237),y:clamp(wy,197,604)}
  }
  function box(x,y,w,h,color){c.fillStyle=color;c.fillRect(x,y,w,h)}
@@ -198,7 +215,9 @@ function battlefield(canvas,battle,image){
    sp&&!simple?(u.refuse>0?'抗命 · ':u.broken>0?'破绽 · ':'')+u.name:'';
   const size=compact?22:important?17:14;
   const width=Math.max(w,name.length*size),top=name?size+8:0,bottom=h+(u.ward>0?6:1);
-  let x=clamp(u.x,width/2+4,1276-width/2);
+  const left=cut?(cut+5-panX)/cam.k:4,right=cut?(1275-cut-panX)/cam.k:1276;
+  if(cut&&(u.x<left||u.x>right))return;
+  let x=clamp(u.x,left+width/2,right-width/2);
   // Lift the selected name just enough for the extra guard stripe.
   const home=u.y-(u.boss?112:current?96+bottom:u.hero?89:u.fixed?70:61);
   let y=home,side=0;
@@ -208,7 +227,7 @@ function battlefield(canvas,battle,image){
    const first=tip.x<u.x-1?1:-1;
    for(const dir of [first,-first]){
     const next=dir<0?Math.min(u.x-20,tip.x-tip.w/2-6)-width/2:Math.max(u.x+20,tip.x+tip.w/2+6)+width/2;
-    if(next-width/2<4||next+width/2>1276||blocked(next,width,home-top,home+bottom))continue;
+    if(next-width/2<left||next+width/2>right||blocked(next,width,home-top,home+bottom))continue;
     x=next;side=dir;break
    }
   }
@@ -227,7 +246,7 @@ function battlefield(canvas,battle,image){
     if(cam.y+cam.k*(row-top)<7)continue;
     for(const dir of [first,-first]){
      const next=u.x+dir*((u.fixed?73:48)+width/2);
-     if(cam.x+cam.k*(next-width/2)<4||cam.x+cam.k*(next+width/2)>1276)continue;
+     if(panX+cam.k*(next-width/2)<4+cut||panX+cam.k*(next+width/2)>1276-cut)continue;
      if(tip&&Math.abs(tip.x-next)<(width+tip.w)/2+3&&row+bottom>tip.top&&row-top<tip.bottom)continue;
      if(blocked(next,width,row-top,row+bottom))continue;
      x=next;y=row;side=dir;break
@@ -708,7 +727,12 @@ function battlefield(canvas,battle,image){
    const near=!clear(g)?g:guide;
    noticeShift=near.x>u.x?-158:158
   }
-  const dx=noticeShift;
+  let dx=noticeShift;
+  if(cut){
+   const x=panX+cam.k*u.x;
+   if(x<cut||x>1280-cut){c.restore();return}
+   dx=clamp(dx,(cut-x)/cam.k+78*scale,(1280-cut-x)/cam.k-78*scale)
+  }
   if(Math.abs(g.x-u.x-dx)<120&&g.y>u.y+70&&guarded){c.restore();return}
   if(dx){
    c.beginPath();c.moveTo(0,30);c.lineTo(dx,y);c.strokeStyle=tone+'bb';c.lineWidth=1.5;c.stroke()
@@ -729,9 +753,9 @@ function battlefield(canvas,battle,image){
   if(!u)return;
   // Pin a distant shooter to the nearest visible edge of the zoomed view.
   const k=compact?1.55:1.15;
-  const top=(174-cam.y)/cam.k,edgeX=(1280-cam.x)/cam.k-36*k;
+  const top=(174-panY)/cam.k,edgeX=(1280-cut-panX)/cam.k-36*k;
   const side=u.y-91<top;
-  const x=Math.min(edgeX,u.x-(side?55*k:0)),y=side?Math.max(top,u.y-36):u.y-91;
+  const x=clamp(u.x-(side?55*k:0),(cut-panX)/cam.k+36*k,edgeX),y=side?Math.max(top,u.y-36):u.y-91;
   bowPin={x,y,r:29*k,u};
   const lit=u===lock,edge=lit?'#a2ffe0':'#ffe4a4';
   c.save();c.translate(x,y);c.scale(k,k);
@@ -782,6 +806,52 @@ function battlefield(canvas,battle,image){
   c.lineWidth=9;c.strokeStyle='#12392e';c.stroke();
   c.lineWidth=5;c.strokeStyle='#95ffca';c.stroke();c.restore()
  }
+ // A cropped battle still needs a way to reach threats behind the camera.
+ // One pennant per flank selects the boss or nearest foe, with a separate
+ // destination for the cart or gate. The touch area is at least 44 CSS px.
+ function flankPins(b,v){
+  const g=v.general;
+  for(const dir of [-1,1]){
+   const outside=u=>u.hp>0&&dir*(cam.x+cam.k*u.x-640)>span/2-4;
+   let foe=null,count=0;
+   for(const u of b.units)if(!u.ally&&!u.fixed&&u!==bowPin?.u&&outside(u)){
+    count++;
+    if(!foe||u.boss||!foe.boss&&Math.abs(u.x-g.x)<Math.abs(foe.x-g.x))foe=u
+   }
+   let inset=3;
+   function pin(u,label){
+    const lock=v.manual?.target===u||b.player.pursuit===u,good=lock||u.ally;
+    const tint=good?'#9cffe2':'#ffcd81',w=64,h=30;
+    const x=640+dir*(span/2-(inset+w/2)*pixel);
+    // On short screens the lower corners are still playable ground. Find
+    // room for the full touch rectangle, not just the lettering. Keep that
+    // row until the pin disappears or someone enters the reserved area.
+    const mid=(x-panX)/cam.k,wide=w*pixel/cam.k;
+    const key=dir*(u.fixed?2:1),last=flankRows.get(key);
+    const rows=[720-22*pixel,22*pixel,720-68*pixel,68*pixel,360];
+    const open=row=>{
+     const top=(row-22*pixel-panY)/cam.k,end=top+44*pixel/cam.k;
+     return !blocked(mid,wide,top,end)&&!b.units.some(a=>a.hp>0&&
+      Math.abs(a.x-mid)<wide/2+(a.fixed?58:31)&&a.y+10>top&&a.y-(a.hero||a.boss?84:58)<end)
+    };
+    const y=last&&open(last)?last:rows.find(open)??rows[0];
+    flankRows.set(key,y);
+    flanks.push({x,y,w:w*pixel,u});inset+=w+4;
+    c.save();c.translate(x,y);c.scale(pixel,pixel);c.lineJoin='round';
+    c.beginPath();c.moveTo(dir*31,0);c.lineTo(dir*21,-h/2);
+    c.lineTo(-dir*30,-h/2);c.lineTo(-dir*30,h/2);c.lineTo(dir*21,h/2);c.closePath();
+    c.fillStyle=good?'#0d3733f5':'#521f16f2';c.fill();
+    c.lineWidth=3;c.strokeStyle='#160f0cc9';c.stroke();c.lineWidth=1;c.strokeStyle=tint;c.stroke();
+    c.beginPath();c.moveTo(dir*16,-5);c.lineTo(dir*21,0);c.lineTo(dir*16,5);
+    c.lineWidth=2;c.stroke();
+    text(label,-dir*7,5,13,good?'#cbffec':'#ffebbe');c.restore()
+   }
+   if(foe)pin(foe,foe.boss?'首领':(foe.kind==='wolf'?'狼':'敌')+' ×'+count);
+   else flankRows.delete(dir);
+   if(b.objective&&outside(b.objective))pin(b.objective,v.cart?'粮车':'城门')
+   else flankRows.delete(dir*2)
+  }
+ }
  function draw(dt,preview,panels=[]){
   if(dirty)fit()
   const b=battle,v=b.view,g=v.general,t=v.time;
@@ -796,6 +866,13 @@ function battlefield(canvas,battle,image){
    cam.x=clamp(cam.x+ease*(x-cam.x),1280*(1-cam.k),0);
    cam.y=clamp(cam.y+ease*(y-cam.y),720*(1-cam.k),0);
    cam.set=true
+  }else if(cut){
+   // At full portrait height the framing itself supplies all the zoom.
+   // Preserve the whole vertical play area and the room to dodge at either edge.
+   cam.k=clamp(1.16-cut/1800,1,1.16);
+   cam.x=clamp(640-cam.k*g.x,1280*(1-cam.k)-cut,cut);
+   cam.y=clamp(360-cam.k*g.y,720*(1-cam.k),0);
+   if(v.gate)cam.y*=clamp((g.y-418)/120,0,1)
   }else{
    cam.k=v.command&&v.rate===0?1:cam.k+((v.command?1:1.16)-cam.k)*.16;
    cam.x=clamp(640-cam.k*g.x,1280*(1-cam.k),0);cam.y=clamp(360-cam.k*g.y,720*(1-cam.k),0);
@@ -803,8 +880,8 @@ function battlefield(canvas,battle,image){
   }
   const z=cam.k;
   const shake=dt>0&&v.won===null?v.shake:0;
-  const panX=cam.x+(Math.random()-.5)*shake,panY=cam.y+(Math.random()-.5)*shake;
-  c.setTransform(factor,0,0,factor,0,0);c.save();c.translate(panX,panY);c.scale(z,z);
+  panX=cam.x+(Math.random()-.5)*shake;panY=cam.y+(Math.random()-.5)*shake;
+  c.setTransform(factor,0,0,factor,-cut*factor,0);c.save();c.translate(panX,panY);c.scale(z,z);
   box(-8,-8,1296,736,'#836d50');
   if(image.complete&&image.naturalWidth)c.drawImage(image,-4,-4,1288,728);
   if(v.gate)paintSiegeGate(c,b.objective,t)
@@ -868,7 +945,7 @@ function battlefield(canvas,battle,image){
   placed.length=0;
   // DOM panels are fixed to the screen. Invert the same transform (including
   // shake) used to paint units before claiming space for names and hit numbers.
-  for(const q of panels)reserve(((q.left+q.right)*.5-panX)/z,(q.right-q.left)/z,(q.top-panY)/z,(q.bottom-panY)/z);
+  for(const q of panels)reserve((cut+(q.left+q.right)*.5*span/1280-panX)/z,(q.right-q.left)*span/1280/z,(q.top-panY)/z,(q.bottom-panY)/z);
   if(v.cart)cartCover(b,t,guide);
   const tip=windStep(g,guide,t);
   if(flag)banner(flag,t);
@@ -884,6 +961,11 @@ function battlefield(canvas,battle,image){
    const w=ability?a.t.length*20:Math.max(42,a.t.length*13);
    const base=a.y+(b.m.duel?22:0)-(.78-a.ttl)*56;
    let x=a.x+(a.slide||0),y=base-(a.lift||0);
+   if(cut){
+    const pos=panX+z*x;
+    if(pos<cut||pos>1280-cut)continue;
+    x=clamp(x,(cut+5-panX)/z+w/2,(1275-cut-panX)/z-w/2)
+   }
    const collides=()=>blocked(x,w,y-a.z,y+3);
    while(collides()&&base-y<115)y-=30;
    if(base-y>115||panY+z*y<(b.m.duel?129:compact?34:106)){
@@ -896,7 +978,7 @@ function battlefield(canvas,battle,image){
     for(const offset of ability?[68,106,148]:[45,73]){
      for(const dir of [first,-first]){
       x=a.x+dir*offset;
-      if(panX+z*(x-w/2)<5||panX+z*(x+w/2)>1275)continue;
+      if(panX+z*(x-w/2)<5+cut||panX+z*(x+w/2)>1275-cut)continue;
       for(y=base;y<=base+(ability?105:70);y+=24){
        if(panY+z*y<(b.m.duel?129:34)||collides())continue;
        a.slide=x-a.x;found=true;break
@@ -919,10 +1001,12 @@ function battlefield(canvas,battle,image){
   if(v.flash>0){c.globalAlpha=v.flash;box(0,0,1280,720,'#b52c15');c.globalAlpha=1}
   if(v.streak>1){
    // Transform the HUD bounds into world space, including camera shake.
-   const free=([x,y])=>!blocked((x-47-panX)/z,104/z,(y-29-panY)/z,(y+8-panY)/z);
+   const free=([x,y])=>!blocked((x-cut-47-panX)/z,104/z,(y-29-panY)/z,(y+8-panY)/z);
    if(!streakSlot||!free(streakSlot))streakSlot=streakSlots.find(free);
-   if(streakSlot)text(v.streak+' 连斩',streakSlot[0],streakSlot[1],26,'#ffd384','right')
+   if(streakSlot)text(v.streak+' 连斩',streakSlot[0]-cut,streakSlot[1],26,'#ffd384','right')
   }else streakSlot=null
+  flanks.length=0;
+  if(cut&&!v.command&&!b.m.duel&&v.won===null)flankPins(b,v)
  }
  return {target,draw,resize}
 }

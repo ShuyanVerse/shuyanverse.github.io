@@ -188,7 +188,7 @@ button.primary:not(:disabled):hover{filter:brightness(1.18);border-color:#f5d29b
  #currentpic .face,.teammate .face{width:clamp(32px,8.7vw,51px);height:clamp(32px,8.7vw,51px)}
  .hp{width:28cqw;height:4px}.combatant small{font-size:clamp(11px,2.68vw,17px)}
  .btools{gap:7px}.btools .icon{width:40px;height:40px}.btools svg{width:18px}
- .team{top:auto;bottom:10px;transform:translateY(-56.25vw);display:flex;gap:6px}.teammate{padding:2px}
+ .team{top:auto;bottom:calc(100% + 10px);display:flex;gap:6px}.teammate{padding:2px}
  .teammate small{font-size:11px;padding:0 3px}.aim{position:static;transform:none;border:none;background:none;box-shadow:none;font-size:16px}
  .aim small{font-size:12px}
  .bottombar{top:calc(100% + 14px);bottom:auto;flex-direction:column;gap:8px}
@@ -210,6 +210,59 @@ button.primary:not(:disabled):hover{filter:brightness(1.18);border-color:#f5d29b
 }
 @media (orientation:portrait) and (max-height:630px){
  .theatre:after{display:none}.strategic .hintline{display:none}
+}
+
+/* The portrait camera uses the room between the two banks of controls.
+   Keep the same thumb positions during a switch to the full map. */
+.field-count{display:none}
+@media (orientation:portrait) and (max-width:640px){
+ .theatre:not(.single):after{display:none}
+ .theatre:not(.single) .stage{
+  --frame:clamp(56.25vw,100dvh - 340px,108vw);
+  --gutter:calc((var(--frame) - 56.25vw)/2);
+  height:var(--frame);aspect-ratio:auto;
+  background:linear-gradient(90deg,#091818d6,#15372faf,#091818d6);
+ }
+ .theatre:not(.single) .strategic canvas{
+  position:absolute;top:var(--gutter);height:56.25vw;
+  box-shadow:0 0 0 1px #d0a05c87,0 5px 24px #03090792
+ }
+}
+@media (orientation:portrait) and (max-width:640px) and (min-height:calc(56.25vw + 446px)){
+ .stage.strategic #cue[hidden]+.field-count{
+  display:flex;position:absolute;inset:0 0 auto;height:var(--gutter);align-items:center;
+  justify-content:center;gap:14px;color:#a5ebd9;font-size:clamp(14px,3.7vw,18px);
+  font-weight:bold;font-variant-numeric:tabular-nums;pointer-events:none
+ }
+ .field-count b{
+  color:#ffe7af;font:600 1.35em Georgia;letter-spacing:.04em;
+  display:flex;align-items:center;gap:10px;justify-content:center
+ }
+ .field-count span{width:5em;text-align:right}
+ .field-count span:last-child{color:#ffb097;text-align:left}
+ .field-count b:before,.field-count b:after{
+  content:"";width:7vw;height:1px;background:linear-gradient(90deg,transparent,#c8a466)
+ }
+ .field-count b:after{transform:scaleX(-1)}
+ .theatre:not(.single) .stage.strategic .cue{
+  top:calc(var(--gutter)/2);left:50%;transform:translate(-50%,-50%);font-size:14px;
+  background:none;color:#ffe3aa
+ }
+ .theatre:not(.single) .stage.strategic .hintline{
+  top:calc(100% - var(--gutter)/2);transform:translate(-50%,-50%);font-size:14px
+ }
+}
+/* A short split-screen may not even fit 16:9 plus the command deck.
+   Letterbox only the map, keeping every control at its usual size. */
+@media (orientation:portrait) and (min-height:456px) and (max-height:calc(56.25vw + 340px)){
+ .theatre:not(.single):after{display:none}
+ .theatre:not(.single) .stage{height:min(56.25vw,100dvh - 312px);aspect-ratio:auto}
+ .theatre:not(.single) .stage canvas{
+  position:absolute;inset:0;margin:auto;height:100%;width:min(100%,calc((100dvh - 312px)*16/9))
+ }
+ .theatre:not(.single) .stage .hudtop{bottom:calc(100% + 71px)}
+ .theatre:not(.single) .stage .bottombar{top:calc(100% + 7px);gap:4px}
+ .theatre:not(.single) .stage.strategic .hintline{display:block;top:calc(100% + 119px)}
 }
 
 

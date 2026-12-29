@@ -778,12 +778,19 @@ function create(s,m,finish,notify,difficulty=1){
    if(target&&D(general,target)<=general.range+5)swing(general,target,enemies,true)
   }
  }
- function point(x,y){
-  if(won!==null)return;
-  if(command){dispatch('point',{x,y});return}
+ function pick(x,y){
   const mark=raider();
   const hits=rivals(true).filter(u=>Math.abs(x-u.x)<(u.fixed?96:48)&&y>=u.y-(u.fixed?99:u.boss||u===mark?114:83)&&y<u.y+33);
-  player.waitFor=player.pursuit=null;manual=hits.length?{target:closest({x,y:y+26},hits)}:{x,y};
+  return hits.length?closest({x,y:y+26},hits):null
+ }
+ function point(x,y,marked){
+  if(won!==null)return;
+  if(command){dispatch('point',{x,y});return}
+  // A stationary tap commits what the player saw at contact. Explicit null
+  // is an empty patch of ground, even if an enemy runs under the finger.
+  const target=marked===undefined?pick(x,y):marked;
+  if(target&&(!life(target)||target.ally))return;
+  player.waitFor=player.pursuit=null;manual=target?{target}:{x,y};
  }
  function resolve(ok){won=ok;ready=.75;rate=1;report.win=ok;report.cart=cart?100*objective.hp/objective.max:0;report.time=duel?Math.min(m.limit,time):time;report.medsUsed=(duel?1:2)-meds;report.saved=Math.floor(Math.min(30,holding));keys.clear();Fx.sound(ok?'win':'lose')}
  function tick(dt){
@@ -870,7 +877,7 @@ function create(s,m,finish,notify,difficulty=1){
   else if(!party.some(life)||cart&&!life(objective))resolve(false);
   else if(duel&&time>=m.limit-1e-8){report.timeout=true;resolve(false)}
  }
- Fx.clear();return {s,m,units,party,bolts,strokes,zones,loot,labels,keys,player,report,medicineGain,artPreview,canCounter,breakOptions,canIntercept,cartThreat,cartGuarded,escortCount,raider,nearby,focusTarget,formation,fireRisk,inFire,escapeGuide,waiting,action,point,dispatch,tick,objective,
+ Fx.clear();return {s,m,units,party,bolts,strokes,zones,loot,labels,keys,player,report,medicineGain,artPreview,canCounter,breakOptions,canIntercept,cartThreat,cartGuarded,escortCount,raider,nearby,focusTarget,formation,fireRisk,inFire,escapeGuide,waiting,action,pick,point,dispatch,tick,objective,
   get view(){return {time,takeoverAt,flash,shake,ready,fire,wave,next,won,done,command,rate,order,manual,meds,beat,drum,war,streak,general,gate,cart}}}
 }
 return {create,contains,canHeal,openingTime}
