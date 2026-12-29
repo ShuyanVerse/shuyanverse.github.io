@@ -21,6 +21,16 @@ const gear=[
  ['破阵长锋','利刃催锋','伤害 +24%，任主将时部众伤害 +15%'],
  ['定风古印','旗鼓相应','绝技冷却缩短三成，任主将时部众士气 +12']
 ];
+const tactics=[
+ ['裂地斧','寨主高举巨斧后猛砸一处，离开红圈再回身出枪。'],
+ ['断粮箭','箭雨先追人，再落向粮车。趁校尉蓄力，贴身用绝技破招。'],
+ ['贯阵枪','长枪沿直线贯穿军阵，横向闪开，切勿顺着枪锋逃。'],
+ ['连舟火','三处火点依次引爆，沿甲板纵向闪避。'],
+ ['八方斩','扇形刀阵与内外轮斩交替。先贴身躲过外圈，再冲出内圈。'],
+ ['饿虎扑','山君蓄势后直扑，侧向闪避，绕到它背后。'],
+ ['幽灯阵','鬼火向外蔓延。冲进青色内圈，贴身迎战。'],
+ ['叠浪','先震地再掀巨浪。第一击后立刻回到安全内圈。']
+];
 const missions=[
  ['淮右烽烟','濠州','至正十二年 · 1352','yard','黑风寨主','general','狼群趁着流民逃荒，扑向了村口。朱重八托你守住这最后一车粮。山匪已经闻风而来。','扫清村口，击败黑风寨主','按住 J 或普攻自动追击。用方向键或拖动走位，红圈亮起时闪避。',3,1],
  ['粮道伏兵','滁州','至正十三年 · 1353','yard','拦江校尉','general','滁州城外，运粮的车辙一路延伸到林子里，忽然断了。伏兵图的正是军粮。','守住粮车，击退三波伏兵','不能让粮车被毁。按 Tab 切入指挥，向队伍下达守粮军令。',3,2],
@@ -84,6 +94,7 @@ function settle(s,m,r){
  const beforeTroops=s.troops;
  const advanced=r.win&&!m.side&&m.id===s.chapter,first=!s.wins[m.id],rows=[],newcomers=[];
  const report=(k,v)=>rows.push([k,v]);
+ if(r.breaks){const bonus=5*Math.min(3,r.breaks);s.lord.wit+=bonus;report('破招 '+r.breaks+' 次','谋略 +'+bonus)}
  s.time+=Math.round(r.time);s.orders+=r.orders;
  s.lord.command+=r.orders*3+Math.min(20,r.saved)+ (r.win?9:2);s.lord.wit+=(r.win?12:3)+r.dodges;
  s.army.attack+=Math.round(r.kills*1.7);s.army.hold+=Math.min(35,r.saved)+(m.id===1&&r.win?40:0);s.army.practice+=r.win?27:10;
@@ -118,5 +129,5 @@ function settle(s,m,r){
  if(r.losses||advanced)report('归营兵员',beforeTroops+' → '+s.troops+' 人'+(advanced?'　含新募乡勇':''));
  return {rows,advanced,newcomers}
 }
-return {branches,canStudy,deploy,missions,heroNames,traits,kinds,weapons,ranks,campNames,deeds,styles,gear,level,lordLevel,armyLevel,init,log,norm,manage,stats,settle,unlocks,decrees,choose,clamp};
+return {tactics,branches,canStudy,deploy,missions,heroNames,traits,kinds,weapons,ranks,campNames,deeds,styles,gear,level,lordLevel,armyLevel,init,log,norm,manage,stats,settle,unlocks,decrees,choose,clamp};
 })();
