@@ -165,10 +165,21 @@ function create(s,m,finish,notify,difficulty=1){
   const d=D(u,target)||1,scale=1+53/d;
   return {from,x:C(u.x+(target.x-u.x)*scale,43,1237),y:C(u.y+(target.y-u.y)*scale,197,604),r}
  }
- function canCounter(boss,u=general){
-  if(!boss?.cast||!life(boss)||command||!u||!life(u)||u.cd>0||u.dash>0)return false;
+ function canHitCast(boss,u){
+  if(!boss?.cast||!life(boss)||!u||!life(u)||u.cd>0||u.dash>0)return false;
   const z=aimArt(u,rivals(true));
   return !!z&&contains(z,boss)
+ }
+ function canCounter(boss,u=general){return !command&&canHitCast(boss,u)}
+ function breakOptions(boss){
+  const casting=!!boss?.cast&&won===null&&life(boss);
+  const count=casting?nearby(boss):0,near=count>=3;
+  const counter=casting&&canCounter(boss);
+  const other=casting&&!command&&!counter&&party.find(u=>u&&u!==general&&canCounter(boss,u));
+  // A ready ally is another option, not a reason to hide the focus order.
+  const canFocus=near&&!command&&!counter&&!duel;
+  const returnArt=casting&&command&&rate<1&&!near&&canHitCast(boss,general);
+  return {count,near,counter,other,canFocus,returnArt}
  }
  // Both impacts can cover the cart. Show the next damaging hit, including
  // the first arrow if the boss targeted someone standing beside the cart.
@@ -208,8 +219,8 @@ function create(s,m,finish,notify,difficulty=1){
   if(!z&&!cover){if(!ai)event(enemies.length?'目标太远 · 靠近后再出招':'尚无目标 · 等待接敌');return}
   const hits=z?enemies.filter(v=>contains(z,v)):[];
   if(ai){
-   // Keep this opening available to a player swapping heroes.
-   if(!command&&hits.some(v=>v.cast))return;
+   // During slow planning, save interrupting arts for a return to direct control.
+   if((!command||rate<1)&&hits.some(v=>v.cast))return;
    if(hits.length<2&&!hits.some(v=>v.boss))return
   }
   const spec=World.arts[u.skin],bow=u.kind==='bow',guard=u.kind==='guard',blade=u.kind==='blade';
@@ -779,7 +790,7 @@ function create(s,m,finish,notify,difficulty=1){
   else if(!party.some(life)||cart&&!life(objective))resolve(false);
   else if(duel&&time>=m.limit-1e-8){report.timeout=true;resolve(false)}
  }
- Fx.clear();return {s,m,units,party,bolts,strokes,zones,loot,labels,keys,player,report,medicineGain,canCounter,canIntercept,cartThreat,cartGuarded,escortCount,raider,nearby,focusTarget,formation,fireRisk,inFire,escapeGuide,waiting,action,point,dispatch,tick,objective,
+ Fx.clear();return {s,m,units,party,bolts,strokes,zones,loot,labels,keys,player,report,medicineGain,canCounter,breakOptions,canIntercept,cartThreat,cartGuarded,escortCount,raider,nearby,focusTarget,formation,fireRisk,inFire,escapeGuide,waiting,action,point,dispatch,tick,objective,
   get view(){return {time,takeoverAt,flash,shake,ready,fire,wave,next,won,done,command,rate,order,manual,meds,beat,drum,war,streak,general,gate,cart}}}
 }
 return {create,contains,canHeal}
