@@ -45,14 +45,21 @@ function battlefield(canvas,battle,image){
  }
  function draw(dt){
   const b=battle,v=b.view,g=v.general,t=v.time;
-  cam.k+=((v.command?1:1.16)-cam.k)*.16;
+  cam.k=v.command&&v.rate===0?1:cam.k+((v.command?1:1.16)-cam.k)*.16;
   const z=cam.k;
   cam.x=clamp(640-z*g.x,1280*(1-z),0);cam.y=clamp(360-z*g.y,720*(1-z),0);
   c.setTransform(factor,0,0,factor,0,0);const shake=dt>0&&v.won===null?v.shake:0;c.save();c.translate(cam.x+(Math.random()-.5)*shake,cam.y+(Math.random()-.5)*shake);c.scale(z,z);
   box(-8,-8,1296,736,'#836d50');
   if(image.complete&&image.naturalWidth)c.drawImage(image,-4,-4,1288,728);
   if(v.gate&&b.objective.hp<=0){box(614,125,105,43,'#171614b8');prop(b.objective)}
-  if(v.manual){const p=v.manual.target||v.manual;ellipse(p.x,p.y,22+3*Math.sin(t*8),12,null,'#ffedb7',2)}
+  if(!v.command){
+   const lock=v.manual?.target||b.player.pursuit;
+   if(lock&&lock.hp>0){
+    const r=lock.fixed?86:lock.boss?56:36;
+    c.save();c.translate(lock.x,lock.y);c.scale(1,.48);c.rotate(t*1.4);c.setLineDash([r*1.12,r*(Math.PI/2-1.12)]);
+    ellipse(0,0,r,r,'#f382411a','#ffcc80',4);c.restore()
+   }else if(v.manual){ellipse(v.manual.x,v.manual.y,22+3*Math.sin(t*8),12,null,'#ffedb7',2)}
+  }
   if(v.command){
    box(0,0,1280,720,'#10252530');
    const p=b.player.pos;if(p&&['point','hold'].includes(v.order)){

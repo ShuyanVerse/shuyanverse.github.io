@@ -10,7 +10,7 @@ function create(s,m,finish,notify,difficulty=1){
  const resistance=s.heroes.map((h,i)=>h.open?Intel.refuse(s,i):0);
  let stats=World.stats(s,s.active),general,objective;
  function add(kind,x,y,hp,speed,pow,range,extra={}){
-  const u={id:unitId++,kind,x,y,hp,max:hp,speed,pow,range,attack:0,dash:0,hurt:0,dead:0,vx:0,vy:0,face:-1,seed:R(1,100),cool:R(.1,.8),dodge:0,cd:0,special:2,immune:0,refuse:0,hold:0,combo:0,comboT:0,skin:0,ally:false,hero:false,boss:false,...extra};
+  const u={id:unitId++,kind,x,y,hp,max:hp,speed,pow,range,attack:0,dash:0,hurt:0,dead:0,vx:0,vy:0,face:-1,seed:R(1,100),cool:R(.1,.8),dodge:0,cd:0,special:2,immune:0,rolling:0,refuse:0,hold:0,combo:0,comboT:0,skin:0,ally:false,hero:false,boss:false,...extra};
   units.push(u);return u
  }
  function say(u,t,col='#ffe9ad',z=18){
@@ -114,13 +114,24 @@ function create(s,m,finish,notify,difficulty=1){
  function zone(u,p,rad,dmg,delay=.99){
   zones.push({x:p.x,y:p.y,r:rad,ttl:delay,max:delay,dmg,src:u});
  }
+ function moveInput(){
+  const x=+(keys.has('KeyD')||keys.has('ArrowRight'))-+(keys.has('KeyA')||keys.has('ArrowLeft'));
+  const y=+(keys.has('KeyS')||keys.has('ArrowDown'))-+(keys.has('KeyW')||keys.has('ArrowUp'));
+  return x||y?{x,y}:player.stick||{x:0,y:0}
+ }
  function control(u,dt,enemies){
-  const dx=(keys.has('KeyD')||keys.has('ArrowRight')?1:0)-(keys.has('KeyA')||keys.has('ArrowLeft')?1:0),dy=(keys.has('KeyS')||keys.has('ArrowDown')?1:0)-(keys.has('KeyW')||keys.has('ArrowUp')?1:0);
-  if(dx||dy){manual=null;stride(u,u.x+dx*50,u.y+dy*50,u.speed*(u.attack>.48?.73:1),dt)}
-  if(manual?.target&&!life(manual.target))manual=null;
-  if(manual){const p=manual.target||manual;stride(u,p.x,p.y,u.speed,dt,manual.target?u.range*.76:3);if(!manual.target&&D(u,p)<8)manual=null}
+  const {x:dx,y:dy}=moveInput(),moving=dx||dy,held=keys.has('KeyJ')||keys.has('mouse');
+  if(moving||manual?.target&&!life(manual.target))manual=null;
   const target=manual?.target||closest(u,enemies);
-  if(keys.has('KeyJ')||keys.has('mouse')||manual?.target&&D(u,target)<u.range+5)swing(u,target&&D(u,target)<u.range+24?target:null,enemies,true);
+  player.pursuit=held&&!manual&&!moving?target:null;
+  if(moving)stride(u,u.x+dx*50,u.y+dy*50,u.speed*(u.attack>.48?.73:1),dt);
+  else if(manual||player.pursuit){
+   const p=manual?.target||manual||target;
+   const chasing=!!(manual?.target||player.pursuit);
+   if(!chasing||D(u,p)>u.range*.88)stride(u,p.x,p.y,u.speed,dt,chasing?u.range*.74:3);
+   if(!chasing&&D(u,p)<8)manual=null;
+  }
+  if((held||manual?.target)&&target&&D(u,target)<=u.range+5)swing(u,target,enemies,true);
  }
  function auto(u,dt,enemies){
   let v=closest(u,enemies);
@@ -157,7 +168,7 @@ function create(s,m,finish,notify,difficulty=1){
   if(d>u.range*.89)stride(u,v.x,v.y,speed*(u.attack>.42?.32:1),dt,u.range*.57);
   if(d<=u.range+5)swing(u,v,enemies,false);
  }
- function switchTo(i){const v=party[i];if(v&&life(v)){general=v;manual=null;event('接管 · '+v.name);Fx.emit('level',v.x,v.y);Fx.sound('click')}}
+ function switchTo(i){const v=party[i];if(v&&life(v)){general=v;manual=null;player.pursuit=null;event('接管 · '+v.name);Fx.emit('level',v.x,v.y);Fx.sound('click')}}
  function dispatch(o,p){
   if(!command||!['hold','group','point','push','focus'].includes(o))return;
   order=o;player.pos=p||{x:general.x,y:general.y};
@@ -172,21 +183,28 @@ function create(s,m,finish,notify,difficulty=1){
  }
  function action(k){
   if(won!==null||done)return;
-  if(k==='Tab'){command=!command;manual=null;keys.clear();rate=command?.1:1;event(command?'指挥 · 点击地面调兵':'亲战 · '+general.name);Fx.sound('order');return}
+  if(k==='Tab'){command=!command;manual=null;player.pursuit=player.stick=null;keys.clear();rate=command?.1:1;event(command?'指挥 · 点击地面调兵':'亲战 · '+general.name);Fx.sound('order');return}
   if(k.startsWith('Digit')){switchTo(Number(k.slice(-1))-1);return}
   if(k.startsWith('speed')&&command){rate=Number(k.slice(5));return}
   if(k==='KeyE'&&drum<=0){drum=stats.skill===5?12:18;war=7;Fx.sound('level');for(const u of units)if(u.ally&&life(u)&&!u.fixed){u.hp=Math.min(u.max,u.hp+u.max*.15);Fx.emit('heal',u.x,u.y)}event('战鼓 · 全军攻守提升七秒');return}
   if(command){if(k==='Space')rate=rate===0?.1:0;else dispatch(k);return}
-  if(k==='Space'){let dx=+(keys.has('KeyD')||keys.has('ArrowRight'))-+(keys.has('KeyA')||keys.has('ArrowLeft')),dy=+(keys.has('KeyS')||keys.has('ArrowDown'))-+(keys.has('KeyW')||keys.has('ArrowUp'));if(!(dx||dy)){const p=manual?.target||manual;dx=p?p.x-general.x:general.vx;dy=p?p.y-general.y:general.vy}manual=null;dodge(general,dx,dy)}
+  if(k==='Space'&&general.dodge<=0){
+   let {x:dx,y:dy}=moveInput();
+   if(!(dx||dy)){const p=manual?.target||manual;dx=p?p.x-general.x:general.vx;dy=p?p.y-general.y:general.vy}
+   manual=null;player.pursuit=null;dodge(general,dx,dy)
+  }
   if(k==='KeyQ')art(general);
   if(k==='KeyR'){if(meds<=0){event('金疮药已用尽');return}if(general.hp>=general.max){event('气血已满');return}meds--;general.hp=Math.min(general.max,general.hp+general.max*.45);Fx.sound('heal');Fx.emit('heal',general.x,general.y)}
-  if(k==='KeyJ')swing(general,closest(general,rivals(true)),rivals(true),true)
+  if(k==='KeyJ'){
+   const enemies=rivals(true),target=manual?.target||closest(general,enemies);
+   if(target&&D(general,target)<=general.range+5)swing(general,target,enemies,true)
+  }
  }
  function point(x,y){
   if(won!==null)return;
   if(command){dispatch('point',{x,y});return}
   const hits=rivals(true).filter(u=>Math.abs(x-u.x)<(u.fixed?96:48)&&y>=u.y-(u.fixed?99:u.boss?114:83)&&y<u.y+33);
-  manual=hits.length?{target:hits[0]}:{x,y};
+  player.pursuit=null;manual=hits.length?{target:closest({x,y:y+26},hits)}:{x,y};
  }
  function resolve(ok){won=ok;ready=.75;rate=1;report.win=ok;report.cart=cart?100*objective.hp/objective.max:0;report.time=time;report.saved=Math.floor(Math.min(30,holding));keys.clear();Fx.sound(ok?'win':'lose')}
  function tick(dt){

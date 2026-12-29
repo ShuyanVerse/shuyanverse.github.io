@@ -566,14 +566,23 @@ function draw(kind,champ,skinId,a,phase,m,attack,hit,dash){
 }
 // Rank-and-file share pre-rasterised poses. The main cast uses continuous motion.
 // The bounded cache needs no timers or GPU-specific APIs and works under file://.
-const ox=100,oy=130,width=225,height=154;
+// Foot anchor, width and height. Each envelope includes all 30 full-resolution
+// poses of its class and extra transparent texels around the outermost strokes.
+const quiver=[64,120,148,128];
+const frames={spear:[64,112,168,120],guard:[72,112,168,120],blade:[72,120,172,128],
+ bow:quiver,archer:quiver,bandit:[52,112,132,120],wolf:[88,92,164,100],
+ wraith:[88,132,236,168],other:[100,130,225,154]};
+let pixels=0;
+const maxPixels=4608000;
 function sprite(kind,ally,m,phase,attack){
  const moving=m>.2,attacking=attack>0;
  const count=attacking?10:moving?12:8;
  const f=attacking?Math.min(count-1,Math.floor((1-attack)*count)):Math.floor(phase/tau*count)%count;
  const key=kind+(ally?'+':'-')+(attacking?'a':moving?'w':'i')+f;
- let tile=cache.get(key);
- if(tile){cache.delete(key);cache.set(key,tile);return tile}
+ const cached=cache.get(key);
+ if(cached){cache.delete(key);cache.set(key,cached);return cached}
+ const [ox,oy,width,height]=frames[kind]||frames.other;
+ let tile;
  if(typeof OffscreenCanvas==='function')tile=new OffscreenCanvas(width,height);
  else if(typeof document!=='undefined'){
   tile=document.createElement('canvas');tile.width=width;tile.height=height
@@ -583,9 +592,14 @@ function sprite(kind,ally,m,phase,attack){
  c.translate(ox,oy);
  draw(kind,false,0,ally?warm:kind==='general'?chief:cool,attacking?0:tau*f/count,attacking?0:moving?1:0,attacking?1-(f+.5)/count:0,0,0);
  c=prev;
- if(cache.size>=240)cache.delete(cache.keys().next().value);
- cache.set(key,tile);
- return tile
+ pixels+=width*height;
+ while(cache.size>=240||pixels>maxPixels){
+  const oldest=cache.keys().next().value;
+  pixels-=cache.get(oldest).area;cache.delete(oldest)
+ }
+ const pose={tile,ox,oy,area:width*height};
+ cache.set(key,pose);
+ return pose
 }
 const motions=new WeakMap();
 window.paintFighter=function paintFighter(ctx,u,t=0){
@@ -618,8 +632,8 @@ window.paintFighter=function paintFighter(ctx,u,t=0){
  ellipse(-1,-.8,r-4,6.5,'rgba(12,8,14,.27)');
  if(kind!=='wraith')ellipse(0,-1,r*.72,4.5,'rgba(15,8,12,.24)');
  put(-hit*3,0,-dead*1.4-hit*.095+dash*.13,1,1-dead*.3);
- const tile=!champ&&sprite(kind,ally,m,phase,attack);
- if(tile)c.drawImage(tile,-ox,-oy);
+ const pose=!champ&&sprite(kind,ally,m,phase,attack);
+ if(pose)c.drawImage(pose.tile,-pose.ox,-pose.oy);
  else draw(kind,champ,id,a,phase,m,attack,hit,dash);
  if(hit>.05){
   c.globalAlpha*=hit*.84;
