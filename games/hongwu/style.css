@@ -660,6 +660,29 @@ button.primary:not(:disabled):hover{filter:brightness(1.18);border-color:#f5d29b
  .panel-drill>.actions button:not(.primary){letter-spacing:0;padding-inline:10px}
 }
 
+/* The two-line range readout occupies the original skill button. */
+.stage .strip .reach{display:none}
+.stage .strip [data-range]:has(.reach:not(:empty))>:is(span,svg){visibility:hidden}
+.stage .strip .reach:not(:empty){
+ position:absolute;inset:0;display:grid;place-content:center;gap:1px;pointer-events:none;
+ font:700 clamp(11px,1.08cqw,17px)/1.15 var(--serif);text-align:center;white-space:nowrap;
+ color:#f7dfa6;letter-spacing:0;font-variant-numeric:tabular-nums
+}
+.reach:before{content:attr(data-verb);color:var(--ivory);font-size:1.1em}
+.stage .strip [data-range=far] .reach{color:#ccc5af}
+.stage .strip [data-range=held]{border-color:#ffcf83;background-color:#623b21}
+.stage .strip [data-range=hit]{border-color:#e7bc76;background-color:#47341fed}
+.stage .strip [data-range=ward]{border-color:#74c6b5;background-color:#163c37}
+.stage .strip :is([data-range=ward],[data-range=cover]) .reach{color:#abffdf}
+.stage .strip [data-range=counter] .reach{color:#fff6ba}
+@media(orientation:landscape) and (min-width:1001px) and (min-height:531px){
+ .stage .strip .reach:not(:empty){padding-left:2.1cqw}
+}
+@media(orientation:landscape) and (max-width:1000px),(orientation:landscape) and (max-height:530px){
+ .stage .strip .reach:not(:empty){font-size:clamp(11px,1.57cqw,15px)}
+}
+@media(orientation:portrait){.stage .strip .reach:not(:empty){font-size:clamp(12px,3.5cqw,15px)}}
+
 /* One drum follows the player between combat and the command strip. */
 .stage .strip .drum{position:relative;letter-spacing:0}
 .stage .orders .drum svg,.stage .orders .drum small{display:none}

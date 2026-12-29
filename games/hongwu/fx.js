@@ -22,7 +22,7 @@
     let a = seed | 0;
     return () => ((a = (Math.imul(1664525, a) + 1013904223) | 0) >>> 0) / 4294967296;
   }
-  function emit(type, x, y, direction=1, color) {
+  function emit(type, x, y, direction=1, color, radius) {
     const spec = Object.hasOwn(palette, type) ? palette[type] : null;
     if (!spec || !Number.isFinite(x) || !Number.isFinite(y)) return;
     const c = (typeof color === 'string' && /^#(?:[\da-f]{3,4}|[\da-f]{6}|[\da-f]{8})$/i.test(color)) ? color : spec[1];
@@ -33,6 +33,7 @@
       if (oldest>=0) effects.splice(oldest,1);
     } else live[type] = (live[type]||0)+1;
     const e = {type, x, y, d, c, age:0, duration:spec[0], seed:rnd()*TAU};
+    if(type==='spin')e.radius=radius||176;
     effects.push(e);
     // Emit precomputed ballistic paths. Ink flecks, sparks, leaves and dust use
     // the same simulation but have distinct silhouettes and end-of-life curves.
@@ -126,7 +127,7 @@
   function blade(g,e,t) {
     const spin=e.type==='spin', f=1-t, fade=clamp(f*2.1);
     const k=spin?0.54:0.41;
-    const r=spin?95+ease(clamp(t*2.04))*80:76+ease(clamp(t*2.8))*40;
+    const r=spin?95+ease(clamp(t*2.04))*(e.radius-95):76+ease(clamp(t*2.8))*40;
     const end=spin?e.seed+6.8*ease(t):-0.53+2.15*ease(clamp(t*1.68));
     const sweep=spin?3.18-1.17*t:1.03+1.3*sin(t*Math.PI);
     const w=(spin?23:17)*(0.47+0.53*sin(t*Math.PI))*fade;
@@ -134,6 +135,7 @@
     if (spin) {
       oval(g,0,24,r*0.92,r*0.49,e.c,0.24*f,2.5);
       oval(g,0,24,r,r*0.55,ivory,0.26*f,1);
+      oval(g,0,24,e.radius,e.radius/1.15,ivory,0.72*f,2.4);
     }
     for (let i=0;i<(spin?2:1);i++) {
       const q=end+i*Math.PI, s=q-sweep;

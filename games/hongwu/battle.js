@@ -212,12 +212,29 @@ function create(s,m,finish,notify,difficulty=1){
   if(!cart||command||won!==null||!life(objective)||units.some(u=>u.boss&&life(u)))return null;
   return closest(objective,units.filter(u=>u.kind==='archer'&&u.focus&&!u.ally&&life(u)))||null
  }
+ // Preview and cast share the ground footprint, including the sweep's true
+ // radius after training. Recompute on input in case the target has moved.
+ function artPlan(u,enemies){
+  const shape=aimArt(u,enemies);
+  const hits=shape?enemies.filter(v=>contains(shape,v)):[];
+  const wards=u.kind==='guard'?units.filter(v=>v.ally&&life(v)&&contains(shape,v)):[];
+  return {shape,hits,wards}
+ }
+ function artPreview(){
+  const u=general;
+  if(command||won!==null||done||duel&&report.kills||!life(u)||u.cd>0||u.dash>0)return null;
+  const enemies=rivals(true),{shape,hits,wards}=artPlan(u,enemies);
+  return {shape,count:hits.length,present:enemies.length>0,ward:wards.filter(v=>!v.fixed).length,
+   cart:cart&&wards.includes(objective),counter:hits.some(v=>v.cast),cover:canIntercept(u)}
+ }
  function art(u,enemies=rivals(true),ai=false){
   if(!life(u)||u.cd>0||u.dash>0)return;
-  const z=aimArt(u,enemies);
+  const {shape:z,hits,wards}=artPlan(u,enemies);
   const cover=!ai&&canIntercept(u);
-  if(!z&&!cover){if(!ai)event(enemies.length?'目标太远 · 靠近后再出招':'尚无目标 · 等待接敌');return}
-  const hits=z?enemies.filter(v=>contains(z,v)):[];
+  if(!hits.length&&!wards.length&&!cover){
+   if(!ai)return enemies.length?'far':'empty';
+   return
+  }
   if(ai){
    // During slow planning, save interrupting arts for a return to direct control.
    if((!command||rate<1)&&hits.some(v=>v.cast))return;
@@ -244,9 +261,9 @@ function create(s,m,finish,notify,difficulty=1){
   }else if(bow){
    Fx.sound('bow');Fx.emit('arrowhit',z.x,z.y-25,1,'#bfe9fc')
   }else if(guard){
-   for(const ally of units)if(ally.ally&&life(ally)&&contains(z,ally))ally.ward=4;
+   for(const ally of wards)ally.ward=4;
    Fx.sound('order');Fx.emit('level',u.x,u.y,u.face,'#97ebdd')
-  }else {Fx.sound('spin');Fx.emit('spin',u.x,u.y,u.face)}
+  }else {Fx.sound('spin');Fx.emit('spin',u.x,u.y,u.face,undefined,z.r)}
   for(const v of hits){
    if(v.cast&&!ai&&!command)interrupt(v);
    receive(u,v,u.pow*spec.power*(v.boss?u.st.anti:1),true);
@@ -690,7 +707,7 @@ function create(s,m,finish,notify,difficulty=1){
    const {dx,dy}=rollPlan();
    manual=null;player.pursuit=null;dodge(general,dx,dy)
   }
-  if(k==='KeyQ')art(general);
+  if(k==='KeyQ')return art(general);
   if(k==='KeyR'){
    const gain=medicineGain();
    if(!gain)return 0;
@@ -790,7 +807,7 @@ function create(s,m,finish,notify,difficulty=1){
   else if(!party.some(life)||cart&&!life(objective))resolve(false);
   else if(duel&&time>=m.limit-1e-8){report.timeout=true;resolve(false)}
  }
- Fx.clear();return {s,m,units,party,bolts,strokes,zones,loot,labels,keys,player,report,medicineGain,canCounter,breakOptions,canIntercept,cartThreat,cartGuarded,escortCount,raider,nearby,focusTarget,formation,fireRisk,inFire,escapeGuide,waiting,action,point,dispatch,tick,objective,
+ Fx.clear();return {s,m,units,party,bolts,strokes,zones,loot,labels,keys,player,report,medicineGain,artPreview,canCounter,breakOptions,canIntercept,cartThreat,cartGuarded,escortCount,raider,nearby,focusTarget,formation,fireRisk,inFire,escapeGuide,waiting,action,point,dispatch,tick,objective,
   get view(){return {time,takeoverAt,flash,shake,ready,fire,wave,next,won,done,command,rate,order,manual,meds,beat,drum,war,streak,general,gate,cart}}}
 }
 return {create,contains,canHeal}

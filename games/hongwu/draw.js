@@ -403,6 +403,38 @@ function battlefield(canvas,battle,image){
   }
   c.restore()
  }
+ // The painted footprint and hit test both measure y at 1.15 times x.
+ // Draw under warnings and actors, with a broken line distinct from danger.
+ function artRange(p,g){
+  if(!p?.shape||!p.present&&!p.ward)return;
+  const z=p.shape,r=z.r,active=p.count||p.ward||p.cover;
+  const ink=p.counter?'#fff4a5':p.ward?'#96ffe3':g.kind==='bow'?'#c4efff':'#ffdd85';
+  const k=(compact?1.36:1)/Math.sqrt(cam.k);
+  c.save();c.scale(1,1/1.15);
+  const start=z.from||z,dx=z.x-start.x,dy=(z.y-start.y)*1.15,len=Math.hypot(dx,dy);
+  c.translate(start.x,start.y*1.15);c.rotate(Math.atan2(dy,dx));
+  c.beginPath();
+  if(z.from){
+   c.arc(0,0,r,Math.PI*.5,Math.PI*1.5);
+   c.arc(len,0,r,-Math.PI*.5,Math.PI*.5)
+  }else c.arc(0,0,r,0,2*Math.PI);
+  c.closePath();
+  const step=(2*Math.PI*r+2*len)/(z.from?20:24);
+  c.lineCap='round';c.setLineDash([step*(active?.72:.42),step*(active?.28:.58)]);
+  c.globalAlpha=active?.82:.6;
+  c.strokeStyle='#24150999';c.lineWidth=4.2*k;c.stroke();
+  c.strokeStyle=ink;c.lineWidth=(p.counter?3:1.85)*k;c.stroke();
+  c.setLineDash([]);
+  if(active){c.fillStyle=ink+'0d';c.fill()}
+  // Bronze arrowheads point into the circle. Dash has a directional tip.
+  c.fillStyle=ink;c.strokeStyle='#261602';c.lineWidth=1.5*k;
+  for(let j=0;j<4;j++){
+   c.save();c.translate(j===0?len:j===2?0:len*.5,0);c.rotate(j*Math.PI*.5);c.translate(r,0);c.scale(k,k);
+   c.beginPath();c.moveTo(-9,0);c.lineTo(0,-5);c.lineTo(4,0);c.lineTo(0,5);c.closePath();
+   c.stroke();c.fill();c.restore()
+  }
+  c.restore()
+ }
  // Marks are anchored at the cast position and age in simulation time.
  function paintArt(a){
   const k=1-a.ttl/a.max,fade=Math.min(1,(1-k)*2.2),tau=2*Math.PI;
@@ -719,7 +751,7 @@ function battlefield(canvas,battle,image){
   c.lineWidth=9;c.strokeStyle='#12392e';c.stroke();
   c.lineWidth=5;c.strokeStyle='#95ffca';c.stroke();c.restore()
  }
- function draw(dt){
+ function draw(dt,preview){
   if(dirty)fit()
   const b=battle,v=b.view,g=v.general,t=v.time;
   if(b.m.duel){
@@ -755,6 +787,7 @@ function battlefield(canvas,battle,image){
    }else if(v.manual){ellipse(v.manual.x,v.manual.y,22+3*Math.sin(t*8),12,null,'#ffedb7',2)}
   }
   if(v.command)box(0,0,1280,720,'#10252530');
+  else artRange(preview,g);
   for(const h of b.zones)warning(h,t,g);
   const flag=v.command&&commandMark(b,v,t);
   if(v.command){
