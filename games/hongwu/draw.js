@@ -349,6 +349,62 @@ function battlefield(canvas,battle,image){
   }
   c.restore()
  }
+ let occupiedPin=null;
+ function commandMark(b,v,t){
+  const formation=b.formation(),guard=v.order==='hold';
+  if(!formation)return;
+  const {p,r,danger:risk}=formation;
+  const rim=risk?'#ffab73':'#90f2d6',gold='#ffda86',ink='#24170f';
+  c.save();c.translate(p.x,p.y);c.lineJoin='round';c.lineCap='round';
+  c.save();c.scale(1,1/1.15);
+  ellipse(0,0,r,r,risk?'#ee44251a':'#42c6ad15',ink+'77',4);
+  c.setLineDash([12,6]);c.lineDashOffset=-t*17;
+  ellipse(0,0,r,r,null,rim,compact?3.7:2);
+  c.setLineDash([]);c.lineDashOffset=0;
+  // One approach arrow per sector, prioritising officers over foot soldiers.
+  let sectors=0;
+  for(const u of b.units){
+   if(!u.ally||u.fixed||u.hp<=0||u.refuse>0)continue;
+   const dx=u.x-p.x,dy=(u.y-p.y)*1.15,d=Math.hypot(dx,dy);
+   if(d<r+23)continue;
+   const a=Math.atan2(dy,dx),bit=1<<(Math.round(a*3/Math.PI)+6)%6;
+   if(sectors&bit)continue;
+   sectors|=bit;c.save();c.rotate(a);
+   c.strokeStyle=rim+'ad';c.lineWidth=compact?3:1.8;c.setLineDash([8,9]);c.lineDashOffset=t*36;
+   c.beginPath();c.moveTo(r+13,0);c.lineTo(d-9,0);c.stroke();
+   c.setLineDash([]);c.fillStyle=rim;c.beginPath();c.moveTo(r+2,0);c.lineTo(r+14,-6);
+   c.lineTo(r+11,0);c.lineTo(r+14,6);c.closePath();c.fill();c.restore()
+  }
+  c.restore();
+  // Once troops reach the pole, keep the pennant on the rim of the formation.
+  if(b.units.some(u=>u.hp>0&&Math.abs(u.x-p.x)<55&&Math.abs(u.y-p.y)<53))occupiedPin=p;
+  const offset=occupiedPin===p,dir=p.x>1020?-1:1,k=compact?1.36:1;
+  const dx=offset?dir*r*.81:Math.max(0,99-p.x);
+  const dy=offset?r*(p.y>285?-.47:.43):0;
+  ellipse(0,0,16,6,ink+'99',gold,2);
+  if(dx){c.beginPath();c.moveTo(0,0);c.lineTo(dx,dy);c.strokeStyle=gold+'ae';c.lineWidth=1.5;c.stroke()}
+  c.restore();
+  return {x:p.x+dx,y:p.y+dy,k,dir,risk,guard}
+ }
+ function banner({x,y,k,dir,risk,guard},t){
+  const gold='#ffda86',ink='#24170f';
+  reserve(x+dir*28*k,66*k,y-73*k,y-16*k);
+  c.save();c.translate(x,y);c.scale(k*dir,k);c.lineJoin='round';c.lineCap='round';
+  ellipse(0,1,9,3,ink+'aa');
+  c.beginPath();c.moveTo(0,1);c.lineTo(0,-70);c.strokeStyle=ink;c.lineWidth=6;c.stroke();
+  c.strokeStyle='#e1b366';c.lineWidth=2;c.stroke();ellipse(0,-70,4,4,gold,ink,1.5);
+  const wave=Math.sin(5*t)*3,tail=Math.sin(5*t-1.3)*5;
+  const silk=c.createLinearGradient(1,0,55,0);
+  const dyes=risk?['#81291c','#dc5030','#8b2015','#bc4220']:['#10524a','#269782','#10524a','#0d7868'];
+  dyes.forEach((col,i)=>silk.addColorStop([0,.26,.74,1][i],col));
+  c.beginPath();c.moveTo(1,-64);c.bezierCurveTo(24,-72+wave,33,-53+tail,59,-63+tail);
+  c.lineTo(47,-43+tail);c.lineTo(59,-25+tail);
+  c.bezierCurveTo(33,-16+tail,24,-35+wave,1,-27);c.closePath();
+  c.strokeStyle=ink;c.lineWidth=5;c.stroke();c.fillStyle=silk;c.fill();
+  c.strokeStyle=gold;c.lineWidth=1.8;c.stroke();
+  c.scale(dir,1);text(guard?'守':'令',23*dir,-36+wave*.35,24,'#fff3c8');
+  c.restore()
+ }
  function draw(dt){
   if(dirty)fit()
   const b=battle,v=b.view,g=v.general,t=v.time;
@@ -381,15 +437,13 @@ function battlefield(canvas,battle,image){
     ellipse(0,0,r,r,'#f382411a','#ffcc80',4);c.restore()
    }else if(v.manual){ellipse(v.manual.x,v.manual.y,22+3*Math.sin(t*8),12,null,'#ffedb7',2)}
   }
-  if(v.command){
-   box(0,0,1280,720,'#10252530');
-   const p=b.player.pos;if(p&&['point','hold'].includes(v.order)){
-    c.setLineDash([8,9]);ellipse(p.x,p.y,104,66,'#c8d7aa21','#f5dda4',2);
-    for(let u of b.units.filter(a=>a.ally&&!a.fixed&&a.hp>0)){c.strokeStyle='#f8ecbb75';c.lineWidth=1;c.beginPath();c.moveTo(p.x,p.y);c.lineTo(u.x,u.y);c.stroke()}
-    c.setLineDash([]);text(v.order==='hold'?'守':'令',p.x,p.y,26)
-   }
-  }
+  if(v.command)box(0,0,1280,720,'#10252530');
   for(const h of b.zones)warning(h,t,g);
+  const flag=v.command&&commandMark(b,v,t);
+  if(v.command){
+   const target=b.focusTarget();
+   if(target)Fx.focus(c,target,t)
+  }
   for(const h of b.zones)if(!h.src)fireRain(h,b.m.id===7);
   for(const l of b.loot){ellipse(l.x,l.y,20,8,'#8ac49066');let y=l.y-10-Math.sin(5*t)*4;ellipse(l.x,y,10,10,'#2b8661','#b7f7b2',2);box(l.x-5,y-1.5,10,3,'#f1fad7');box(l.x-1.5,y-5,3,10,'#f1fad7')}
   for(const a of b.strokes)if(a.kind==='guard')paintArt(a);
@@ -417,6 +471,7 @@ function battlefield(canvas,battle,image){
   }
   Fx.draw(c,dt);
   placed.length=0;
+  if(flag)banner(flag,t);
   if(!b.m.duel){
    nameplates(list,g);
    if(g.hp>0)leader(g,b.zones.some(h=>Battle.contains(h,g)))

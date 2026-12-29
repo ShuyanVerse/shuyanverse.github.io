@@ -160,7 +160,7 @@ function settings(){
 function help(){
  dialog('help','征战指南',`<div class="guide"><div><h3>亲自出战</h3>${[
  ['WASD / 方向键','移动武将'],['J / 点敌人','按住追击连打，点敌锁定'],['空格','沿移动方向闪避'],['Q','横扫、突斩、箭雨或护阵'],['E','击鼓提振，恢复全军'],['R','服药，每战两次'],['1 – 4','切换在场武将'],['Esc','暂停或返回']].map(([k,v])=>`<div class="between"><kbd>${k}</kbd><span>${v}</span></div>`).join('')}</div>
- <div><h3>调兵遣将</h3><p>头像上的金菱表示绝技已就绪。换将会保留各人的冷却。陆骁和柳青鸾可先点选敌人再出招，附近有首领正在蓄力时，优先破招。</p><p>触屏拖动战场即可移动，松手停步。长按普攻可自动追击，同时拖动能控制走位。</p><p>按 <kbd>Tab</kbd> 拉远视角，战场放慢到一成速度。点地面指定驻守位置，或下令出击、集结、固守、集火。空格暂停布阵，切回亲战恢复常速。</p><p>首领蓄力时，用绝技命中或趁三名友军近身时下令「集火」破招。成功后有 1.6 秒反击时间，伤害增加五成。</p><p>将领自行判断战况。积案和误判可能导致抗命、扣兵。可在密报阁安抚将领或收回兵权。密报阁中三条线索有一条是假的，可交叉查证。</p>
+ <div><h3>调兵遣将</h3><p>头像上的金菱表示绝技已就绪。换将会保留各人的冷却。陆骁和柳青鸾可先点选敌人再出招，附近有首领正在蓄力时，优先破招。</p><p>触屏拖动战场即可移动，松手停步。长按普攻可自动追击，同时拖动能控制走位。</p><p>按 <kbd>Tab</kbd> 拉远视角，战场放慢到一成速度。空格暂停布阵，切回亲战恢复常速。点地面移师，青旗标出目的地，红旗提示该处有危险。再点「固守」守住旗位，护粮时「守粮」总会回防粮车。</p><p>「集火」会锁定主将附近的敌人，首领出现后改攻首领。首领蓄力时，用绝技命中或趁三名听令友军近身时再次下令「集火」破招。成功后有 1.6 秒反击时间，伤害增加五成。</p><p>将领抗命时，头像会显示剩余秒数。这时可以换将并切回亲战来接管。积案和误判可能导致抗命、扣兵。可在密报阁安抚将领或收回兵权。密报阁中三条线索有一条是假的，可交叉查证。</p>
  <h3>从乡勇到开国</h3><p>红印为下一场主线，青印通往志怪秘境。完成五场主线回到应天登基。败退保留历练，可重打，已克复的地点可再战。通关后可在「演武台」单挑首领，每名武将分别记录最高星级和最快时间。</p><p>训练或立功可提升武将等级。二级后进「武将」选流派，四级且胜两场可选进阶。攻城要打破城门，护粮战要保住粮车。脚下见红圈请及时闪避，拾取绿色药包回血。</p></div></div>
  <div class="actions">${btn(view==='battle'?'pause':'close','我知道了','primary')}</div>`,false,view==='battle'?'pause':'close')
 }
@@ -333,9 +333,10 @@ function showResult(){
  const {m,r,conclusion:c}=over;
  if(m.duel){duelResult(m,r,c);return}
  const active=s.heroes[s.active],study=studyLabel(active);
- dialog('result',m.name+' · 战报',`<div class="summary"><div class="eyebrow">${m.place}　·　${Math.floor(r.time)} 秒</div><h3>${r.win?'大捷':'兵退重整'}</h3><div>击退 ${r.kills} 人　·　退阵 ${r.losses} 人　·　军令 ${r.orders} 道</div></div>
+ dialog('result',m.name+' · 战报',`<div class="summary"><div class="eyebrow">${m.place}　·　${Math.floor(r.time)} 秒</div><h3>${r.win?'大捷':'兵退重整'}</h3><div class="battle-tally"><span>击退 ${r.kills} 人</span><span>退阵 ${r.losses} 人</span><span title="每 1.2 秒最多计一次，每场最多九道">军令 ${r.orders} 道</span></div></div>
  ${!r.win?`<p>${m.id===1&&r.cart<=0?'粮车失守，下一战可在指挥视角下令固守粮车。':'武将均已负伤。可前往军营整备，或切入指挥视角调兵。'}已保留本次历练。${r.breaks?'':'下次可趁首领蓄力时用绝技破招。'}</p>`:c.advanced?`<p>主公晋为「${W.ranks[s.chapter]}」。${s.chapter===5?'班师应天，准备登基。':'密报阁收到一封新的军情。'}</p>`:''}
  ${study?`<div class="study-tip">${ic('book',17)}<span>${active.name} ${W.level(active)} 级　·　下次出征可免费${study}。</span></div>`:''}
+ ${r.refusals?.length?`<div class="study-tip refused-tip">${ic('flag',17)}<span>${r.refusals.map(esc).join('、')}曾抗命。回营后可到密报阁查案、安抚或收符。</span></div>`:''}
  <div class="reward">${c.rows.map(([k,d])=>`<div class="between"><b>${k}</b><span>${d}</span></div>`).join('')}</div>
  <div class="actions">${!r.win?btn('map','返回营地')+btn('fight','再战','primary'):btn(c.advanced&&s.chapter===5?'ending':'map',c.advanced&&s.chapter===5?'应天登基':c.advanced?'军帐议事':'返回舆图','primary')}</div>`,true,'')
 }
@@ -360,7 +361,7 @@ function fight(m=W.missions[selected]){
  <div class="btools">${m.duel?'<div class="duel-clock"><b>45.0</b><small>秒</small></div>':btn('Tab','指挥　Tab','changemode')}${icon('pause','暂停','pause')}</div>
  </div>
  ${m.duel?'<div class="duel-track"></div>':''}
- <div class="team">${m.duel?'':s.heroes.map((a,j)=>!a.open?'':btn('Digit'+(j+1),face(j)+`<small>${j+1}</small><i class="squad-vital"></i><i class="squad-art" aria-hidden="true"></i>`,'teammate','title="'+a.name+'" aria-label="接管'+a.name+'"')).join('')}</div>
+ <div class="team">${m.duel?'':s.heroes.map((a,j)=>!a.open?'':btn('Digit'+(j+1),face(j)+`<small>${j+1}</small><i class="squad-vital"></i><i class="squad-art" aria-hidden="true"></i><i class="defiance" aria-hidden="true"></i>`,'teammate','title="'+a.name+'" aria-label="接管'+a.name+'"')).join('')}</div>
  <div class="cue" id="cue"></div><div class="joystick" aria-hidden="true" hidden><i></i></div>
  <div class="bottombar">
  <div class="speed strip" hidden>${speedButtons}</div>
@@ -426,6 +427,24 @@ function fight(m=W.missions[selected]){
  const clock=$('.duel-clock b'),tracker=$('.duel-track');
  const team=[...document.querySelectorAll('.teammate')],skill=[...document.querySelectorAll('.skill i')],opts=[...document.querySelectorAll('.speed button,.orders button')];
  function write(el,val){if(el.textContent!==val)el.textContent=val}
+ function ordersHint(v,boss,count,formation){
+  if(boss?.cast&&count>=3)return '近身 3/3 · 点集火破招';
+  if(formation?.danger)return '旗位遇险 · 点地移师';
+  if(boss?.cast)return '近身 '+count+'/3 · 还差 '+(3-count)+' 人';
+  if(boss?.broken>0)return '破招 · 伤害 +50%';
+  if(v.general.refuse>0)return '抗命中 · 点亲战接管';
+  if(formation){
+   const name=v.order==='point'?'移师':v.cart?'守粮':'固守';
+   return name+' · '+formation.ready+'/'+formation.total+' 到位'
+  }
+  if(v.order==='focus'){
+   const foe=b.focusTarget();
+   if(!foe)return '集火 · 等待接敌';
+   return (foe.boss?'集火首领':foe.fixed?'集火城门':'集火近敌')+(v.cart?' · 分兵守粮':'')
+  }
+  if(v.order==='group')return '向'+v.general.name+'集结';
+  return !v.rate?'暂停布阵 · 点地移师':navigator.maxTouchPoints?'点击地面调兵':'点地移师 · 空格暂停'
+ }
  function hud(now){
   const v=b.view,g=v.general;
   if(prev!==g.skin){
@@ -458,14 +477,16 @@ function fight(m=W.missions[selected]){
   const other=!counter&&boss?.cast&&!v.command&&b.party.find(u=>u&&u!==g&&b.canCounter(boss,u));
   team.forEach(el=>{
    const i=Number(el.dataset.a.slice(-1))-1,unit=b.party[i];
-   const pct=Math.ceil(100*unit.hp/unit.max),cool=Math.ceil(unit.cd);
+   const pct=Math.ceil(100*unit.hp/unit.max),cool=Math.ceil(unit.cd),refuse=pct?Math.ceil(unit.refuse):0;
    el.classList.toggle('active',g===unit);
    el.classList.toggle('available',!!pct&&cool===0);
    el.classList.toggle('break-ready',unit===other);
-   if(el.dataset.hp!==String(pct)||el.dataset.cool!==String(cool)){
+   if(el.dataset.hp!==String(pct)||el.dataset.cool!==String(cool)||el.dataset.refuse!==String(refuse)){
+    el.dataset.refuse=refuse;el.classList.toggle('refusing',!!refuse);
+    write(el.querySelector('.defiance'),refuse?'抗命'+refuse:'');
     el.disabled=!pct;el.dataset.hp=pct;el.dataset.cool=cool;
     el.style.setProperty('--life',pct+'%');el.classList.toggle('wounded',pct<=32);
-    el.title=unit.name+'　'+(pct?pct+'% · '+W.arts[i].name+(cool?' '+cool+' 秒':' 就绪'):'已退阵');
+    el.title=unit.name+'　'+(pct?pct+'% · '+W.arts[i].name+(cool?' '+cool+' 秒':' 就绪')+(refuse?' · 抗命剩余 '+refuse+' 秒，切回亲战可接管':''):'已退阵');
     el.setAttribute('aria-label','接管'+el.title)
    }
   });
@@ -474,15 +495,17 @@ function fight(m=W.missions[selected]){
   write($('.skill:last-child span'),'药 ×'+v.meds);
   const fire=b.zones.find(z=>!z.src&&Battle.contains(z,g));
   const inDanger=!!fire||b.zones.some(z=>Battle.contains(z,g)&&z.ttl>.08);
-  const near=boss?.cast&&b.units.filter(u=>u.ally&&!u.fixed&&u.hp>0&&u.refuse<=0&&Math.hypot(u.x-boss.x,(u.y-boss.y)*1.15)<210).length>=3;
+  const count=boss?.cast?b.nearby(boss):0,near=count>=3;
+  const formation=v.command?b.formation():null;
+  const risk=!!formation?.danger&&(!boss?.cast||!near);
   bossBar.classList.toggle('charging',!!boss?.cast);
-  hint.classList.toggle('danger',!v.command&&inDanger&&(!counter||!!fire));
-  hint.classList.toggle('opening',!!(v.command&&near||!fire&&(counter||other&&!inDanger||!inDanger&&boss?.broken>0)));
+  hint.classList.toggle('danger',risk||!v.command&&inDanger&&(!counter||!!fire));
+  hint.classList.toggle('opening',!risk&&!!(v.command&&near||!fire&&(counter||other&&!inDanger||!inDanger&&boss?.broken>0)));
   skill[2].parentElement.classList.toggle('pulse',!!counter);
   $('.orders [data-a="focus"]').classList.toggle('pulse',!!near);
   const touch=navigator.maxTouchPoints>0;
   const dangerText=fire&&!v.command?(m.id===3?'火雨':'妖火')+' '+(Math.ceil(fire.ttl*10)/10).toFixed(1)+' 秒 · '+(g.dodge>0?'移出红圈':touch?'点闪避':'空格闪避'):'';
-  write(hint,dangerText||(!inDanger&&boss?.broken>0?'破招 · 伤害 +50%':counter?(touch?'点'+W.arts[g.skin].verb+'破招':'按 Q 破招'):v.command&&near?'集火破招':v.command?(v.rate===0?'暂停布阵 · 点击地面调兵':touch?'点击地面调兵':'点击地面调兵　·　空格暂停布阵'):
+  write(hint,v.command?ordersHint(v,boss,count,formation):dangerText||(!inDanger&&boss?.broken>0?'破招 · 伤害 +50%':counter?(touch?'点'+W.arts[g.skin].verb+'破招':'按 Q 破招'):
     inDanger?(g.dodge>0?'躲开红区':touch?'拖动方向，点闪避':'方向键 + 空格闪避'):
     other?(touch?'换'+other.name+' · '+W.arts[other.skin].verb+'破招':'按 '+(other.skin+1)+' 换将 · Q 破招'):
     boss?.cast&&g.cd<=0&&g.dash<=0?'靠近首领 · 绝技破招':

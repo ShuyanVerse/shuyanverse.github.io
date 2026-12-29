@@ -484,3 +484,28 @@ button.primary:not(:disabled):hover{filter:brightness(1.18);border-color:#f5d29b
 @media(pointer:coarse) and (orientation:landscape) and (max-height:560px){
  .stage .hintline.danger:not(:empty){padding:4px 7px;font-size:clamp(10px,1.5cqw,15px)}
 }
+
+/* The order and the refusal clock stay visible after a transient callout fades. */
+.teammate.refusing{border-color:#ff9471;box-shadow:0 0 0 1px #812f1f}
+.teammate .defiance:not(:empty){position:absolute;left:0;right:0;bottom:4px;color:#fff1cc;background:#8d2816f7;text-shadow:0 1px #3e100b;text-align:center;font:700 clamp(10px,1.06cqw,16px)/1.26 var(--serif)}
+.teammate.refusing small{bottom:auto;top:0}
+.panel-result .refused-tip{color:#ffccab;border-color:#d36943;background:#ad40201a}
+.stage.strategic .hintline{white-space:nowrap}
+@media(orientation:portrait) and (min-height:510px) and (max-height:630px){
+ .stage.strategic .hintline{display:block;top:calc(100% + 132px)}
+}
+@media(orientation:landscape) and (max-width:1000px),(orientation:landscape) and (max-height:530px){
+ .stage.strategic .hintline:not(:empty){font-size:clamp(10px,1.62cqw,15px);padding:3px 5px}
+}
+@media(orientation:landscape){
+ .siege .cue{max-width:32%;white-space:normal}
+}
+.battle-tally{display:flex;justify-content:center;align-items:center;gap:clamp(6px,2vw,18px);font-variant-numeric:tabular-nums}
+.battle-tally span{white-space:nowrap}
+.battle-tally span+span{border-left:1px solid #b7945d77;padding-left:clamp(6px,2vw,18px)}
+@media(max-width:395px){.battle-tally{font-size:14px}}
+.teammate.refusing .defiance{letter-spacing:0}
+@media(orientation:portrait){
+ .stage.strategic .cue{width:max-content;max-width:91%;white-space:normal;line-height:1.35;letter-spacing:.05em}
+ .siege .stage.strategic .cue{left:50%}
+}

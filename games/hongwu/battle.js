@@ -17,7 +17,7 @@ function create(s,m,finish,notify,difficulty=1){
  const units=[],bolts=[],strokes=[],zones=[],loot=[],labels=[],party=[],keys=new Set(),player={};
  const duel=!!m.duel,gate=!duel&&m.scene==='wall',cart=!duel&&m.id===1;
  if(duel)difficulty=1;
- const report={warded:0,breaks:0,time:0,orders:0,saved:0,kills:0,losses:0,dodges:0,cart:0,performance:s.heroes.map(()=>({used:false,taken:0,damage:0,dodges:0,kills:0,lead:0}))};
+ const report={warded:0,breaks:0,time:0,orders:0,refusals:[],saved:0,kills:0,losses:0,dodges:0,cart:0,performance:s.heroes.map(()=>({used:false,taken:0,damage:0,dodges:0,kills:0,lead:0}))};
  let time=0,flash=0,shake=0,ready=1,fire=4,wave=0,next=-1,won=null,done=false,command=false,rate=1,order='push',manual=null,meds=duel?1:2,drum=0,war=0,parry=0,zoom=1,streak=0,streakCD=0,holding=0,unitId=1,hover=null;
  const resistance=s.heroes.map((h,i)=>h.open&&!duel?Intel.refuse(s,i):0);
  const active=duel?m.hero:s.active,stats=duel?World.duelStats(active):World.stats(s,active);
@@ -282,19 +282,59 @@ function create(s,m,finish,notify,difficulty=1){
   }
   if((held||manual?.target)&&target&&D(u,target)<=u.range+5)swing(u,target,enemies,true);
  }
+ const obeys=u=>u.ally&&!u.fixed&&life(u)&&u.refuse<=0;
+ function nearby(boss){
+  return life(boss)?units.filter(u=>obeys(u)&&D(u,boss)<210).length:0
+ }
+ function focusTarget(){
+  if(order!=='focus')return null;
+  return units.find(u=>u.boss&&life(u))||(life(player.focus)?player.focus:closest(general,rivals(true)))||null
+ }
+ const radius=()=>order==='point'?85:150;
+ function formation(){
+  if(order!=='point'&&order!=='hold')return null;
+  const p=player.pos,r=radius();
+  const team=units.filter(obeys);
+  return {p,r,total:team.length,ready:team.filter(u=>D(u,p)<=r).length,danger:zones.some(z=>contains(z,p))}
+ }
+ // The leader heads for the pin, not the perimeter of the unit formation.
+ // Prioritise leaving a telegraph over chasing or dashing back into it.
+ function march(u,dt,v,enemies){
+  const p=player.pos,leader=u===general;
+  const r=radius();
+  const safe=zones.length&&!zones.some(z=>contains(z,p));
+  const distance=D(u,p);
+  if(leader&&distance<=10)u.arrived=p;
+  const moving=distance>r||leader&&u.arrived!==p;
+  const withdraw=safe&&(leader||zones.some(z=>contains(z,u)||v&&contains(z,v)));
+  if(!moving&&!withdraw&&v&&D(v,p)<r+u.range*.6)return false;
+  let goal=p;
+  if(!leader){
+   const size=order==='point'?64:105;
+   for(let i=0;i<6;i++){
+    const a=u.seed+i*Math.PI/3;
+    const slot={x:C(p.x+Math.sin(a)*size,43,1237),y:C(p.y+Math.cos(a)*size/1.15,197,604)};
+    if(!safe||!zones.some(z=>contains(z,slot))){goal=slot;break}
+   }
+  }
+  stride(u,goal.x,goal.y,u.speed*(u.hero&&u.skin!==1?.75:1),dt,leader?3:8);
+  if(v)swing(u,v,enemies,false);
+  return true
+ }
  function auto(u,dt,enemies){
   let v=closest(u,enemies);
   let speed=u.speed,shouldFollow=false,goal=null;
   if(u.ally){
-    if(!u.hero&&(order==='hold'||order==='group'||order==='point')){
-     goal=order==='hold'?(cart&&life(objective)?objective:player.pos):order==='point'?player.pos:general;
-     shouldFollow=D(u,goal)>(order==='point'?81:140)||D(u,v||u)>Math.max(130,u.range);
+    if((order==='point'||order==='hold'&&!cart)&&u.refuse<=0&&march(u,dt,v,enemies))return;
+    if(!u.hero&&(order==='hold'&&cart||order==='group')){
+     goal=order==='hold'?objective:general;
+     shouldFollow=D(u,goal)>140||D(u,v||u)>Math.max(130,u.range);
     }
     if(u.hero){
      if(u.refuse<=0){
-       if(order==='hold'||order==='point'){goal=order==='hold'&&cart?objective:player.pos;shouldFollow=D(u,goal)>(order==='point'?85:165)}
+       if(order==='hold'&&cart){goal=objective;shouldFollow=D(u,goal)>165}
        if(order==='group'&&u!==general){goal=general;shouldFollow=D(u,goal)>129}
-       if(order==='focus')v=enemies.find(z=>z.boss)||v;
+       if(order==='focus')v=life(player.focus)?player.focus:focusTarget()||v;
      }
      if(!shouldFollow&&v&&u.cd<=0&&D(u,v)<=Math.min(u.st.reach,u.range+20)){
       art(u,enemies,true);
@@ -310,7 +350,7 @@ function create(s,m,finish,notify,difficulty=1){
       goal=objective;
       v=closest(u,enemies.filter(e=>D(e,objective)<265));
       shouldFollow=D(u,goal)>158||!v
-     }else v=enemies.find(z=>z.boss)||v
+     }else v=life(player.focus)?player.focus:focusTarget()||v
     }
     if(shouldFollow&&goal){stride(u,goal.x+Math.sin(u.seed)*57,goal.y+Math.cos(u.seed)*50,speed,dt,8);if(v)swing(u,v,enemies,false);return}
   }else{
@@ -324,25 +364,32 @@ function create(s,m,finish,notify,difficulty=1){
   if(d>u.range*.89)stride(u,v.x,v.y,speed*(u.attack>.42?.32:1),dt,u.range*.57);
   if(d<=u.range+5)swing(u,v,enemies,false);
  }
- function switchTo(i){const v=party[i];if(v&&life(v)){general=v;manual=null;player.pursuit=null;event('接管 · '+v.name);Fx.emit('level',v.x,v.y);Fx.sound('click')}}
+ function switchTo(i){const v=party[i];if(v&&life(v)){general=v;manual=null;player.pursuit=null;event(command?v.name+' · 切回亲战接管':'接管 · '+v.name);Fx.emit('level',v.x,v.y);Fx.sound('click')}}
  function dispatch(o,p){
   if(!command||!['hold','group','point','push','focus'].includes(o))return;
-  order=o;player.pos=p||{x:general.x,y:general.y};
-  const obey=[];for(const u of party){if(!u||!life(u)||!u.skin||u.refuse>0)continue;
-   if(Math.random()<resistance[u.skin]&&time>(u.lastOrder||0)+1.5){u.refuse=5.5;obey.push(u.name);say(u,'抗命','#ff9270')}
+  const pin=o==='hold'&&(order==='point'||order==='hold')&&player.pos;
+  order=o;player.pos=cart&&o==='hold'?objective:p||pin||{x:general.x,y:general.y};
+  player.focus=focusTarget();
+  for(const u of party){if(!u||!life(u)||!u.skin||u.refuse>0)continue;
+   if(Math.random()<resistance[u.skin]&&time>(u.lastOrder||0)+1.5){
+    u.refuse=5.5;say(u,'抗命','#ff9270');
+    if(!report.refusals.includes(u.name))report.refusals.push(u.name)
+   }
    u.lastOrder=time
   }
   if(!parry){report.orders=Math.min(report.orders+1,9);parry=1.2}
-  if(!p&&cart&&o==='hold')player.pos=objective;
-  if(obey.length)event(obey.join('、')+' 抗命 · 暂不受调遣');else event('军令 · '+({hold:cart?'固守粮车':'就地固守',group:'向主将集结',point:'移师指定位置',push:'全军出击',focus:cart?'集火首领 · 留队护粮':'集火首领'}[o]));
-  Fx.emit('order',player.pos.x,player.pos.y);Fx.sound('order');
-  if(o==='focus'){
-   const boss=units.find(u=>u.cast&&life(u));
-   if(!boss)return;
-   const close=units.filter(u=>u.ally&&!u.fixed&&life(u)&&u.refuse<=0&&D(u,boss)<210);
-   if(close.length>=3)interrupt(boss);
-   else event('集火破招 · 需三人接近首领')
+  const rejected=party.filter(u=>life(u)&&u.refuse>0).map(u=>u.name);
+  const prefix=rejected.length?rejected.join('、')+'抗命 · ':'军令 · ';
+  Fx.sound('order');
+  const target=player.focus;
+  if(target?.cast){
+   const n=nearby(target);
+   if(n>=3)interrupt(target);
+   else event(prefix+'近身 '+n+'/3 · 未破招');
+   return
   }
+  const focus=!target?'等待接敌':target.boss?'集火首领':target.fixed?'集火城门':'集火近敌';
+  event(prefix+({hold:cart?'固守粮车':pin?'固守旗位':'就地固守',group:'向主将集结',point:'移师旗位',push:'全军出击',focus:focus+(cart?' · 留队护粮':'')}[o]))
  }
  function action(k){
   if(won!==null||done||duel&&report.kills)return;
@@ -392,6 +439,7 @@ function create(s,m,finish,notify,difficulty=1){
     else if(gate&&next===0&&!life(objective)&&wave<m.waves)spawn()
   }
   if(m.id===3||m.id===7){fire-=dt;if(fire<=0){fire=4;for(let j=0;j<4;j++)zone(null,j?{x:R(105,1175),y:R(220,570)}:general,84,39*difficulty,1.36);Fx.sound('warn')}}
+  if(order==='focus')player.focus=focusTarget();
   if(order==='hold'||cart&&life(objective)&&D(general,objective)<145)holding+=dt;
   for(const u of units){
    if(!life(u)){u.dead=Math.min(1,u.dead+dt*2.1);continue}
@@ -407,7 +455,13 @@ function create(s,m,finish,notify,difficulty=1){
     if(v.id>=u.id||!life(v)||v.fixed||u.dash>0||v.dash>0)continue;
     const dx=u.x-v.x,dy=(u.y-v.y)*1.27,d=Math.hypot(dx,dy)||.01;
     const pad=(u.boss||v.boss)?59:(u.hero||v.hero)?48:37;
-    if(d<pad){const away=(pad-d)*Math.min(.45,dt*8)/d,wx=dx*away,wy=dy*away;u.x+=wx;u.y+=wy;v.x-=wx;v.y-=wy}
+    if(d<pad){
+     const away=(pad-d)*Math.min(.45,dt*8)/d,wx=dx*away,wy=dy*away;
+     // Open a lane for the commander. Enemies still block movement normally.
+     const yieldWay=command&&u.ally&&v.ally&&general.refuse<=0&&(order==='point'||order==='hold'&&!cart);
+     const bias=yieldWay?(u===general?-.9:v===general?.9:0):0;
+     u.x+=wx*(1+bias);u.y+=wy*(1+bias);v.x-=wx*(1-bias);v.y-=wy*(1-bias)
+    }
    }
    u.x=C(u.x,43,1237);u.y=C(u.y,197,604);
   }
@@ -425,7 +479,7 @@ function create(s,m,finish,notify,difficulty=1){
   else if(!party.some(life)||cart&&!life(objective))resolve(false);
   else if(duel&&time>=m.limit-1e-8){report.timeout=true;resolve(false)}
  }
- Fx.clear();return {s,m,units,party,bolts,strokes,zones,loot,labels,keys,player,report,canCounter,action,point,dispatch,tick,objective,
+ Fx.clear();return {s,m,units,party,bolts,strokes,zones,loot,labels,keys,player,report,canCounter,nearby,focusTarget,formation,action,point,dispatch,tick,objective,
   get view(){return {time,flash,shake,ready,fire,wave,next,won,done,command,rate,order,manual,meds,drum,war,streak,general,gate,cart}}}
 }
 return {create,contains}

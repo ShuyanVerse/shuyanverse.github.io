@@ -9,12 +9,12 @@
   const palette = {
     slash: [0.25, '#ffbc51'], spin: [0.57, '#ffb43b'], dash: [0.33, '#99ecd5'],
     hit: [0.18, '#ffc257'], crit: [0.32, '#ff7142'], arrowhit: [0.15, '#fff3bc'],
-    level: [1.15, '#ffcd4c'], heal: [0.85, '#66efb8'], order: [1.3, '#75e8e1'],
+    level: [1.15, '#ffcd4c'], heal: [0.85, '#66efb8'],
     burst: [0.68, '#fb6538'], death: [0.74, '#ce6740']
   };
   const effects = [], motes = [];
   const cap = { hit:24, arrowhit:15, slash:16, spin:6, crit:11, dash:8, death:20,
-                level:6, heal:12, order:5, burst:6 };
+                level:6, heal:12, burst:6 };
   const live = Object.create(null);
   let seq=0;
   // All variation is local to the effect. Pausing or repainting cannot change it.
@@ -207,26 +207,29 @@
       flare(g,0,y,46,15,e.c,0.55*strength);
     }
   }
-  function order(g,e,t) {
-    const f=1-t, a=clamp(5*f), r=19+24*ease(clamp(t*4));
+  // Render one live focus marker, even while orders are edited in a paused frame.
+  function focus(g,target,clock) {
+    const t=clock%1, color='#ffab66';
+    g.save();g.translate(target.x,target.y);g.lineJoin='round';
+    const a=1,r=(target.fixed?78:target.boss?53:39)+3*sin(t*TAU);
     const q=0.5*TAU*t;
     oval(g,0,0,r,r*0.52,dark,0.46*a);
-    oval(g,0,0,r,r*0.52,e.c,0.86*a,2);
-    oval(g,0,0,r-6,(r-6)*0.52,e.c,a*0.51,1);
+    oval(g,0,0,r,r*0.52,color,0.86*a,2);
+    oval(g,0,0,r-6,(r-6)*0.52,color,a*0.51,1);
     g.save();g.scale(1,0.52);g.rotate(q);
     for(let i=0;i<4;i++) {
       g.rotate(TAU/4);
-      g.fillStyle=e.c;g.globalAlpha=a;g.beginPath();g.moveTo(r-11,0);g.lineTo(r+6,-4);
+      g.fillStyle=color;g.globalAlpha=a;g.beginPath();g.moveTo(r-11,0);g.lineTo(r+6,-4);
       g.lineTo(r+2,0);g.lineTo(r+6,4);g.closePath();g.fill();
       arc(g,r+5,r+5,0.12,1.28,3,ivory,0.7*a,0);
     }
     g.restore();
-    const y=-24-8*sin(t*13)-32*pow(clamp(1-t*6),2);
-    flare(g,0,y,23,27,e.c,a*0.43);
-    g.globalAlpha=a;g.fillStyle=e.c;g.strokeStyle=dark;g.lineWidth=1.8;
+    const y=-(target.fixed?43:target.boss?96:74)-4*sin(t*TAU);
+    flare(g,0,y,23,27,color,a*0.43);
+    g.globalAlpha=a;g.fillStyle=color;g.strokeStyle=dark;g.lineWidth=1.8;
     g.beginPath();g.moveTo(0,y);g.lineTo(-12,y-16);g.lineTo(0,y-10);
     g.lineTo(12,y-16);g.closePath();g.stroke();g.fill();
-    star(g,0,0,12,6,ivory,a);
+    g.restore();
   }
   function burst(g,e,t) {
     const f=1-t,r=21+107*ease(clamp(t*2.18));
@@ -261,7 +264,7 @@
     oval(g,0,0,r,r*0.28,dark,0.44*(1-t));
     arc(g,r,0.41*r,e.seed+t,4.68,(1-t)*9,dark,0.83*(1-t),e.seed,1.25);
   }
-  const brushes={slash:blade,spin:blade,hit:impact,crit:impact,arrowhit:impact,dash,level:rise,heal:rise,order,burst,death};
+  const brushes={slash:blade,spin:blade,hit:impact,crit:impact,arrowhit:impact,dash,level:rise,heal:rise,burst,death};
   function draw(g,dt) {
     if (!effects.length && !motes.length) return;
     dt=Number.isFinite(dt)?max(0,dt):0;
@@ -544,5 +547,5 @@
     };
     source.start();
   }
-  root.Fx={audio,sound,emit,draw,clear};
+  root.Fx={audio,sound,emit,draw,focus,clear};
 })(window);
