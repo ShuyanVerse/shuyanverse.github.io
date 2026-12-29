@@ -131,9 +131,22 @@ function battlefield(canvas,battle,image){
  }
  function draw(dt){
   const b=battle,v=b.view,g=v.general,t=v.time;
-  cam.k=v.command&&v.rate===0?1:cam.k+((v.command?1:1.16)-cam.k)*.16;
+  if(b.m.duel){
+   // Frame both fighters. Back off during a long charge or a ranged retreat.
+   const rival=b.units.find(u=>u.boss)||{x:864,y:348};
+   const dx=Math.abs(g.x-rival.x),dy=Math.abs(g.y-rival.y);
+   const desired=clamp(Math.min(1060/(dx+165),495/(dy+108)),1,1.8);
+   const ease=cam.set?1-Math.exp(-10*dt):1;
+   cam.k+=ease*(desired-cam.k);
+   const x=640-cam.k*(g.x+rival.x)*.5,y=415-cam.k*(g.y+rival.y)*.5;
+   cam.x=clamp(cam.x+ease*(x-cam.x),1280*(1-cam.k),0);
+   cam.y=clamp(cam.y+ease*(y-cam.y),720*(1-cam.k),0);
+   cam.set=true
+  }else{
+   cam.k=v.command&&v.rate===0?1:cam.k+((v.command?1:1.16)-cam.k)*.16;
+   cam.x=clamp(640-cam.k*g.x,1280*(1-cam.k),0);cam.y=clamp(360-cam.k*g.y,720*(1-cam.k),0)
+  }
   const z=cam.k;
-  cam.x=clamp(640-z*g.x,1280*(1-z),0);cam.y=clamp(360-z*g.y,720*(1-z),0);
   c.setTransform(factor,0,0,factor,0,0);const shake=dt>0&&v.won===null?v.shake:0;c.save();c.translate(cam.x+(Math.random()-.5)*shake,cam.y+(Math.random()-.5)*shake);c.scale(z,z);
   box(-8,-8,1296,736,'#836d50');
   if(image.complete&&image.naturalWidth)c.drawImage(image,-4,-4,1288,728);
@@ -172,20 +185,21 @@ function battlefield(canvas,battle,image){
    box(-31,-1,32,2,'#2c1d11');box(-29,-2,5,4,a.src.ally?'#ffb43c':'#ac3430');box(-6,-2,7,4,'#f8eecc');c.restore()
   }
   Fx.draw(c,dt);
-  placed.length=0;for(let i=list.length-1;i>=0;i--)if(list[i].hp>0)bar(list[i],g);
+  placed.length=0;
+  if(!b.m.duel)for(let i=list.length-1;i>=0;i--)if(list[i].hp>0)bar(list[i],g);
   // Reserve space for names, ability callouts and then damage. Move a
   // number only upwards during its lifetime so it doesn't snap back down.
   for(const ability of [true,false])for(const a of b.labels){
    if((a.z===20)!==ability)continue;
    const w=ability?a.t.length*20:Math.max(42,a.t.length*13);
-   const base=a.y-(.78-a.ttl)*56;
+   const base=a.y+(b.m.duel?22:0)-(.78-a.ttl)*56;
    let y=base-(a.lift||0);
    for(let n=0;n<5;n++){
     const mark=placed.find(q=>Math.abs(q.x-a.x)<(q.w+w)/2+4&&y>q.y-29&&y<q.y+34);
     if(!mark)break;
     y=mark.y-30
    }
-   if(base-y>115||cam.y+cam.k*y<70)continue;
+   if(base-y>115||cam.y+cam.k*y<(b.m.duel?129:70))continue;
    a.lift=base-y;
    placed.push({x:a.x,y,w});
    c.globalAlpha=Math.min(1,a.ttl*4);text(a.t,a.x,y,a.z,a.col)

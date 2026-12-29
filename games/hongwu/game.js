@@ -32,6 +32,7 @@ function loadSave(str){
  const o=JSON.parse(str);if(!o||o.version!==1||!Number.isInteger(o.chapter)||o.chapter<0||o.chapter>5||!Array.isArray(o.heroes)||o.heroes.length!==4||o.heroes.some((h,i)=>h.name!==W.heroNames[i]||h.kind!==W.kinds[i]||h.open!==(i<=o.chapter)||![-1,0,1,2].includes(h.path)||![-1,0,1,2].includes(h.gear)||!Array.isArray(h.feats))||!o.heroes[o.active]?.open||!Array.isArray(o.wins)||o.wins.length!==8||o.intel?.cases?.length!==o.chapter+1||!Array.isArray(o.decrees)||!Array.isArray(o.logs)||!Array.isArray(o.holdings)||!o.army||!o.lord||!Number.isInteger(o.troops)||o.troops<3||o.troops>18)throw Error('存档格式不符');
  const num=(n,max=1e8)=>Number.isInteger(n)&&n>=0&&n<=max;
  const valid=(a,length,check)=>Array.isArray(a)&&a.length===length&&a.every(check);
+ if(o.duels!==undefined&&!W.validDuels(o.duels))throw Error('演武战绩格式不符');
  const d=o.intel;
  if(!num(o.active,3)||!num(d.seed,4294967295)||d.v!==1||!num(d.focus,o.chapter)||!num(d.quietThrough??0,6)||
     !valid(o.wins,8,n=>num(n))||!valid(o.holdings,3,n=>num(n,3))||
@@ -77,8 +78,9 @@ function dialog(id,heading,content,narrow=false,close='close'){
  const focused=old&&document.activeElement.dataset?.a;
  modal=id;app.inert=true;layer.hidden=false;match?.resetInput?.();
  layer.innerHTML=`<div role="dialog" aria-modal="true" aria-label="${heading}" class="paper ${narrow?'narrow':''} panel-${id}"><header><h2>${heading}</h2>${close?icon('cross','关闭',close):''}</header><div class="paperbody">${content}</div></div>`;
- if(id==='mission'){
-  const panel=layer.firstElementChild,footer=$('.panel-mission .actions');
+ if(id==='mission'||id==='arena'||layer.querySelector('.duel-summary,.duel-actions')){
+  const panel=layer.firstElementChild,footer=panel.querySelector('.actions');
+  if(id!=='mission'&&id!=='arena')panel.classList.add('duel-panel');
   panel.append(footer)
  }
  $('.paperbody').scrollTop=top;
@@ -94,7 +96,7 @@ function start(){
 function settings(){
  dialog('settings','游戏设置',`<div class="options">
  ${[['music','背景乐','山河 · 行军'],['fx','战斗音效','兵刃、军令与战鼓']].map(([k,n,d])=>`<div class="between"><div><b>${n}</b><small>${d}</small></div>${btn('opt:'+k,prefs[k]?'已开启':'已关闭',prefs[k]?'selected':'')}</div>`).join('')}
- <div class="between"><div><b>难度</b><small>下一战生效</small></div><div class="pickmode">${modes.map((n,i)=>btn('diff:'+i,n,prefs.diff===i?'selected':'')).join('')}</div></div></div>
+ <div class="between"><div><b>难度</b><small>下一场战役生效，演武台难度固定</small></div><div class="pickmode">${modes.map((n,i)=>btn('diff:'+i,n,prefs.diff===i?'selected':'')).join('')}</div></div></div>
  <p class="dim">${s?'战后和处理军务时自动保存。对战中退出将返回开战前的进度。':'存档保留在当前浏览器。可从文件恢复已有进度。'}</p>
  <div class="actions">${s?btn('export',ic('save')+'导出存档'):''}${view!=='battle'?btn('import','导入存档'):''}${btn('help','玩法指南')}</div>
  <div class="fine">本作采用架空演义。主公朱元璋以静态画面呈现，出战武将均为虚构人物。场景插画、人物立绘与配乐使用 AI 辅助制作。</div>`,true,view==='battle'?'pause':'close')
@@ -103,7 +105,7 @@ function help(){
  dialog('help','征战指南',`<div class="guide"><div><h3>亲自出战</h3>${[
  ['WASD / 方向键','移动武将'],['J / 点敌人','按住追击连打，点敌锁定'],['空格','沿移动方向闪避'],['Q','横扫、突斩、箭雨或护阵'],['E','击鼓提振，恢复全军'],['R','服药，每战两次'],['1 – 4','切换在场武将'],['Esc','暂停或返回']].map(([k,v])=>`<div class="between"><kbd>${k}</kbd><span>${v}</span></div>`).join('')}</div>
  <div><h3>调兵遣将</h3><p>头像上的金菱表示绝技已就绪。换将会保留各人的冷却。陆骁和柳青鸾可先点选敌人再出招，附近有首领正在蓄力时，优先破招。</p><p>触屏拖动战场即可移动，松手停步。长按普攻可自动追击，同时拖动能控制走位。</p><p>按 <kbd>Tab</kbd> 拉远视角，战场放慢到一成速度。点地面指定驻守位置，或下令出击、集结、固守、集火。空格暂停布阵，切回亲战恢复常速。</p><p>首领蓄力时，用绝技命中或趁三名友军近身时下令「集火」破招。成功后有 1.6 秒反击时间，伤害增加五成。</p><p>将领自行判断战况。积案和误判可能导致抗命、扣兵。可在密报阁安抚将领或收回兵权。密报阁中三条线索有一条是假的，可交叉查证。</p>
- <h3>从乡勇到开国</h3><p>红印为下一场主线，青印通往志怪秘境。完成五场主线回到应天登基。败退保留历练，可重打，已克复的地点可再战。</p><p>训练或立功可提升武将等级。二级后进「武将」选流派，四级且胜两场可选进阶。攻城要打破城门，护粮战要保住粮车。脚下见红圈请及时闪避，拾取绿色药包回血。</p></div></div>
+ <h3>从乡勇到开国</h3><p>红印为下一场主线，青印通往志怪秘境。完成五场主线回到应天登基。败退保留历练，可重打，已克复的地点可再战。通关后可在「演武台」单挑首领，每名武将分别记录最高星级和最快时间。</p><p>训练或立功可提升武将等级。二级后进「武将」选流派，四级且胜两场可选进阶。攻城要打破城门，护粮战要保住粮车。脚下见红圈请及时闪避，拾取绿色药包回血。</p></div></div>
  <div class="actions">${btn(view==='battle'?'pause':'close','我知道了','primary')}</div>`,false,view==='battle'?'pause':'close')
 }
 const coords=[[13.7,57],[30,29],[52,45],[71,29],[87,48],[19,20],[38,68],[73,70]];
@@ -121,11 +123,11 @@ function map(){
  <div class="resources">${[['coin','银两',s.silver],['food','粮草',s.food],['team','兵员',s.troops],['flag','军心',s.morale],['crown','威望',s.renown]].map(([sym,label,v])=>`<span aria-label="${label} ${v}" title="${label}">${ic(sym)}<em>${label}</em> ${v}</span>`).join('')}</div>${tools()}</header>
  <div class="sidebox"><b>山河舆图</b><small>${end?'洪武元年 · 1368':W.missions[s.chapter].age}</small></div>
  <div class="mapfooter"><div class="mapnav">${nav.map(([icn,name,a])=>btn(a,ic(icn,26)+name+((a==='intel'&&(s.intel.cases.some(c=>!c.verdict)||Intel.penalty(s)))||(a==='heroes'&&s.heroes.some(h=>h.open&&((h.path<0&&W.level(h)>1)||(W.canStudy(h)&&h.branch<0))))?'<i></i>':''),'navicon')).join('')}</div>
- <div class="destination"><div><small>${end?'应天 · 大明':'主线 · 第'+cn[s.chapter+1]+'战'}</small><strong>${end?'开国称帝':W.missions[s.chapter].name}</strong></div>${btn(end?'ending':'mission:'+s.chapter,(end?ic('crown')+'登基':ic('sword')+'出征')+ic('right',18),'primary')}</div></div></section>`;
+ ${end?`<div class="destination realm">${btn('ending',ic('crown')+'登基','coronate')}${btn('duels',ic('sword')+'演武台'+ic('right',18),'primary')}</div>`:`<div class="destination"><div><small>主线 · 第${cn[s.chapter+1]}战</small><strong>${W.missions[s.chapter].name}</strong></div>${btn('mission:'+s.chapter,ic('sword')+'出征'+ic('right',18),'primary')}</div>`}</div></section>`;
  if(s.decrees.length<Math.min(4,s.chapter))decree()
 }
 function artInfo(i){
- const a=W.arts[i],cd=W.stats(s,i).cd;
+ const a=W.arts[i],cd=match?.m.duel?W.duelStats(i).cd:W.stats(s,i).cd;
  return `<div class="artinfo"><b>${a.name}</b><span>冷却 ${cd} 秒</span><small>${a.desc}</small></div>`
 }
 function mission(i){
@@ -185,45 +187,125 @@ function ending(){
  dialog('ending','洪武元年',`<div class="sovereign coronation"><div><small>应天　·　公元 1368 年</small><h3>大明开国</h3></div></div>
  <p>正月，朱元璋登基，定国号大明，建元洪武。诏书从应天送到濠州，村口那条泥路上，乡人挑着新米赶集。</p>
  <div class="stats"><span>战胜<b>${s.wins.reduce((a,b)=>a+b,0)} 场</b></span><span>明断<b>${s.intel.cases.filter(c=>c.right).length} 案</b></span><span>奇珍<b>${s.wins.slice(5).filter(Boolean).length} / 3</b></span></div>
- <p class="dim">主线已完成。你仍可重访故地，调查余案，收集奇珍。</p><div class="actions">${btn('title','回到首页')+btn('map','巡行天下','primary')}</div>`,true,'map')
+ <p class="dim">主线已完成。前往演武台单挑首领，或重访故地，调查余案，收集奇珍。</p><div class="actions">${btn('title','回到首页')+btn('duels','演武台')+btn('map','巡行天下','primary')}</div>`,true,'map')
 }
+let challenger=0,rival=0;
+const elapsed=ms=>(ms/1000).toFixed(3)+' 秒';
+const stars=n=>`<span class="duel-stars" aria-label="${n} 星">${'★'.repeat(n)}<i>${'☆'.repeat(3-n)}</i></span>`;
+const mark=(id,hero)=>s.duels?.[4*id+hero];
+function duelTargets(m,r=null){
+ const goals=[['独胜',m.limit+' 秒内取胜',r?.win],['破势','破招至少 2 次',r?.win&&r.breaks>=2],['疾战',m.par+' 秒内获胜且不用药',r?.win&&!r.medsUsed&&r.time<=m.par+1e-9]];
+ return '<div class="duel-targets">'+goals.map(([name,desc,met])=>
+  `<div class="${met?'met':''}"><b>${r&&!met?'☆':'★'}　${name}</b><span>${desc}</span></div>`).join('')+'</div>'
+}
+function arena(id=rival,hero=challenger){
+ const m=W.duel(s,id,hero);if(!m)return;
+ challenger=hero;rival=id;
+ const best=mark(id,hero);
+ const total=W.duelOrder.reduce((sum,j)=>sum+(mark(j,hero)?.stars||0),0);
+ const field=`<div class="duel-scene" style="background-image:linear-gradient(90deg,#101d1ef2,#111c1b77 48%,#1421200c),url(${A(m.scene)})">
+  <div><small>${m.place}　·　${W.tactics[id][0]}</small><strong>${m.boss}</strong>
+   ${stars(best?.stars||0)}<small>${best?'最快 '+elapsed(best.ms):'尚未击败'}</small></div>
+  <canvas width="460" height="380" aria-hidden="true"></canvas></div>`;
+ dialog('arena','演武台',`<div class="duel-grid"><div class="duel-pick">
+ <div class="between"><h4>出战武将</h4><small>${W.heroNames[hero]}　${total} / 24 星</small></div>
+ <div class="roster">${s.heroes.map((h,i)=>btn('champ:'+i,face(i)+h.name,i===hero?'selected':'','aria-pressed="'+(i===hero)+'"')).join('')}</div>
+ <div class="between"><h4>选择对手</h4><small>${s.wins.some(w=>!w)?'打赢对应关卡后解锁':'四将共 '+(s.duels||[]).reduce((n,d)=>n+(d?.stars||0),0)+' / 96 星'}</small></div>
+ <div class="duel-list">${W.duelOrder.map((j,k)=>{
+   const d=W.missions[j],open=s.wins[j]>0;
+   const meta=open?stars(mark(j,hero)?.stars||0):'<small>先胜'+d.place+'</small>';
+   return btn('rival:'+j,`<em>${open?cn[k+1]:ic('lock',16)}</em><span>${d.boss}${meta}</span>`,j===id?'selected':'',open?'aria-label="'+d.boss+' · '+(mark(j,hero)?.stars||0)+' 星" aria-pressed="'+(j===id)+'"':'disabled')
+  }).join('')}</div></div>
+ <div class="duel-card">${field}
+ <p class="dim">${m.hint}</p>
+ ${duelTargets(m)}
+ </div></div>
+ <div class="duel-rules"><b>单骑迎战</b>　统一八级武备，仅带一瓶药。趁首领蓄力用绝技破甲，解除其 55% 减伤。胜负不耗兵粮。</div>
+ <div class="actions"><span>${W.heroNames[hero]} 对 ${m.boss}</span>${btn('duelfight',ic('sword')+'开始挑战','primary')}</div>`,false);
+ const canvas=$('.duel-scene canvas'),ctx=canvas.getContext('2d');
+ const actor={kind:m.type,boss:true,face:-1,skin:id,x:230,y:304,seed:1.6};
+ let lastPaint=-Infinity;
+ function animate(t){
+  if(!canvas.isConnected)return;
+  if(t-lastPaint<32){requestAnimationFrame(animate);return}
+  lastPaint=t;ctx.clearRect(0,0,460,380);ctx.save();
+  const k=m.type==='general'?2.08:m.type==='wraith'?2:1.8;
+  ctx.translate(230*(1-k),304*(1-k));ctx.scale(k,k);paintFighter(ctx,actor,t*.001);ctx.restore();
+  if(!matchMedia('(prefers-reduced-motion: reduce)').matches)requestAnimationFrame(animate)
+ }
+ animate(performance.now())
+}
+function enterArena(){
+ if(s.chapter!==5)return;
+ const hero=s.active;
+ const next=W.duelOrder.find(id=>s.wins[id]&&!mark(id,hero));
+ if(view!=='map'||modal)map();
+ arena(next??0,hero)
+}
+function duelResult(m,r,c){
+ const rec=c.record;
+ const next=W.duelOrder.slice(W.duelOrder.indexOf(m.id)+1).find(j=>s.wins[j]);
+ const ms=rec?.ms??Math.ceil(r.time*1000);
+ const past=mark(m.id,m.hero);
+ const advice=!r.breaks?'首领蓄力时，用亮起的绝技键破甲。':!r.win?'绝技冷却时，等红区快满再闪避。':rec.stars===3?'三星齐获。换一名武将，也有独立战绩。':r.medsUsed?'已使用金疮药。下次尝试不服药取胜。':r.breaks<2?'等对手再次蓄力，抓住第二次破招的机会。':'趁破招后的 1.6 秒追击，争取更快取胜。';
+ dialog('result','演武台 · 战报',`<div class="summary duel-summary">
+  <div class="eyebrow">${W.heroNames[m.hero]}　对阵　${m.boss}</div>
+  <h3>${r.win?'胜出':r.timeout?'时限已到':'惜败'}</h3>${stars(rec?.stars||0)}
+  <div>${elapsed(ms)}　·　破招 ${r.breaks} 次　·　${r.medsUsed?'已服药':'未服药'}</div></div>
+  ${duelTargets(m,r)}
+  ${past?`<div class="duel-best">${rec?.pb?(rec.past?'刷新纪录':'首胜'):'个人最佳'}　${elapsed(past.ms)}　·　最高 ${past.stars} 星</div>`:''}
+  <p class="dim">${advice}</p>
+  <div class="actions">${btn('arena','选对手')}${btn('duelfight','再挑战',r.win&&next!==undefined?'':'primary')}${r.win&&next!==undefined?btn('nextduel:'+next,'下一位'+ic('right',16),'primary'):''}</div>`,true,'arena')
+}
+
 function clearBattle(){cancelAnimationFrame(frame);if(match)Fx.clear();match=null}
 function finish(m,r){
  const conclusion=W.settle(s,m,r);over={m,r,conclusion};save();clearBattle();view='report';music();showResult()
 }
 function showResult(){
  const {m,r,conclusion:c}=over;
+ if(m.duel){duelResult(m,r,c);return}
  dialog('result',m.name+' · 战报',`<div class="summary"><div class="eyebrow">${m.place}　·　${Math.floor(r.time)} 秒</div><h3>${r.win?'大捷':'兵退重整'}</h3><div>击退 ${r.kills} 人　·　退阵 ${r.losses} 人　·　军令 ${r.orders} 道</div></div>
  ${!r.win?`<p>${m.id===1&&r.cart<=0?'粮车失守，下一战可在指挥视角下令固守粮车。':'武将均已负伤。可前往军营整备，或切入指挥视角调兵。'}已保留本次历练。${r.breaks?'':'下次可趁首领蓄力时用绝技破招。'}</p>`:c.advanced?`<p>主公晋为「${W.ranks[s.chapter]}」。${s.chapter===5?'班师应天，准备登基。':'密报阁收到一封新的军情。'}</p>`:''}
  <div class="reward">${c.rows.map(([k,d])=>`<div class="between"><b>${k}</b><span>${d}</span></div>`).join('')}</div>
  <div class="actions">${!r.win?btn('map','返回营地')+btn('fight','再战','primary'):btn(c.advanced&&s.chapter===5?'ending':'map',c.advanced&&s.chapter===5?'应天登基':c.advanced?'军帐议事':'返回舆图','primary')}</div>`,true,'')
 }
 function pause(){
+ if(match?.m.duel){
+  if(match.view.won!==null||match.report.kills)return;
+  const m=match.m;
+  dialog('pause','演武暂停',`<p>${m.goal}</p>${duelTargets(m)}${artInfo(m.hero)}<p class="dim">${m.hint}</p><div class="actions duel-actions">${btn('arena','返回演武台')+btn('duelfight','重新挑战')+btn('close','继续挑战','primary')}</div>`,true);return
+ }
  if(match)dialog('pause','战场暂停',`<p>${match.m.goal}</p>${artInfo(match.view.general.skin)}<div class="decisions">${btn('close','继续征战','primary')+btn('help','征战指南')+btn('settings','游戏设置')+btn('retreat','撤回营地')}</div>`,true)
 }
 function retreat(){dialog('retreat','鸣金收兵',`<p>放弃本场的战功与历练，回到出战前的进度。</p><div class="actions">${btn('pause','取消')+btn('map','确认撤回','primary')}</div>`,true,'pause')}
-function fight(){
- hide();toast.classList.remove('show');clearBattle();view='battle';music();const m=W.missions[selected];
+function fight(m=W.missions[selected]){
+ if(!m)return;
+ hide();toast.classList.remove('show');clearBattle();view='battle';music();
  const commandButtons=btn('push','出击')+btn('group','集结')+btn('hold',m.id===1?'守粮':'固守')+btn('focus','集火');
  const speedButtons=[0,.1,1,2].map(r=>btn('speed'+r,r===0?'暂停':r+'×')).join('');
- app.innerHTML=`<section class="theatre"><div class="stage"><canvas aria-label="战场，点击地面移动，点击敌人追击"></canvas>
+ app.innerHTML=`<section class="theatre${m.duel?' single':''}"><div class="stage"><canvas aria-label="战场，点击地面移动，点击敌人追击"></canvas>
  <div class="hudtop">
  <div class="combatant"><div id="currentpic"></div><div><b id="bname"></b><div class="hp"><i id="hpfill"></i></div><small id="bhealth"></small></div></div>
- <div class="aim"><b>${m.name}</b><small id="goal"></small><div id="bossLife" hidden><i></i></div></div>
- <div class="btools">${btn('Tab','指挥　Tab','changemode')+icon('pause','暂停','pause')}</div>
+ <div class="aim"><b>${m.duel?m.boss:m.name}</b><small id="goal"></small><div id="bossLife" hidden><i></i></div></div>
+ <div class="btools">${m.duel?'<div class="duel-clock"><b>45.0</b><small>秒</small></div>':btn('Tab','指挥　Tab','changemode')}${icon('pause','暂停','pause')}</div>
  </div>
- <div class="team">${s.heroes.map((a,j)=>!a.open?'':btn('Digit'+(j+1),face(j)+`<small>${j+1}</small><i class="squad-vital"></i><i class="squad-art" aria-hidden="true"></i>`,'teammate','title="'+a.name+'" aria-label="接管'+a.name+'"')).join('')}</div>
+ ${m.duel?'<div class="duel-track"></div>':''}
+ <div class="team">${m.duel?'':s.heroes.map((a,j)=>!a.open?'':btn('Digit'+(j+1),face(j)+`<small>${j+1}</small><i class="squad-vital"></i><i class="squad-art" aria-hidden="true"></i>`,'teammate','title="'+a.name+'" aria-label="接管'+a.name+'"')).join('')}</div>
  <div class="cue" id="cue"></div><div class="joystick" aria-hidden="true" hidden><i></i></div>
  <div class="bottombar">
  <div class="speed strip" hidden>${speedButtons}</div>
  <div class="bhelp"><span>WASD 移动　·　按住 J 追击　·　空格闪避</span><span>拖动移动　·　长按普攻追击</span></div>
- <div class="wheel strip">${[['KeyJ','J','普攻','sword'],['Space','空格','闪避','arrow'],['KeyQ','Q','绝技','burst'],['KeyE','E','击鼓','flag'],['KeyR','R','药','food']].map(([a,k,t,n])=>btn(a,`<small>${k}</small>${ic(n,22)}<span>${t}</span><i></i>`,'skill')).join('')}</div>
+ <div class="wheel strip">${[['KeyJ','J','普攻','sword'],['Space','空格','闪避','arrow'],['KeyQ','Q','绝技','burst'],['KeyE','E','击鼓','flag'],['KeyR','R','药','food']].filter(([a])=>!m.duel||a!=='KeyE').map(([a,k,t,n])=>btn(a,`<small>${k}</small>${ic(n,22)}<span>${t}</span><i></i>`,'skill')).join('')}</div>
  <div class="orders strip" hidden>${commandButtons}</div>
  </div><div class="hintline"></div>
  </div></section>`;
  const canvas=$('canvas'),image=new Image();image.src=A(m.scene);let cueUntil=0,stalled=0;
- const alert=msg=>{$('#cue').textContent=msg;cueUntil=performance.now()+1600};
- const scale=[1.32,2.05,2.64,2.15,3.35,1.45,2.55,2.35][m.id]*[.76,1,1.12][prefs.diff];
+ const alert=msg=>{
+  if(m.duel&&(msg.includes(m.boss)||msg.startsWith('破招'))){cueUntil=0;return}
+  $('#cue').textContent=msg;cueUntil=performance.now()+1600
+ };
+ const scale=m.duel?1:[1.32,2.05,2.64,2.15,3.35,1.45,2.55,2.35][m.id]*[.76,1,1.12][prefs.diff];
  const b=Battle.create(s,m,r=>finish(m,r),alert,scale);match=b;
  const render=battlefield(canvas,b,image);
  const stick=$('.joystick'),thumb=stick.querySelector('i'),hit=$('[data-a="KeyJ"]');
@@ -272,6 +354,7 @@ function fight(){
  let prev=-1,prevMode=null;
  const bossBar=$('#bossLife'),hp=$('#hpfill'),info=$('#bhealth'),goal=$('#goal'),cue=$('#cue'),hint=$('.hintline');
  const artKey=$('[data-a="KeyQ"]'),artLabel=artKey.querySelector('span');
+ const clock=$('.duel-clock b'),tracker=$('.duel-track');
  const team=[...document.querySelectorAll('.teammate')],skill=[...document.querySelectorAll('.skill i')],opts=[...document.querySelectorAll('.speed button,.orders button')];
  function write(el,val){if(el.textContent!==val)el.textContent=val}
  function hud(now){
@@ -282,18 +365,24 @@ function fight(){
    artKey.title=a.name+' · '+a.desc+' 冷却 '+g.st.cd+' 秒';
    artKey.setAttribute('aria-label','Q 绝技 · '+a.name+' · '+a.verb)
   }
-  hp.style.width=100*g.hp/g.max+'%';write(info,Math.ceil(g.hp)+' / '+Math.ceil(g.max)+'　　我军 '+b.units.filter(u=>u.ally&&u.hp>0&&!u.fixed).length);
+  hp.style.width=100*g.hp/g.max+'%';write(info,Math.ceil(g.hp)+' / '+Math.ceil(g.max)+(m.duel?'　破招 '+b.report.breaks:'　　我军 '+b.units.filter(u=>u.ally&&u.hp>0&&!u.fixed).length));
   const boss=b.units.find(u=>u.boss&&u.hp>0);
   const foes=b.units.filter(u=>!u.ally&&!u.fixed&&u.hp>0).length;
   const progress=b.objective?.hp>0?b.objective.name+' '+Math.ceil(b.objective.hp/b.objective.max*100)+'%':foes?'余敌 '+foes:v.wave===m.waves?'战斗结束':v.wave?'重整阵脚':'迎敌准备';
   const nextHit=boss?.cast?Math.min(...b.zones.filter(z=>z.src===boss).map(z=>z.ttl)):0;
   const status=boss?.cast?boss.cast+'　'+Math.max(.1,nextHit).toFixed(1)+' 秒':boss?boss.name+'　'+Math.ceil(boss.hp/boss.max*100)+'%':'';
-  write(goal,boss?status+(v.cart?' · '+progress:''):'第 '+Math.max(v.wave,1)+' / '+m.waves+' 波　'+progress);
+  if(m.duel){
+   const left=Math.max(0,m.limit-v.time);
+   write(clock,(Math.ceil(left*10)/10).toFixed(1));clock.classList.toggle('urgent',left<10);
+   write(goal,boss?boss.cast?status:(boss.broken>0?'破绽 · ':'气血 ')+Math.ceil(boss.hp/boss.max*100)+'%':v.won===null?'迎敌准备':'挑战结束');
+   write(tracker,(b.report.breaks?'已破甲':'铁甲 · 减伤 55%')+'　'+(v.meds&&v.time<=m.par?'疾战 '+Math.ceil(m.par-v.time)+' 秒':b.report.breaks>=2?'破势达成':'破势 '+b.report.breaks+'/2'));
+   tracker.classList.toggle('shattered',b.report.breaks>0)
+  }else write(goal,boss?status+(v.cart?' · '+progress:''):'第 '+Math.max(v.wave,1)+' / '+m.waves+' 波　'+progress);
   bossBar.hidden=!boss;
   if(boss)bossBar.firstChild.style.width=(100*boss.hp/boss.max)+'%';
   if(prevMode!==v.command){
    prevMode=v.command;$('.speed').hidden=$('.orders').hidden=!v.command;$('.wheel').hidden=$('.bhelp').hidden=v.command;
-   $('.changemode').textContent=(v.command?'亲战':'指挥')+'　Tab';$('.stage').classList.toggle('strategic',v.command)
+   if(!m.duel)$('.changemode').textContent=(v.command?'亲战':'指挥')+'　Tab';$('.stage').classList.toggle('strategic',v.command)
   }
   const counter=b.canCounter(boss);
   const other=!counter&&boss?.cast&&!v.command&&b.party.find(u=>u&&u!==g&&b.canCounter(boss,u));
@@ -311,7 +400,7 @@ function fight(){
    }
   });
   if(v.command)opts.forEach(el=>{el.classList.toggle('selected',[v.order,'speed'+v.rate].includes(el.dataset.a))});
-  else [0,g.dodge,g.cd,v.drum,0].forEach((cd,i)=>write(skill[i],cd>0?Math.max(.1,cd).toFixed(1):''));
+  else (m.duel?[0,g.dodge,g.cd,0]:[0,g.dodge,g.cd,v.drum,0]).forEach((cd,i)=>write(skill[i],cd>0?Math.max(.1,cd).toFixed(1):''));
   write($('.skill:last-child span'),'药 ×'+v.meds);
   const inDanger=b.zones.some(z=>Battle.contains(z,g)&&z.ttl>.08);
   const near=boss?.cast&&b.units.filter(u=>u.ally&&!u.fixed&&u.hp>0&&u.refuse<=0&&Math.hypot(u.x-boss.x,(u.y-boss.y)*1.15)<210).length>=3;
@@ -328,8 +417,10 @@ function fight(){
     g.hp/g.max<.32&&v.meds?(touch?'气血告急 · 点击药包':'气血告急 · R 服药'):
     g.ward>0?'护阵减伤三成 · '+Math.ceil(g.ward)+' 秒':
     v.war>0?'战鼓振奋 · '+Math.ceil(v.war)+' 秒':
+    m.duel&&!b.report.breaks&&v.won===null?(touch?'长按普攻 · 亮起时点'+W.arts[g.skin].verb+'破甲':'按住 J 追击 · 绝技亮起时按 Q 破甲'):
     touch&&v.time<7?'拖动移动 · 长按普攻追击':'');
   if(v.gate&&b.objective.hp>0&&b.units.every(u=>u.ally||u.fixed||u.hp===0)&&v.wave>0&&v.time-stalled>9){alert('城门未破 · 点击城门或命全军出击');stalled=v.time}
+  if(m.duel&&v.won!==null){write(hint,'');write(tracker,v.won?'挑战成功':b.report.timeout?'时限已到':'挑战结束')}
   cue.hidden=now>cueUntil;
  }
  let last=performance.now(),frozen=null;
@@ -354,7 +445,9 @@ function fight(){
  frame=requestAnimationFrame(loop)
 }
 function dismiss(){
- if(!modal)return;if(['decree','result'].includes(modal))return;
+ if(!modal)return;
+ if(modal==='result'&&over?.m.duel){map();arena();return}
+ if(['decree','result'].includes(modal))return;
  if(modal==='ending'){map();return}
  if(match&&modal!=='pause'){pause();return}
  if(view==='map'&&returnToBattlePlan&&['intel','camp','heroes'].includes(modal)){
@@ -386,6 +479,12 @@ function send(action){
  case 'import':$('#importFile').click();break;
  case 'load':s=pending;pending=null;save();map();tip('进度已恢复');break;
  case 'help':help();break;
+ case 'duels':enterArena();break;
+ case 'arena':map();arena();break;
+ case 'champ':arena(rival,n);break;
+ case 'rival':arena(n);break;
+ case 'duelfight':fight(W.duel(s,rival,challenger));break;
+ case 'nextduel':map();arena(n);break;
  case 'mission':mission(n);break;
  case 'hero':W.manage(s,'select',n);save();heroes();break;
  case 'lead':{
@@ -421,8 +520,15 @@ $('#importFile').onchange=async e=>{
   dialog('load','恢复进度',`<p>将恢复到「${W.ranks[pending.chapter]} · ${stages[pending.chapter]}」，并替换当前进度。</p><div class="actions">${btn('settings','取消')+btn('load','确认恢复','primary')}</div>`,true)
  }catch{tip('这个文件不是有效的洪武存档')}
 };
-document.addEventListener('pointerdown',e=>{if(!e.target.closest('[data-a="sound"]'))unlock()},{capture:true});
+// A held attack may end over a newly opened report. Ignore the synthetic
+// click from that gesture, while allowing the next tap and keyboard input.
+let downPanel=null;
+document.addEventListener('pointerdown',e=>{
+ if(e.isPrimary)downPanel=layer.firstElementChild;
+ if(!e.target.closest('[data-a="sound"]'))unlock()
+},{capture:true});
 document.addEventListener('click',e=>{
+ if(e.detail>0&&downPanel!==layer.firstElementChild)return;
  const el=e.target.closest('button');if(!el){if(e.target===layer)dismiss();return}
  if(el.dataset.a!=='sound')unlock();if(el.disabled)return;
  if(el.dataset.intel){const msg=Intel.act(s,el.dataset.intel);sound('coin');W.norm(s);if(msg){tip(msg);if(!el.dataset.intel.startsWith('spy'))W.log(s,msg)}save();intel();return}

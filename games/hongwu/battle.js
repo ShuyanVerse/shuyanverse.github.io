@@ -1,7 +1,7 @@
 'use strict';
 const Battle=(()=>{
 const C=World.clamp,D=(a,b)=>Math.hypot(a.x-b.x,(a.y-b.y)*1.15),R=(a,b)=>a+Math.random()*(b-a);
-const life=u=>u.hp>0;
+const life=u=>!!u&&u.hp>0;
 // Warning markers and damage share the battleground's foreshortened coordinates.
 function contains(z,u){
  let x=z.x,y=z.y;
@@ -15,11 +15,13 @@ function contains(z,u){
 }
 function create(s,m,finish,notify,difficulty=1){
  const units=[],bolts=[],strokes=[],zones=[],loot=[],labels=[],party=[],keys=new Set(),player={};
- const gate=m.scene==='wall',cart=m.id===1;
+ const duel=!!m.duel,gate=!duel&&m.scene==='wall',cart=!duel&&m.id===1;
+ if(duel)difficulty=1;
  const report={warded:0,breaks:0,time:0,orders:0,saved:0,kills:0,losses:0,dodges:0,cart:0,performance:s.heroes.map(()=>({used:false,taken:0,damage:0,dodges:0,kills:0,lead:0}))};
- let time=0,flash=0,shake=0,ready=1,fire=4,wave=0,next=-1,won=null,done=false,command=false,rate=1,order='push',manual=null,meds=2,drum=0,war=0,parry=0,zoom=1,streak=0,streakCD=0,holding=0,unitId=1,hover=null;
- const resistance=s.heroes.map((h,i)=>h.open?Intel.refuse(s,i):0);
- let stats=World.stats(s,s.active),general,objective;
+ let time=0,flash=0,shake=0,ready=1,fire=4,wave=0,next=-1,won=null,done=false,command=false,rate=1,order='push',manual=null,meds=duel?1:2,drum=0,war=0,parry=0,zoom=1,streak=0,streakCD=0,holding=0,unitId=1,hover=null;
+ const resistance=s.heroes.map((h,i)=>h.open&&!duel?Intel.refuse(s,i):0);
+ const active=duel?m.hero:s.active,stats=duel?World.duelStats(active):World.stats(s,active);
+ let general,objective;
  function add(kind,x,y,hp,speed,pow,range,extra={}){
   const u={id:unitId++,kind,x,y,hp,max:hp,speed,pow,range,attack:0,dash:0,hurt:0,dead:0,vx:0,vy:0,face:-1,seed:R(1,100),cool:R(.1,.8),dodge:0,cd:0,special:2,ward:0,immune:0,rolling:0,refuse:0,hold:0,combo:0,comboT:0,skin:0,ally:false,hero:false,boss:false,...extra};
   units.push(u);return u
@@ -32,20 +34,20 @@ function create(s,m,finish,notify,difficulty=1){
  }
  function event(msg){notify(msg)}
  s.heroes.forEach((h,i)=>{
-  if(!h.open)return;
-  const st=World.stats(s,i);
-  const u=add(h.kind,320+(i===s.active?110:0),360+(i===s.active?0:[65,-78,110,15][i]),st.hp,243,st.power,st.range,{hero:true,ally:true,face:1,skin:i,name:h.name,st,fast:h.feats.includes('踏风'),protect:h.feats.includes('护粮')});
+  if(!h.open||duel&&i!==active)return;
+  const st=duel?stats:World.stats(s,i);
+  const u=add(h.kind,320+(i===active?110:0),360+(i===active?0:[65,-78,110,15][i]),st.hp,243,st.power,st.range,{hero:true,ally:true,face:1,skin:i,name:h.name,st,fast:!duel&&h.feats.includes('踏风'),protect:!duel&&h.feats.includes('护粮')});
   party[i]=u;report.performance[i].used=true
  });
- general=party[s.active];
- const num=World.deploy(s,m);
+ general=party[active];
+ const num=duel?0:World.deploy(s,m);
  for(let i=0;i<num;i++)add(i%4===3?'bow':i%2?'guard':'spear',215-Math.floor(i/6)*42,238+i%6*59,stats.troopHp,108+R(-9,12),stats.troopDmg,i%4===3?305:72,{ally:true,face:1,group:i%3});
  if(gate||cart)objective=add(gate?'gate':'cart',gate?664:357,gate?206:389,(gate?510+m.tier*86:560)*(gate?difficulty:1),0,0,0,{fixed:true,ally:cart,name:cart?'粮车':'城门'});
  const rivals=ally=>units.filter(u=>u.ally!==ally&&life(u));
  const closest=(u,a)=>{let v,min=1e6;for(const b of a){const d=D(u,b);if(d<min){min=d;v=b}}return v};
  function spawn(){
   wave++;next=-1;const last=wave===m.waves;
-  const size=(m.side?3:m.id===0?3:4)+Math.round((m.tier-1)*1.3)+Math.min(3,wave-1);
+  const size=duel?0:(m.side?3:m.id===0?3:4)+Math.round((m.tier-1)*1.3)+Math.min(3,wave-1);
   for(let i=0;i<size;i++){
    const wild=m.id===0&&wave===1||m.id===5||m.side&&i%2===1;
    const kind=wild?'wolf':i%4===3?'archer':(i+wave)%3===0?'guard':'bandit';
@@ -54,7 +56,9 @@ function create(s,m,finish,notify,difficulty=1){
    unit.cool=R(.75,1.4)
   }
   if(last){
-   const boss=add(m.type,1062,348,(425+m.tier*185)*(m.side?1.15:1)*difficulty,m.type==='tiger'?156:107,(21+m.tier*3.8)*difficulty,94,{boss:true,skin:m.id,special:1.25,name:m.boss,broken:0,cast:'',turn:0});boss.cool=.8;
+   const hp=duel?m.hp:(425+m.tier*185)*(m.side?1.15:1)*difficulty;
+   const pow=duel?m.pow:(21+m.tier*3.8)*difficulty;
+   const boss=add(m.type,duel?864:1062,348,hp,duel?(m.type==='tiger'?209:168):m.type==='tiger'?156:107,pow,94,{boss:true,skin:m.id,special:1.25,name:m.boss,broken:0,cast:'',turn:0});boss.cool=.8;
   }
   event(last?'首领现身 · '+m.boss:'第 '+wave+' 波 · '+(cart?'敌军正在包抄粮车':m.id===0&&wave===1?'狼群来袭':'敌军来袭'));
   Fx.sound(last?'warn':'start')
@@ -62,7 +66,10 @@ function create(s,m,finish,notify,difficulty=1){
  function receive(src,u,atk,crit=false){
   if(!u||!life(u)||done)return;
   if(u.immune>0){if(u.hero&&u.rolling>0&&u.evade!==u.evadeCount){u.evade=u.evadeCount;report.dodges++;report.performance[u.skin].dodges++;say(u,'闪避','#cdeae6');}return}
-  if(u.boss)atk*=u.cast?.24:u.broken>0?1.5:1;
+  if(u.boss){
+   const armored=duel&&!report.breaks;
+   atk*=u.cast?.24:u.broken>0?1.5:armored?.45:1
+  }
   if(u.boss&&u.hp<u.max*.3&&src?.st?.skill===0)atk*=1.5;
   let d=Math.max(1,Math.round(atk*R(.89,1.09)*(u.ally&&war>0?.78:1)*(u.ally&&order==='hold'?.8:1)*(u.hero&&u.protect?.93:1)));
   if(u.ward>0){
@@ -81,7 +88,7 @@ function create(s,m,finish,notify,difficulty=1){
     if(u.fixed){event('城门已破 · 扫清残军');return}
     if(src?.st?.skill===1&&life(src)&&src.hp<src.max){src.hp=Math.min(src.max,src.hp+24);Fx.emit('heal',src.x,src.y)}
     report.kills++;if(src?.hero){report.performance[src.skin].kills++;if(src===general){streak++;streakCD=3.4;Fx.sound('crit')}}
-    if(report.kills%4===0||u.boss)loot.push({x:u.x,y:u.y,life:16});
+    if(!duel&&(report.kills%4===0||u.boss))loot.push({x:u.x,y:u.y,life:16});
     if(u.boss){clearCast(u);shake=9;event(m.boss+' 已败')}
    }else if(!u.fixed){
     if(!u.hero)report.losses++;else{event(u.name+' 负伤退阵');if(u===general){const v=party.find(life);if(v)switchTo(v.skin)}}
@@ -338,7 +345,8 @@ function create(s,m,finish,notify,difficulty=1){
   }
  }
  function action(k){
-  if(won!==null||done)return;
+  if(won!==null||done||duel&&report.kills)return;
+  if(duel&&(k==='Tab'||k==='KeyE'||k.startsWith('Digit')))return;
   if(k==='Tab'){command=!command;manual=null;player.pursuit=player.stick=null;keys.clear();rate=command?.1:1;event(command?'指挥 · 点击地面调兵':'亲战 · '+general.name);Fx.sound('order');return}
   if(k.startsWith('Digit')){switchTo(Number(k.slice(-1))-1);return}
   if(k.startsWith('speed')&&command){rate=Number(k.slice(5));return}
@@ -362,11 +370,16 @@ function create(s,m,finish,notify,difficulty=1){
   const hits=rivals(true).filter(u=>Math.abs(x-u.x)<(u.fixed?96:48)&&y>=u.y-(u.fixed?99:u.boss?114:83)&&y<u.y+33);
   player.pursuit=null;manual=hits.length?{target:closest({x,y:y+26},hits)}:{x,y};
  }
- function resolve(ok){won=ok;ready=.75;rate=1;report.win=ok;report.cart=cart?100*objective.hp/objective.max:0;report.time=time;report.saved=Math.floor(Math.min(30,holding));keys.clear();Fx.sound(ok?'win':'lose')}
+ function resolve(ok){won=ok;ready=.75;rate=1;report.win=ok;report.cart=cart?100*objective.hp/objective.max:0;report.time=duel?Math.min(m.limit,time):time;report.medsUsed=(duel?1:2)-meds;report.saved=Math.floor(Math.min(30,holding));keys.clear();Fx.sound(ok?'win':'lose')}
  function tick(dt){
   if(done)return;
   if(won!==null){ready-=dt;if(ready<=0){done=true;finish(report)}return}
   if(dt===0)return;
+  if(duel){
+   if(wave&&report.kills){resolve(true);return}
+   if(time>=m.limit-1e-8){report.timeout=true;resolve(false);return}
+   dt=Math.min(dt,m.limit-time)
+  }
   time+=dt;shake=Math.max(0,shake-dt*39);flash=Math.max(0,flash-dt*1.7);drum=Math.max(0,drum-dt);war=Math.max(0,war-dt);parry=Math.max(0,parry-dt);streakCD-=dt;if(streakCD<0)streak=0;
   if(ready>0){ready-=dt;if(ready<=0)spawn()}
   const foes=rivals(true),ours=rivals(false);
@@ -408,7 +421,9 @@ function create(s,m,finish,notify,difficulty=1){
    if(list===zones)impact(z,ours);
    if(list===bolts){const v=z.target;if(life(v)&&Math.hypot(v.x-z.ex,v.y-24-z.ey)<63){receive(z.src,v,z.dmg);Fx.emit('arrowhit',v.x,v.y-25)}}
   }
-  if(!party.some(life)||cart&&!life(objective))resolve(false)
+  if(duel&&report.kills)resolve(true);
+  else if(!party.some(life)||cart&&!life(objective))resolve(false);
+  else if(duel&&time>=m.limit-1e-8){report.timeout=true;resolve(false)}
  }
  Fx.clear();return {s,m,units,party,bolts,strokes,zones,loot,labels,keys,player,report,canCounter,action,point,dispatch,tick,objective,
   get view(){return {time,flash,shake,ready,fire,wave,next,won,done,command,rate,order,manual,meds,drum,war,streak,general,gate,cart}}}

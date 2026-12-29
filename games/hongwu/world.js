@@ -95,11 +95,50 @@ function stats(s,i){
  troopHp:(76+9*a+s.holdings[2]*10+(skill===4?28:0))*(gear===0?1.25:1),
  troopDmg:(8+a*1.4+l*.8+Math.min(6,h.lead*.025))*(sp===2?1.2:1)*(gear===1?1.15:1)*(.69+Math.min(100,s.morale+(gear===2?12:0))*.0045)}
 }
+// One-on-one exhibition matches never borrow campaign troops or experience.
+const duelCards=[
+ [2520,57,15,'裂地斧锁定脚下。横向闪出红圈再回身。'],
+ [2780,60,17,'断粮箭先追人，再落在校尉脚边。留心第二箭。'],
+ [3000,62,17,'贯阵枪横穿大半个擂台。往侧面闪开。'],
+ [3190,66,19,'连舟火从左往右引爆。避开火雨再接近。'],
+ [3850,76,21,'扇形刀阵与内外轮斩交替。留一手绝技破招。'],
+ [2650,59,16,'山君飞扑会换位。横移到它身后反击。'],
+ [3100,64,18,'幽灯阵中心安全。贴身打，防备近处的反扑。'],
+ [3520,70,20,'先出内圈，再回青圈躲开第二重浪。']
+];
+const duelOrder=[0,5,1,2,6,3,7,4];
+const blankDuels=()=>Array(32).fill(null);
+function validDuels(data){
+ return Array.isArray(data)&&data.length===32&&data.every(d=>d===null||
+   d&&Number.isInteger(d.stars)&&d.stars>=1&&d.stars<=3&&Number.isInteger(d.ms)&&d.ms>=1&&d.ms<=45000)
+}
+function duel(s,id,hero){
+ if(s.chapter!==5||!Number.isInteger(id)||!missions[id]||!s.wins[id]||
+    !Number.isInteger(hero)||!s.heroes[hero]?.open)return null;
+ const [hp,pow,par,hint]=duelCards[id];
+ return {...missions[id],duel:true,hero,hp,pow,par,hint,limit:45,waves:1,goal:'独战'+missions[id].boss+' · 45 秒内获胜'}
+}
+function duelStats(i){
+ return {lv:8,skill:-1,hp:[655,595,560,755][i],power:[65,70,86,66][i],range:i===2?405:123,
+  cd:6,tempo:i===2?.88:1,rad:176,reach:i===1?285:i===2?510:176,splash:i===1?74:i===2?136:176,anti:1}
+}
+function scoreDuel(s,m,r){
+ const run=duel(s,m.id,m.hero);
+ if(!m.duel||!run||!r.win||!(r.time>0&&r.time<=run.limit))return null;
+ const ms=Math.max(1,Math.ceil(r.time*1000-1e-6)),fast=ms<=run.par*1000&&r.medsUsed===0;
+ const stars=1+Number(r.breaks>=2)+Number(fast);
+ const idx=m.id*4+m.hero;
+ s.duels??=blankDuels();
+ const past=s.duels[idx],pb=!past||ms<past.ms;
+ s.duels[idx]={ms:pb?ms:past.ms,stars:Math.max(stars,past?.stars||0)};
+ return {ms,fast,stars,pb,past}
+}
 function deploy(s,m){
  const held=Intel.penalty?.(s)||0,reserves=m.id===0&&!s.wins[0]?3:0;
  return clamp(s.troops-held-reserves,3,18)
 }
 function settle(s,m,r){
+ if(m.duel)return {duel:true,record:scoreDuel(s,m,r)};
  const beforeTroops=s.troops;
  const advanced=r.win&&!m.side&&m.id===s.chapter,first=!s.wins[m.id],rows=[],newcomers=[];
  const report=(k,v)=>rows.push([k,v]);
@@ -139,5 +178,5 @@ function settle(s,m,r){
  if(r.losses||advanced)report('归营兵员',beforeTroops+' → '+s.troops+' 人'+(advanced?'　含新募乡勇':''));
  return {rows,advanced,newcomers}
 }
-return {arts,tactics,branches,canStudy,deploy,missions,heroNames,traits,kinds,weapons,ranks,campNames,deeds,styles,gear,level,lordLevel,armyLevel,init,log,norm,manage,stats,settle,unlocks,decrees,choose,clamp};
+return {duel,duelStats,duelOrder,validDuels,arts,tactics,branches,canStudy,deploy,missions,heroNames,traits,kinds,weapons,ranks,campNames,deeds,styles,gear,level,lordLevel,armyLevel,init,log,norm,manage,stats,settle,unlocks,decrees,choose,clamp};
 })();
