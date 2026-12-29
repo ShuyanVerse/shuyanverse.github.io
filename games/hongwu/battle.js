@@ -407,6 +407,48 @@ function create(s,m,finish,notify,difficulty=1){
   if(order!=='focus')return null;
   return units.find(u=>u.boss&&life(u))||(life(player.focus)?player.focus:closest(general,rivals(true)))||null
  }
+ const soldier=u=>u.ally&&!u.hero&&!u.fixed&&life(u);
+ const inFire=u=>soldier(u)&&zones.some(z=>!z.src&&contains(z,u));
+ function fireRisk(){
+  if(!zones.some(z=>!z.src))return 0;
+  let count=0;
+  for(const u of units)if(inFire(u))count++;
+  return count
+ }
+ // Only redirect infantry's next normal step. A safe pin gives them time to
+ // skirt the fire. An explicit order into the flames still takes priority.
+ const headings=Array.from({length:12},(_,i)=>[Math.cos(i*Math.PI/6),Math.sin(i*Math.PI/6)]);
+ function skirtFire(u,dt,rain){
+  const directed=order==='point'||order==='hold'&&!cart;
+  const ttl=rain[0].ttl;
+  if(ttl>(directed?1.1:.42)||directed&&rain.some(z=>contains(z,player.pos)))return;
+  const x=u.x-u.vx*dt,y=u.y-u.vy*dt;
+  const horizon=Math.max(dt,Math.min(ttl,.45)),reach=u.speed*horizon;
+  function clearance(a,b){
+   let d=Infinity;
+   for(const z of rain)d=Math.min(d,Math.hypot(a-z.x,(b-z.y)*1.15)-z.r);
+   return d
+  }
+  const current=clearance(x,y);
+  if(current>reach*1.15+5||current>=0&&clearance(x+u.vx*horizon,y+u.vy*horizon)>=4)return;
+  const pace=Math.hypot(u.vx,u.vy);
+  if(!pace&&current>=0)return;
+  let best=-Infinity,dx=0,dy=0;
+  for(const [hx,hy] of headings){
+   const a=C(x+hx*reach,43,1237),b=C(y+hy*reach,197,604);
+   const gap=clearance(a,b);
+   const advance=((a-x)*u.vx+(b-y)*u.vy)/(pace||1);
+   const danger=zones.some(z=>z.src&&z.ttl<=ttl+.25&&contains(z,{x:a,y:b}));
+   // Keep the same side of a circle when two tangents score nearly alike.
+   const bias=u.evadeAt>=time-.09?(hx*u.evadeX+hy*u.evadeY)*18:0;
+   const score=Math.min(6,gap)*5+advance+bias-(danger?reach:0);
+   if(score>best){best=score;dx=hx;dy=hy}
+  }
+  u.evadeAt=time;u.evadeX=dx;u.evadeY=dy;
+  u.vx=dx*u.speed;u.vy=dy*u.speed;
+  u.x=x+u.vx*dt;u.y=y+u.vy*dt;
+  if(u.attack<=0&&Math.abs(dx)>.1)u.face=dx>0?1:-1
+ }
  const radius=()=>order==='point'?85:150;
  function formation(){
   if(order!=='point'&&order!=='hold')return null;
@@ -612,6 +654,7 @@ function create(s,m,finish,notify,difficulty=1){
     else if(gate&&next===0&&!life(objective)&&wave<m.waves)spawn()
   }
   if(m.id===3||m.id===7){fire-=dt;if(fire<=0){fire=4;for(let j=0;j<4;j++)zone(null,j?{x:R(105,1175),y:R(220,570)}:general,84,39*difficulty,1.36);Fx.sound('warn')}}
+  const rain=zones.length?zones.filter(z=>!z.src):null;
   if(order==='focus')player.focus=focusTarget();
   if(order==='hold'||cart&&life(objective)&&D(general,objective)<145)holding+=dt;
   for(const u of units){
@@ -623,7 +666,18 @@ function create(s,m,finish,notify,difficulty=1){
    for(const k of ['cool','cd','immune','hold','special','refuse','rolling','dodge','comboT'])u[k]=Math.max(0,u[k]-dt);
    if(u.dash>0){const step=Math.min(u.dash/dashRate,dt);u.dash=Math.max(0,u.dash-dt*dashRate);u.x+=u.dx*step*dashSpeed;u.y+=u.dy*step*dashSpeed}
    else if(u===general&&!command)control(u,dt,foes.filter(life));
-   else auto(u,dt,(u.ally?foes:ours).filter(life));
+   else{
+    const face=u.face;
+    auto(u,dt,(u.ally?foes:ours).filter(life));
+    if(rain?.length&&soldier(u)&&u.hold<=0){
+     skirtFire(u,dt,rain);
+     // Don't flip back on every stride during a detour. Attacks turn immediately.
+     if(face!==u.face&&u.attack<.99){
+      if(u.lastTurn>time-.14)u.face=face;
+      else u.lastTurn=time
+     }
+    }
+   }
    for(const v of units){
     if(v.id>=u.id||!life(v)||v.fixed||u.dash>0||v.dash>0)continue;
     const dx=u.x-v.x,dy=(u.y-v.y)*1.27,d=Math.hypot(dx,dy)||.01;
@@ -633,7 +687,11 @@ function create(s,m,finish,notify,difficulty=1){
      // Open a lane for the commander. Enemies still block movement normally.
      const yieldWay=command&&u.ally&&v.ally&&general.refuse<=0&&(order==='point'||order==='hold'&&!cart);
      const bias=yieldWay?(u===general?-.9:v===general?.9:0):0;
-     u.x+=wx*(1+bias);u.y+=wy*(1+bias);v.x-=wx*(1-bias);v.y-=wy*(1-bias)
+     u.x+=wx*(1+bias);u.y+=wy*(1+bias);
+     v.x-=wx*(1-bias);v.y-=wy*(1-bias);
+     // An earlier unit can get pushed off the field after its own turn.
+     // Keep the fire check and escape plan on reachable ground.
+     if(rain?.length&&soldier(v)){v.x=C(v.x,43,1237);v.y=C(v.y,197,604)}
     }
    }
    u.x=C(u.x,43,1237);u.y=C(u.y,197,604);
@@ -653,7 +711,7 @@ function create(s,m,finish,notify,difficulty=1){
   else if(!party.some(life)||cart&&!life(objective))resolve(false);
   else if(duel&&time>=m.limit-1e-8){report.timeout=true;resolve(false)}
  }
- Fx.clear();return {s,m,units,party,bolts,strokes,zones,loot,labels,keys,player,report,medicineGain,canCounter,canIntercept,cartThreat,cartGuarded,escortCount,raider,nearby,focusTarget,formation,escapeGuide,waiting,action,point,dispatch,tick,objective,
+ Fx.clear();return {s,m,units,party,bolts,strokes,zones,loot,labels,keys,player,report,medicineGain,canCounter,canIntercept,cartThreat,cartGuarded,escortCount,raider,nearby,focusTarget,formation,fireRisk,inFire,escapeGuide,waiting,action,point,dispatch,tick,objective,
   get view(){return {time,takeoverAt,flash,shake,ready,fire,wave,next,won,done,command,rate,order,manual,meds,beat,drum,war,streak,general,gate,cart}}}
 }
 return {create,contains,canHeal}

@@ -362,6 +362,20 @@ function battlefield(canvas,battle,image){
  }
  // Projectiles and their warning circles share the simulation clock, including
  // slow motion and pause. They finish exactly at the advertised point of impact.
+ // A short chevron at each threatened soldier's feet, visible even when
+ // the rank in front obscures their body. Never cover a leader's marker.
+ function fireMarks(b,list,g){
+  c.save();
+  c.lineJoin='round';c.lineCap='round';
+  for(const u of list){
+   if(!b.inFire(u)||Math.abs(g.x-u.x)<34&&u.y-g.y>-109&&u.y-g.y<25)continue;
+   const x=u.x,y=u.y+7,w=compact?10:8;
+   c.beginPath();c.moveTo(x-w,y);c.lineTo(x,y+w*.6);c.lineTo(x+w,y);
+   c.strokeStyle='#691920';c.lineWidth=compact?10:8;c.stroke();
+   c.strokeStyle='#fff1a6';c.lineWidth=compact?5:4;c.stroke()
+  }
+  c.restore()
+ }
  function fireRain(h,spirit){
   const k=clamp(1-h.ttl/h.max,0,1);
   const start=spirit?'#b28aff':'#ff9639',hot=spirit?'#f6eaff':'#fff5ac';
@@ -758,6 +772,7 @@ function battlefield(canvas,battle,image){
   }
   if(v.cart)for(const h of b.zones)if(h.src?.boss)volley(h,t);
   Fx.draw(c,dt);
+  if(v.command&&b.zones.some(z=>!z.src))fireMarks(b,list,g);
   if(selected)revealSelected(danger);
   const guide=b.escapeGuide();
   placed.length=0;
