@@ -134,7 +134,7 @@ function dialog(id,heading,content,narrow=false,close='close',back=''){
  const focused=old&&document.activeElement.dataset?.a;
  modal=id;app.inert=true;layer.hidden=false;match?.resetInput?.();
  layer.innerHTML=`<div role="dialog" aria-modal="true" aria-label="${heading}" class="paper ${narrow?'narrow':''} panel-${id}"><header><h2>${heading}</h2>${back?btn(close,ic('back',16)+back,'back-link'):close?icon('cross','关闭',close):''}</header><div class="paperbody">${content}</div></div>`;
- if(['mission','arena','result','load','conflict','start','drill','heroes','lesson','ruling'].includes(id)||layer.querySelector('.duel-actions')){
+ if(['mission','arena','result','load','conflict','start','drill','heroes','lesson','ruling','hire'].includes(id)||layer.querySelector('.duel-actions')){
   const panel=layer.firstElementChild,footer=panel.querySelector('.actions');
   if(id!=='mission'&&id!=='arena')panel.classList.add('fixed-panel');
   if(old&&id==='lesson')panel.classList.add('comparing');
@@ -167,7 +167,7 @@ function help(){
  dialog('help','征战指南',`<div class="guide"><div><h3>亲自出战</h3>${[
  ['WASD / 方向键','移动武将'],['J / 点敌人','按住追击连打，点敌锁定'],['空格','闪避，方向可自选'],['Q','横扫、突斩、箭雨或护阵'],['E','击鼓，振奋七秒并治疗将士'],['R','服药，每战两瓶，演武一瓶'],['1 – 4','切换在场武将'],['Esc','暂停或返回']].map(([k,v])=>`<div class="between"><kbd>${k}</kbd><span>${v}</span></div>`).join('')}</div>
  <div><h3>调兵遣将</h3><p>金疮药由上阵武将共用，每瓶最多回复当前武将气血上限的 45%。药键显示余量和可回复的点数，半血时亮起。演武想拿「疾战」星，需在时限内不服药取胜。</p><p>绝技就绪后，地面的虚线标出攻击范围。横扫、突斩和箭雨会显示可击中的目标数。没有目标时不耗绝技，也不会获得短暂无敌。护阵显示可保护的人数，包含自己，「护车」表示粮车也在范围内。截箭和破招优先显示。</p><p>头像左上角的数字是绝技冷却秒数，金菱表示已就绪。换将会保留各人的冷却。陆骁和柳青鸾可先点选敌人再出招，附近有首领正在蓄力时，优先破招。</p><p>竖屏亲战时，点战场边缘的标记可追击画面外的敌人、攻城或回防粮车。切到指挥可看全场。</p><p>触屏拖动战场即可移动，松手停步。轻点敌人时，以手指按下时的目标为准。长按普攻可自动追击，同时拖动能控制走位。脚下出现红区时，松开方向再闪避，会沿青色箭头脱险。长按普攻会等这招落下后再追击。想马上追击可松开再按。</p><p>亲战、指挥和暂停布阵时都能击鼓。绿色数字表示可治疗人数。七秒内我军普攻伤害提高 35%，所受伤害降低 22%。将士立即回复自身气血上限的 15%，实际回血者脚边亮起绿十字。粮车只减伤。战鼓冷却十八秒，主将习得「擂鼓」可缩短到十二秒。</p><p>按 <kbd>Tab</kbd> 拉远视角，战场放慢到一成速度。空格暂停布阵，切回亲战恢复常速。按住 J 或「普攻」切到指挥，切回后会继续连打。中途松开就会停止。触屏上可用另一根手指调速、换将或下令。点地面移师，青旗标出目的地，红旗提示该处有危险。遇到火雨或妖火，士兵会就近避火。指挥时，遇险的士兵脚下会出现金色折线。越早点队伍附近的圈外空地，越有时间绕开火圈。主将绕火时，青线和金箭标出路线。火圈封路时，主将会等火落再前进。落火后点「出击」恢复进攻。再点「固守」守住旗位，护粮时按 F 或点「追击弓手」，可锁定瞄准粮车的弓手。走位即可取消。下令「守粮」，士兵会在车旁列成环阵，弓手还击敌方射手，武将在外围接敌。车上方显示已到位的士兵人数。切回亲战后粮车仍减伤两成。断粮箭来袭时，车旁的主将可以用青色亮起的绝技截箭。截箭只保护粮车，你仍需避开红圈。</p><p>指挥时点「集火」或按 <kbd>G</kbd>，可锁定主将附近的敌人，首领出现后改攻首领。</p><p>首领蓄力时，看上方的招式和倒计时。横屏时，顶端金线越短，下一击就越近。断粮箭分两次落下，第一箭过后还要留意粮车。应天守将使出贯阵枪时，金色折线标出枪路上的士兵。首次攻取应天时，若第一枪瞄准至少三名士兵，亲战会短暂慢放，方便你出招。铁血难度和演武保持原速。用绝技命中正在蓄力的首领即可破招。切入慢速指挥时，武将会保留能命中首领的绝技，切回亲战可手动出招。若已有三名听令友军近身，也可直接下令「集火」破招。破招后，青色倒计时表示首领多受五成伤害的 1.6 秒。首战教学中，单指破招后会短暂慢放，按住普攻立即恢复常速。长按普攻或按住 J 追击，也可点首领锁定。战报会列出这段时间内，你亲自操控武将用普攻击中首领的次数和伤害。</p><p>将领抗命时，头像会显示剩余秒数。这时可以换将并切回亲战来接管。积案和误判可能导致抗命、扣兵。可在密报阁安抚将领或收回兵权。密报阁中三条线索有一条是假的，可交叉查证。</p>
- <h3>从乡勇到开国</h3><p>红印为下一场主线，青印通往志怪秘境。完成五场主线回到应天登基。败退保留历练，可重打，已克复的地点可再战。通关后可在「演武台」单挑首领，每名武将分别记录最高星级和最快时间。</p><p>军营里点「武将操练」可先择将查看收益。等级落后的武将多得 27 点历练。战报点「武将来投」可查看新将。出征时点画像更换主将，士兵气血和攻击随之更新。所有已招募武将都会随军。</p><p>战报和出征页可直接修习，主将优先。修习副将不换主将。进「武将」可预览各派及进阶，确认后才修习。二级可定流派，四级且胜两场可选进阶。首次免费，同派换招 15 两，换流派含重选进阶共 20 两。攻城要打破城门，护粮战要保住粮车。脚下见红圈请及时闪避，拾取绿色药包回血。</p><h3>审案与调兵</h3><p>战前点「查密报」直达扣兵案。查齐三路线索可辨伪，也可提前选判词，核对后再落印。明断任一案可让扣兵归队。急需兵力时可安抚或收回兵符，原案仍可查阅。</p></div></div>
+ <h3>从乡勇到开国</h3><p>红印为下一场主线，青印通往志怪秘境。完成五场主线回到应天登基。败退保留历练，可重打，已克复的地点可再战。通关后可在「演武台」单挑首领，每名武将分别记录最高星级和最快时间。</p><p>军帐议事时可比较两策对随军人数和士兵攻防的影响。军营会列出在册人数与实际随军人数。招募前先看谁会扣兵，点「查密报」可直达相关案卷。军营里点「武将操练」可先择将查看收益。等级落后的武将多得 27 点历练。战报点「武将来投」可查看新将。出征时点画像更换主将，士兵气血和攻击随之更新。所有已招募武将都会随军。</p><p>战报和出征页可直接修习，主将优先。修习副将不换主将。进「武将」可预览各派及进阶，确认后才修习。二级可定流派，四级且胜两场可选进阶。首次免费，同派换招 15 两，换流派含重选进阶共 20 两。攻城要打破城门，护粮战要保住粮车。脚下见红圈请及时闪避，拾取绿色药包回血。</p><h3>审案与调兵</h3><p>战前点「查密报」直达扣兵案。查齐三路线索可辨伪，也可提前选判词，核对后再落印。明断任一案可让扣兵归队。急需兵力时可安抚或收回兵符，原案仍可查阅。</p></div></div>
  <div class="actions">${btn(view==='battle'?'pause':'close','我知道了','primary')}</div>`,false,view==='battle'?'pause':'close')
 }
 const coords=[[13.7,57],[30,29],[52,45],[71,29],[87,48],[19,20],[38,68],[73,70]];
@@ -240,9 +240,26 @@ function mission(i){
  <div class="actions">${studyButton()+btn('camp','整备')+btn('fight',ic('sword')+(s.wins[i]?'再战':'出战')+' · '+modes[prefs.diff],'primary')}</div>`,true)
 }
 function res(){return `<div class="balance"><span>${ic('coin',17)} 银两 ${s.silver}</span><span>${ic('food',17)} 粮草 ${s.food}</span><span>${ic('flag',17)} 军心 ${s.morale}</span></div>`}
+function compareStat(label,from,to,unit=''){
+ const tone=to===from?'':Number(to)>Number(from)?'gain':'loss';
+ return `<span class="forecast ${tone}"><i>${label}</i> ${from}${tone?' → <b>'+to+'</b>':''}${unit}</span>`
+}
 function decree(){
- const d=W.decrees[s.decrees.length];
- dialog('decree','军帐议事',`<div class="eyebrow">主公决断　·　${W.ranks[s.chapter]}</div><h3>${d[0]}</h3><p>${d[1]}</p><div class="decree-stock">${res()}<span>兵员 ${s.troops} / 18</span></div><div class="decisions">${W.decreeOptions(s).map(({title,desc,disabled},i)=>btn('choose:'+i,`<b>${title}</b><small>${desc}</small>`,'',disabled?'disabled':'')).join('')}</div>`,true,'')
+ const d=W.decrees[s.decrees.length],plans=W.decreePreview(s);
+ const {before,after}=plans.find(o=>!o.disabled);
+ const choice=({title,desc,disabled,after:v},i)=>{
+  const gain=v.armyLevel>before.armyLevel?'军伍升至 '+v.armyLevel+' 级':'';
+  const effect=compareStat('随军',before.deployed,v.deployed,' 人')+
+   compareStat('气血',before.hp,v.hp)+compareStat('攻击',before.dmg,v.dmg);
+  const held=v.held&&v.held!==before.held?'<small class="notice-hold">'+v.officer+'将扣兵 '+v.held+' 人</small>':'';
+  return btn('choose:'+i,`<span class="edict-name"><b>${title}</b>${gain?'<em>'+gain+'</em>':''}${ic('arrow',17)}</span>
+   <small>${desc}</small>${disabled?'':'<span class="edict-effect">'+effect+'</span>'+held}`,'',disabled?'disabled':'')
+ };
+ dialog('decree','军帐议事',`<div class="edict-info"><div class="eyebrow">主公决断　·　${W.ranks[s.chapter]}</div><h3>${d[0]}</h3><p>${d[1]}</p>
+  <div class="decree-stock">${res()}<span>威望 ${s.renown}</span></div>
+  <div class="edict-lead">${face(s.active)}<span>${s.heroes[s.active].name}领军 · <i>在册 ${s.troops} / 18</i>${before.held?' <i>'+before.officer+'扣兵 '+before.held+' 人</i>':''}
+  <small>两策均得内政 +20${after.lordLevel>before.lordLevel?'，主公升至 '+after.lordLevel+' 级':''}</small></span></div></div>
+  <div class="decisions">${plans.map(choice).join('')}</div>`,true,'')
 }
 function lord(){
  dialog('lord','主公志',`<div class="sovereign"><div><small>${W.ranks[s.chapter]}　·　${W.lordLevel(s)} 级</small><h3>朱元璋</h3><span>濠州钟离人，初名重八</span></div></div>
@@ -407,12 +424,98 @@ function openStudy(i){
   group.scrollIntoView({block:group.offsetHeight+18>$('.paperbody').clientHeight?'start':'center'})
  }
 }
+// From the map use the next main battle. From a selected mission keep
+// its deployment rules, especially the first defence at Haozhou.
+function campMission(){
+ return returnToBattlePlan&&!returnToBattlePlan.result?W.missions[selected]:s.chapter<5?W.missions[s.chapter]:null
+}
+function price({silver,food}){
+ return [silver&&silver+' 银',food&&food+' 粮'].filter(Boolean).join(' · ')
+}
+function hireNotice({before,after}){
+ const more=after.held-before.held;
+ if(more>0)return after.officer+'将扣住 '+more+' 名新兵';
+ if(after.reserves>before.reserves)return (after.reserves-before.reserves)+' 名新兵将留守村口';
+ return ''
+}
+function campLineup(plan,m){
+ const {before:v,after}=plan;
+ const warning=hireNotice(plan),hold=v.held?v.officer+'扣兵 '+v.held+' 人':'';
+ const lines=[hold,warning||v.reserves&&v.reserves+' 人留守村口'].filter(Boolean).join('，');
+ const intel=v.held||after.held;
+ return `<section class="camp-lineup" aria-label="出征兵力" aria-live="polite">
+  <div class="troop-line">${face(s.active)}
+   <div><b>${m?m.name+' · ':''}${s.heroes[s.active].name}领军</b><small>士兵气血 ${v.hp}　攻击 ${v.dmg}</small></div>
+   <div><b>随军 ${v.deployed} 人</b><small>在册 ${v.before} / 18</small></div>
+  </div>
+  ${lines?`<div class="camp-warning${intel?' trouble':''}"><span>${lines}</span>${intel?btn('intel','查密报'+ic('arrow',15)):''}</div>`:''}
+ </section>`
+}
+function campItem(plan,a,title,detail,glyph,cap){
+ const {full,affordable,cost,short}=plan;
+ const gap=price(short);
+ return btn(a,`<b>${glyph?ic(glyph,20):''}${title}</b><small>${detail}</small>
+  <em>${full?cap:price(cost)}</em>${gap?'<span class="shortage">还差 '+gap+'</span>':''}`,'',affordable?'':'disabled')
+}
 function camp(){
- const buildings=[['屯田','每次胜利多得 16 粮草'],['商铺','每次胜利多得 18 两银'],['校场','出战士兵气血 +10']];
- dialog('camp','军营 · '+W.campNames[s.chapter],`${res()}<div class="stats"><span>部众<b>${s.troops} / 18</b></span><span>军伍<b>${W.armyLevel(s)} 级</b></span><span>攻坚<b>${s.army.attack}</b></span><span>守备<b>${s.army.hold}</b></span></div>
- <h4>整军备战</h4><div class="service">${[['recruit','招募乡勇',s.troops===18?'兵员已满':'增加 '+Math.min(3,18-s.troops)+' 名士兵',s.troops===18?'无需招募':'26 银 · 10 粮'],['drill','武将操练','择将查看升级收益','20 银 · 8 粮'],['feast','犒赏将士',s.morale===100?'军心已满':'军心 +'+Math.min(20,100-s.morale)+(s.renown<100?'，威望 +'+Math.min(2,100-s.renown):''),s.morale===100?'无需犒赏':'18 粮'],['trade','购入军粮','获得 35 粮草','20 银']].map(([k,t,d,p],j)=>btn(k,ic(['team','sword','flag','food'][j],25)+`<b>${t}</b><small>${d}</small><em>${p}</em>`,'',(k==='recruit'&&s.troops===18||k==='feast'&&s.morale===100)?'disabled':'')).join('')}</div>
- <h4>营地建设</h4><div class="service buildings">${buildings.map(([t,d],j)=>btn('build:'+j,`<b>${t} · ${s.holdings[j]} 级</b><small>${d}</small><em>${s.holdings[j]<3?'升建 '+(35+s.holdings[j]*25)+' 银':'已满级'}</em>`,'',s.holdings[j]>=3?'disabled':'')).join('')}</div>
- <div class="between footnote"><small>军伍历练 ${W.trainingPlan(s).before.armyXP} / 100 · 落后最高等级的武将多得 27 历练</small>${btn('heroes','武将培养')}</div>`)
+ const m=campMission(),hire=W.campPlan(s,'recruit',0,m),meal=W.campPlan(s,'feast',0,m);
+ const {before:v,after:r}=hire;
+ const drafted=r.before-v.before,stays=r.deployed===v.deployed;
+ const recruit=hire.full?'兵员已满':'在册 +'+drafted+' 人<br>'+(stays?'<span class="notice-hold">随军仍为 '+v.deployed+' 人</span>':compareStat('随军',v.deployed,r.deployed,' 人'));
+ const feast=meal.full?'军心已满':'<span class="ration">军心 +'+Math.min(20,100-s.morale)+'</span>'+(s.renown<100?' <span class="ration">威望 +'+Math.min(2,100-s.renown)+'</span>':'')+'<br>'+compareStat('攻击',v.dmg,meal.after.dmg);
+ const buildings=['屯田','商铺','校场'].map((name,i)=>{
+  const plan=W.campPlan(s,'build',i,m),level=s.holdings[i];
+  const info=i===2?compareStat('士兵气血',v.hp,plan.after.hp):compareStat(i?'胜利额外银两':'胜利额外粮草',level*(i?18:16),(level+Number(!plan.full))*(i?18:16));
+  return campItem(plan,'build:'+i,name+' · '+level+' 级',info,'','已满级')
+ });
+ const xp=W.trainingPlan(s).before.armyXP;
+ dialog('camp','军营 · '+W.campNames[s.chapter],`${res()}${campLineup(hire,m)}
+  <h4>整军备战<span class="camp-bought" role="status"></span></h4><div class="service">
+   ${campItem(hire,'recruit','招募乡勇',recruit,'team','无需招募')}
+   ${btn('drill','<b>'+ic('sword',20)+'武将操练</b><small>择将查看收益<br>军伍历练 +55</small><em>20 银 · 8 粮</em>')}
+   ${campItem(meal,'feast','犒赏将士',feast,'flag','无需犒赏')}
+   ${campItem(W.campPlan(s,'trade',0,m),'trade','购入军粮','粮草 +35<br>'+compareStat('库存',s.food,s.food+35),'food')}
+  </div>
+  <h4>营地建设<span class="camp-built" role="status"></span></h4><div class="service buildings">${buildings.join('')}</div>
+  <div class="camp-drill"><b>军伍 ${v.armyLevel} 级</b><span>历练 ${xp} / 100</span><span>攻坚 ${s.army.attack}</span><span>守备 ${s.army.hold}</span></div>
+  <div class="between footnote"><small>落后最高等级的武将多得 27 历练</small>${btn('heroes','武将培养')}</div>`)
+}
+function rememberCamp(action){
+ parentCamp={action,top:$('.paperbody').scrollTop}
+}
+function backToCamp(){
+ const {top,action}=parentCamp;
+ parentCamp=null;camp();
+ const body=$('.paperbody');
+ body.scrollTop=top;
+ const target=layer.querySelector('[data-a="'+action+'"]:not(:disabled)')||
+  layer.querySelector('[data-a="recruit"]:not(:disabled)')||layer.querySelector('[data-a="close"]');
+ target?.focus({preventScroll:true});
+ target?.scrollIntoView({block:'nearest'})
+}
+function checkHire(plan){
+ const {before,after,cost}=plan;
+ rememberCamp('recruit');
+ dialog('hire','招募乡勇',`<h3>随军仍为 ${before.deployed} 人</h3>
+  <p>${hireNotice(plan)}。${after.held?'招募后可在密报阁安抚或收符，让被扣的士兵归队。':'守住村口后，留守的士兵才能随军。'}</p>
+  <div class="hire-tally">${compareStat('在册',before.before,after.before,' 人')}${compareStat('银两',s.silver,s.silver-cost.silver)}${compareStat('粮草',s.food,s.food-cost.food)}</div>
+  <div class="actions">${btn('close','返回军营')}${btn('confirmHire','仍要招募','primary')}</div>`,true,'')
+}
+function payCamp(k,n,confirm=false){
+ if(confirm?modal!=='hire'||parentCamp?.action!=='recruit':modal!=='camp')return;
+ const plan=W.campPlan(s,k,n,campMission());
+ if(!plan?.affordable)return;
+ const {before,after}=plan;
+ if(k==='recruit'&&!confirm&&before.deployed===after.deployed){checkHire(plan);return}
+ const msg=W.manage(s,k,n);
+ persist();
+ if(confirm)backToCamp();else camp();
+ const change=before.deployed===after.deployed?'随军不变':'随军 +'+(after.deployed-before.deployed);
+ const receipt=k==='recruit'?'在册 +'+(after.before-before.before)+' · '+change:
+  k==='build'?msg+' · '+s.holdings[n]+' 级':k==='feast'?'军心升至 '+s.morale:'粮草 +35';
+ const notice=$(k==='build'?'.camp-built':'.camp-bought');
+ notice.textContent=receipt;
+ layer.querySelector('[data-a="'+k+(k==='build'?':'+n:'')+'"]')?.classList.add('just-paid')
 }
 // Visiting a file is local UI state. Only a paid report or a ruling changes
 // the saved case. A new chapter or imported campaign gets its own selection.
@@ -423,8 +526,13 @@ function rememberCase(){
 }
 function openIntel(){
  const last=browsedCases.get(s);
- const held=modal==='mission'?Intel.standOff(s):null;
- inquiry={id:held?.id??(last?.chapter===s.chapter?last.id:s.intel.focus)};
+ let id;
+ if(modal==='camp'){
+  rememberCamp('intel');
+  const {before,after}=W.campPlan(s,'recruit',0,campMission());
+  id=before.caseId??after.caseId
+ }else if(modal==='mission')id=Intel.standOff(s)?.id;
+ inquiry={id:id??(last?.chapter===s.chapter?last.id:s.intel.focus)};
  showIntel('.ig-tab[aria-pressed="true"]',0)
 }
 function intelFocus(el){
@@ -443,7 +551,7 @@ function revealIntel(el){
  }
 }
 function showIntel(selector,top){
- dialog('intel','密报阁',Intel.render(s,inquiry.id,inquiry.receipt));
+ dialog('intel','密报阁',Intel.render(s,inquiry.id,inquiry.receipt),false,'close',parentCamp?'返回军营':'');
  if(top!=null)$('.paperbody').scrollTop=top;
  intelFocus(layer.querySelector(selector))
 }
@@ -1162,11 +1270,7 @@ function dismiss(){
   $('.paperbody').scrollTop=top;layer.querySelector('[data-a="drill"]')?.focus({preventScroll:true});return
  }
  if(match&&modal!=='pause'){pause();return}
- if(modal==='heroes'&&parentCamp){
-  const {top}=parentCamp;parentCamp=null;camp();
-  $('.paperbody').scrollTop=top;
-  layer.querySelector('[data-a="heroes"]')?.focus({preventScroll:true});return
- }
+ if(parentCamp&&['heroes','intel','hire'].includes(modal)){backToCamp();return}
  if(view==='report'&&returnToBattlePlan?.result&&['intel','camp','heroes'].includes(modal)){
   const from=returnToBattlePlan;returnToBattlePlan=null;
   showResult(from);return
@@ -1188,7 +1292,7 @@ function dismiss(){
 function send(action){
  const [a,val]=action.split(':'),n=Number(val);
  if(match&&!modal&&!['pause','sound','full'].includes(a)){match.input(a);return}
- if(['new','load','map','hero','appoint','drill','lead','choose','fight','duelfight','duels','path','branch','learn','equip','intel','inquest','ratify','recruit','train','feast','build','trade'].includes(a)&&outdated()){conflict();return}
+ if(['new','load','map','hero','appoint','drill','lead','choose','fight','duelfight','duels','path','branch','learn','equip','intel','inquest','ratify','recruit','confirmHire','train','feast','build','trade'].includes(a)&&outdated()){conflict();return}
  if(!['fight','close','sound','opt','train','ratify'].includes(a))sound('click');
  if(modal==='mission'&&['camp','intel','study'].includes(a))returnToBattlePlan={action:a,scout:$('.scout').open,top:$('.paperbody').scrollTop};
  switch(a){
@@ -1257,7 +1361,7 @@ function send(action){
  case 'retreat':retreat();break;
  case 'ending':ending();break;
  case 'heroes':
-  if(modal==='camp')parentCamp={top:$('.paperbody').scrollTop};
+  if(modal==='camp')rememberCamp('heroes');
   heroes();break;
  case 'path':case 'branch':previewLesson(a,n);break;
  case 'learn':learn();break;
@@ -1271,11 +1375,13 @@ function send(action){
  case 'logs':logs();break;
  case 'lord':lord();break;
  case 'camp':camp();break;
+ case 'recruit':case 'feast':case 'trade':case 'build':payCamp(a,n);break;
+ case 'confirmHire':payCamp('recruit',0,true);break;
  case 'intel':openIntel();break;
  case 'inquest':inquest(val);break;
  case 'ratify':ratify();break;
  default:
-  if(['equip','recruit','train','feast','build','trade'].includes(a)){
+  if(a==='equip'||a==='train'){
    if(a==='train'&&modal==='drill'){
     const plan=W.trainingPlan(s,drillState.index);
     if(!plan?.affordable)break;
@@ -1321,7 +1427,10 @@ function replaceCampaign(data){
  if(starting&&prefs.diff!==newDifficulty){prefs.diff=newDifficulty;savePrefs()}
  pending=null;pendingSource='';over=null;map();
  if(storageFail)tip('本页无法自动保存，请在游戏设置中导出存档');
- else if(!starting)tip('进度已恢复')
+ else if(!starting&&modal==='decree'){
+  const status=document.createElement('small');status.textContent='进度已恢复';
+  status.setAttribute('role','status');$('.panel-decree header').append(status)
+ }else if(!starting)tip('进度已恢复')
 }
 function conflict(){
  let current=null;
@@ -1346,7 +1455,7 @@ $('#importFile').onchange=async e=>{
 };
 // A held attack may end over a newly opened report. Ignore the synthetic
 // click from that gesture, while allowing the next tap and keyboard input.
-let downPanel=null;
+let downPanel=null,campTap=null;
 document.addEventListener('pointerdown',e=>{
  if(e.isPrimary)downPanel=layer.firstElementChild;
  if(!e.target.closest('[data-a="sound"]'))unlock()
@@ -1365,7 +1474,15 @@ document.addEventListener('click',e=>{
  const tap=modal==='ruling'&&inquiry.pending?.tap;
  if(tap&&e.detail>0&&e.timeStamp-tap.time<450&&Math.hypot(e.clientX-tap.x,e.clientY-tap.y)<28)return;
  if(e.detail>0&&el.matches('.stage button'))return;
- if(el.dataset.a)send(el.dataset.a)
+ if(!el.dataset.a)return;
+ // The confirmation can disappear directly above another paid service.
+ // Protect only a repeated tap on that spot in the newly rendered panel.
+ const paid=/^(confirmHire|recruit|feast|trade|build)(:|$)/.test(el.dataset.a);
+ if(paid&&e.detail>0&&campTap?.panel===layer.firstElementChild&&
+    e.timeStamp-campTap.time<450&&Math.hypot(e.clientX-campTap.x,e.clientY-campTap.y)<28)return;
+ send(el.dataset.a);
+ campTap=e.detail>0&&(modal==='camp'||modal==='hire')?
+  {panel:layer.firstElementChild,time:e.timeStamp,x:e.clientX,y:e.clientY}:null
 });
 document.addEventListener('keydown',e=>{
  if(e.metaKey||e.ctrlKey||e.altKey)return;

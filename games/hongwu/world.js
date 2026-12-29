@@ -88,13 +88,27 @@ function decreePlan(s){
  })
 }
 function decreeOptions(s){return decreePlan(s).map(({title,desc,disabled})=>({title,desc,disabled}))}
+function applyDecree(s,option){
+ Object.assign(s,option.after);s.army.practice+=option.practice;s.lord.rule+=20
+}
+function decreePreview(s){
+ const choices=decreePlan(s);if(!choices.length)return [];
+ const before=strength(s);
+ return choices.map(option=>{
+  const {title,desc,disabled}=option;
+  if(disabled)return {title,desc,disabled,before,after:before};
+  const next={...s,army:{...s.army},lord:{...s.lord}};
+  applyDecree(next,option);
+  return {title,desc,disabled,before,after:strength(next)}
+ })
+}
 function choose(s,i){
  if(![0,1].includes(i))return;
  const option=decreePlan(s)[i];if(!option)return;
  if(option.disabled)return option.desc;
  const event=decrees[s.decrees.length];
- Object.assign(s,option.after);s.army.practice+=option.practice;
- s.decrees.push(i);s.lord.rule+=20;log(s,event[0]+' · '+option.title);return option.title
+ applyDecree(s,option);
+ s.decrees.push(i);log(s,event[0]+' · '+option.title);return option.title
 }
 const drillCost=Object.freeze({silver:20,food:8});
 function drillStats(s,i){
@@ -138,6 +152,39 @@ function study(s,i,path,branch=-1){
  const msg=h.name+' · '+(plan.cost?'改修':'修习')+name+(branch<0?'':' · '+branches[path][branch][0]);
  log(s,msg);return msg
 }
+// A quote and a purchase use the same price, limits and effect. Only a
+// purchase charges the purse and records a log entry.
+function campOrder(s,k,n){
+ switch(k){
+ case 'recruit':
+  return {silver:26,food:10,full:s.troops>=18&&'军伍已满',need:'招募需 26 两银、10 粮草',
+   apply(t){t.troops+=3;t.lord.command+=5;return '乡勇前来投军，兵员补充'}}
+ case 'feast':
+  return {silver:0,food:18,full:s.morale>=100&&'军心已满',need:'犒赏需 18 粮草',
+   apply(t){t.morale+=20;t.renown+=2;t.lord.rule+=4;return '全军饱食，军心振奋'}}
+ case 'trade':
+  return {silver:20,food:0,need:'购粮需 20 两银',
+   apply(t){t.food+=35;return '购入 35 份粮草'}}
+ case 'build':
+  if(!Number.isInteger(n)||n<0||n>=3)return null;
+  return {silver:35+s.holdings[n]*25,food:0,full:s.holdings[n]>=3&&'此处已升至最高等级',need:'银两不足，重访已通关地点可获得银两',
+   apply(t){t.holdings[n]++;t.lord.rule+=12;return ['新垦良田','开设商铺','扩建校场'][n]}}
+ default:return null
+ }
+}
+function campPlan(s,k,n,m){
+ const order=campOrder(s,k,n);if(!order)return null;
+ const before=strength(s,m),full=!!order.full;
+ const cost=full?{silver:0,food:0}:{silver:order.silver,food:order.food};
+ const short={silver:Math.max(0,cost.silver-s.silver),food:Math.max(0,cost.food-s.food)};
+ const affordable=!full&&!short.silver&&!short.food;
+ let after=before;
+ if(!full){
+  const next={...s,lord:{...s.lord},holdings:s.holdings.slice()};
+  order.apply(next);norm(next);after=strength(next,m)
+ }
+ return {before,after,cost,affordable,full,short}
+}
 function manage(s,k,n,who=s.active){
  const h=s.heroes[who];let msg='';
  if(!Number.isInteger(who)||!h?.open)return '这名武将尚未加入';
@@ -146,7 +193,12 @@ function manage(s,k,n,who=s.active){
  case 'path':return h.path===n?'':study(s,who,n);
  case 'branch':return h.branch===n?'':study(s,who,h.path,n);
  case 'equip':if(!s.wins[5+n])return '请先通关相应志怪支线';const equipped=h.gear===n;s.heroes.forEach(z=>{if(z.gear===n)z.gear=-1});h.gear=equipped?-1:n;msg=h.name+(equipped?'卸下':'装备')+gear[n][0];break;
- case 'recruit':if(s.troops>=18)return '军伍已满';if(!pay(s,26,10))return '招募需 26 两银、10 粮草';s.troops+=3;s.lord.command+=5;msg='乡勇前来投军，兵员补充';break;
+ case 'recruit':case 'feast':case 'trade':case 'build':{
+  const order=campOrder(s,k,n);if(!order)return '';
+  if(order.full)return order.full;
+  if(!pay(s,order.silver,order.food))return order.need;
+  msg=order.apply(s);break
+ }
  case 'train':{
   const plan=trainingPlan(s,Number.isNaN(n)?s.active:n);
   if(!plan)return '这名武将尚未加入';
@@ -156,9 +208,6 @@ function manage(s,k,n,who=s.active){
   msg=s.heroes[index].name+'操练 · 历练 +'+(gain.art+gain.guard)+(after.level>before.level?'，升至 '+after.level+' 级':'')+
    ' · 军伍 +'+gain.practice+(after.armyLevel>before.armyLevel?'，升至 '+after.armyLevel+' 级':'')+(gain.morale?' · 军心 +'+gain.morale:'');break
  }
- case 'feast':if(s.morale>=100)return '军心已满';if(!pay(s,0,18))return '犒赏需 18 粮草';s.morale+=20;s.renown+=2;s.lord.rule+=4;msg='全军饱食，军心振奋';break;
- case 'build':if(s.holdings[n]>=3)return '此处已升至最高等级';if(!pay(s,35+s.holdings[n]*25))return '银两不足，重访已通关地点可获得银两';s.holdings[n]++;s.lord.rule+=12;msg=['新垦良田','开设商铺','扩建校场'][n];break;
- case 'trade':if(!pay(s,20))return '购粮需 20 两银';s.food+=35;msg='购入 35 份粮草';break;
  default:return '';
  }norm(s);log(s,msg);return msg
 }
@@ -222,6 +271,14 @@ function deployment(s,m){
  return {before,deployed:clamp(before-held-reserves,3,18),held,reserves}
 }
 function deploy(s,m){return deployment(s,m).deployed}
+// Recompute the holdback for each prospective roster. A new recruit may
+// stay behind, just as army or lord promotion can affect all soldiers.
+function strength(s,m){
+ const roster=deployment(s,m||missions[Math.min(s.chapter,4)]);
+ const hold=roster.held?Intel.standOff?.(s):null,unit=stats(s,s.active);
+ return {...roster,officer:hold?.name||'',caseId:hold?.id??null,
+  armyLevel:armyLevel(s),lordLevel:lordLevel(s),hp:Math.ceil(unit.troopHp),dmg:unit.troopDmg.toFixed(1)}
+}
 function settle(s,m,r){
  if(m.duel)return {duel:true,record:scoreDuel(s,m,r)};
  // Take the muster before promotion can change the number of troops withheld.
@@ -273,5 +330,5 @@ function settle(s,m,r){
  Object.assign(roster,{losses:r.losses,lost,returned:r.losses-lost,recruits,after:s.troops});
  return {rows,advanced,newcomers,roster}
 }
-return {duel,duelStats,duelOrder,validDuels,arts,tactics,branches,canStudy,deploy,deployment,missions,heroNames,traits,kinds,weapons,ranks,campNames,deeds,styles,gear,level,lordLevel,armyLevel,init,log,norm,manage,studyPlan,study,studyStats,trainingPlan,stats,settle,unlocks,decrees,decreeOptions,choose,clamp};
+return {duel,duelStats,duelOrder,validDuels,arts,tactics,branches,canStudy,deploy,deployment,strength,missions,heroNames,traits,kinds,weapons,ranks,campNames,deeds,styles,gear,level,lordLevel,armyLevel,init,log,norm,manage,campPlan,studyPlan,study,studyStats,trainingPlan,stats,settle,unlocks,decrees,decreeOptions,decreePreview,choose,clamp};
 })();
