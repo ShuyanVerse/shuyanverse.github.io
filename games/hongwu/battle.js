@@ -489,23 +489,41 @@ function create(s,m,finish,notify,difficulty=1){
    checkStep={hero:u,boss,turn:boss.turn,until:time+.25};
   if(time+1e-9<checkStep.until)Object.assign(u,{x,y,face,vx:0,vy:0})
  }
+ // A break can change aim, never the player's destination. Both a tap
+ // and a held normal use the same reach, without creating a manual lock.
+ const canHit=(u,v)=>D(u,v)<=u.range+5;
+ const openingInReach=(u,enemies)=>enemies.find(v=>v.boss&&v.broken>0&&canHit(u,v));
+ // An art can reach past the normal attack. Offer an explicit advance
+ // only when ordinary pursuit would lead to a different enemy.
+ function chaseBoss(){
+  if(duel||command||won!==null||manual||player.stick||general.dash>0||general.rolling>0||
+     !life(general)||zones.length||waiting()||meds&&general.hp/general.max<.32)return null;
+  const {x,y}=moveInput();
+  if(x||y)return null;
+  const boss=units.find(v=>v.boss&&v.broken>0&&life(v));
+  if(!boss||canHit(general,boss))return null;
+  const reach=D(general,boss);
+  return units.some(v=>!v.ally&&life(v)&&D(general,v)<reach)?boss:null
+ }
  function control(u,dt,enemies){
   const {x:dx,y:dy}=moveInput(),moving=dx||dy,held=keys.has('KeyJ')||keys.has('mouse');
   if(moving||manual?.target&&!life(manual.target))manual=null;
-  const target=manual?.target||closest(u,enemies);
-  player.pursuit=held&&!manual&&!moving&&!waiting()?target:null;
+  const auto=held&&!manual&&!moving&&!waiting();
+  const opening=auto&&openingInReach(u,enemies);
+  const target=manual?.target||opening||closest(u,enemies);
+  player.pursuit=auto?target:null;
   if(moving)stride(u,u.x+dx*50,u.y+dy*50,u.speed*(u.attack>.48?.73:1),dt);
   else if(manual||player.pursuit){
    const p=manual?.target||manual||target;
    const chasing=!!(manual?.target||player.pursuit);
    if(!chasing)stride(u,p.x,p.y,u.speed,dt,3);
-   else if(D(u,p)>u.range*.88){
+   else if(!opening&&D(u,p)>u.range*.88){
     if(player.pursuit)chase(u,p,enemies,dt);
     else stride(u,p.x,p.y,u.speed,dt,u.range*.74)
    }
    if(!chasing&&D(u,p)<8)manual=null;
   }
-  if((held||manual?.target)&&target&&D(u,target)<=u.range+5)swing(u,target,enemies,true);
+  if((held||manual?.target)&&target&&canHit(u,target))swing(u,target,enemies,true);
  }
  const obeys=u=>u.ally&&!u.fixed&&life(u)&&u.refuse<=0;
  function nearby(boss){
@@ -810,10 +828,10 @@ function create(s,m,finish,notify,difficulty=1){
   }
   if(command){if(k==='Space')rate=rate===0?.1:0;else dispatch(k==='KeyG'?'focus':k);return}
   if(k==='KeyF'){
-   const target=raider(),dir=moveInput();
+   const target=raider()||chaseBoss(),dir=moveInput();
    if(target&&!dir.x&&!dir.y&&manual?.target!==target){
     player.waitFor=player.pursuit=null;manual={target};
-    event('追击弓手 · 走位可取消');Fx.sound('click')
+    event((target.boss?'追击首领':'追击弓手')+' · 走位可取消');Fx.sound('click')
    }
    return
   }
@@ -831,8 +849,10 @@ function create(s,m,finish,notify,difficulty=1){
   }
   if(k==='KeyJ'){
    player.waitFor=null;
-   const enemies=rivals(true),target=manual?.target||closest(general,enemies);
-   if(target&&D(general,target)<=general.range+5)swing(general,target,enemies,true)
+   const enemies=rivals(true),dir=moveInput();
+   const opening=!manual&&!dir.x&&!dir.y&&openingInReach(general,enemies);
+   const target=manual?.target||opening||closest(general,enemies);
+   if(target&&canHit(general,target))swing(general,target,enemies,true)
   }
  }
  function pick(x,y){
@@ -946,7 +966,7 @@ function create(s,m,finish,notify,difficulty=1){
   else if(!party.some(life)||cart&&!life(objective))resolve(false);
   else if(duel&&time>=m.limit-1e-8){report.timeout=true;resolve(false)}
  }
- Fx.clear();return {s,m,units,party,bolts,strokes,zones,loot,labels,keys,player,report,medicineGain,artPreview,canCounter,breakOptions,fireOrder,canIntercept,cartThreat,cartGuarded,escortCount,raider,nearby,focusTarget,formation,fireRisk,inFire,lanceRisk,inLance,escapeGuide,waiting,action,pick,point,dispatch,tick,objective,
+ Fx.clear();return {s,m,units,party,bolts,strokes,zones,loot,labels,keys,player,report,medicineGain,artPreview,canCounter,breakOptions,fireOrder,canIntercept,cartThreat,cartGuarded,escortCount,raider,chaseBoss,nearby,focusTarget,formation,fireRisk,inFire,lanceRisk,inLance,escapeGuide,waiting,action,pick,point,dispatch,tick,objective,
   get view(){return {time,takeoverAt,flash,shake,ready,fire,wave,next,won,done,command,rate,order,manual,meds,beat,drum,war,streak,general,gate,cart}}}
 }
 return {create,contains,canHeal,openingTime}

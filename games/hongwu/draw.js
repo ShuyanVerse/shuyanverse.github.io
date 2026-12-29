@@ -980,7 +980,30 @@ function battlefield(canvas,battle,image){
   }
   for(const a of b.strokes)if(a.kind!=='guard')paintArt(a);
   for(const a of b.bolts){
-   const k=1-a.ttl/a.full;c.save();c.translate(a.x+(a.ex-a.x)*k,a.y+(a.ey-a.y)*k-28*Math.sin(Math.PI*k));c.rotate(Math.atan2(a.ey-a.y-87*Math.cos(k*Math.PI),a.ex-a.x));
+   const k=1-a.ttl/a.full,dx=a.ex-a.x,dy=a.ey-a.y;
+   const x=a.x+dx*k,y=a.y+dy*k-28*Math.sin(Math.PI*k);
+   const pursuit=a.follow&&a.follow===b.report.breaks&&a.target.broken>0&&a.target.hp>0;
+   c.save();
+   if(pursuit){
+    // Trace the last fraction of the actual flight, never beyond the bow.
+    const start=Math.max(0,k-.16/a.full),sx=a.x+dx*start,sy=a.y+dy*start-28*Math.sin(Math.PI*start);
+    const trail=c.createLinearGradient(sx,sy,x,y);
+    trail.addColorStop(0,'#32f4cf00');trail.addColorStop(.68,'#4cf6d5ce');trail.addColorStop(1,'#faffde');
+    c.beginPath();c.moveTo(sx,sy);
+    for(let i=1;i<=6;i++){
+     const f=start+(k-start)*i/6;
+     c.lineTo(a.x+dx*f,a.y+dy*f-28*Math.sin(Math.PI*f))
+    }
+    c.strokeStyle=trail;c.lineWidth=compact?13:10;c.globalAlpha=.44;c.stroke();
+    c.lineWidth=compact?6:4;c.globalAlpha=1;c.stroke()
+   }
+   c.translate(x,y);c.rotate(Math.atan2(dy-87*Math.cos(k*Math.PI),dx));
+   if(pursuit){
+    c.scale(compact?1.45:1.18,1.36);
+    ellipse(-4,0,11,6,'#8bffe2b0');box(-29,-2,29,4,'#163f38');box(-30,-1,31,2,'#fff5af');
+    c.beginPath();c.moveTo(6,0);c.lineTo(-8,-5);c.lineTo(-4,0);c.lineTo(-8,5);c.closePath();
+    c.fillStyle='#faffde';c.fill();c.restore();continue
+   }
    if(v.cart&&!a.src.ally&&a.target===b.objective){
     const trail=c.createLinearGradient(-95,0,-12,0);
     trail.addColorStop(0,'#ff581900');trail.addColorStop(.76,'#fd611ede');trail.addColorStop(1,'#fff1b2');
