@@ -961,6 +961,13 @@ button.primary:not(:disabled):hover{filter:brightness(1.18);border-color:#f5d29b
 #med-gain:not(:empty){position:absolute;right:0;top:50%;transform:translateY(-50%);padding:1px 4px;white-space:nowrap;font:700 clamp(11px,1.26cqw,20px)/1.12 var(--serif);color:#c7ffe0;background:#134138;box-shadow:inset 0 0 0 1px #74cd9e9c;letter-spacing:0;pointer-events:none}
 .stage .combatant.wounded{border-color:#ff976b;box-shadow:inset 0 0 15px #b72f235c,0 0 8px #cd3c255e}
 .combatant.wounded #bhealth{color:#ffb396;font-weight:700}
+/* An automatic handover stays visible while the fire and boss lanes are busy. */
+.stage .combatant.relay{border-color:#efc779;box-shadow:inset 0 0 15px #e9a44326,0 0 9px #e597396b}
+.combatant.relay #bname span{color:#ffdb82}
+.stage .combatant.relay-slow{position:relative;border-color:#ffbb78;background:linear-gradient(120deg,#361f18,#33120efa)}
+.combatant.relay-slow:after{content:"";position:absolute;inset:auto 0 0;height:3px;background:#ffcd75;box-shadow:0 0 6px #ffb4369c;transform:scaleX(var(--reaction));transform-origin:left;pointer-events:none}
+.combatant.relay-slow #bhealth{color:#ffe5bf;font-weight:700}
+.combatant.relay #hpfill{transition:none}
 .stage #hpfill.at-risk{position:relative;transition:none}
 .stage #hpfill.at-risk:after{content:"";position:absolute;right:0;top:0;height:100%;width:var(--risk);background:repeating-linear-gradient(120deg,#ffce6e 0 3px,#9e4a1d 3px 6px);box-shadow:inset 2px 0 #fff1c7}
 .stage .combatant.fatal-fire #hpfill:after{background:repeating-linear-gradient(120deg,#ffe6ae 0 3px,#de381b 3px 6px)}
@@ -971,6 +978,10 @@ button.primary:not(:disabled):hover{filter:brightness(1.18);border-color:#f5d29b
 .stage .medicine.critical-med:after{content:"!";clip-path:none;background:none;color:#fff0b8;font:900 clamp(13px,1.31cqw,21px)/1 Georgia}
 .stage .strip .medicine.needs-med{border-color:#93ffcb;box-shadow:0 0 9px #52f1ad7d}
 .stage .medicine.needs-med i{background:linear-gradient(110deg,#185644,#0c4035);color:#deffeb}
+.stage .hintline.med-ready{background:linear-gradient(110deg,#185644f5,#0c4035fa);color:#deffeb;padding:4px 10px;box-shadow:inset 0 0 0 1px #92ddb4;border-radius:4px;font-variant-numeric:tabular-nums}
+@media(orientation:landscape) and (max-height:560px){
+ .stage .hintline.med-ready{font-size:clamp(11px,1.62cqw,15px);padding:3px 7px}
+}
 .stage .strip .medicine.critical-med{border-color:#ffbf83;box-shadow:0 0 12px #ed5c2cb0}
 .stage .medicine.critical-med i{background:linear-gradient(115deg,#9b341c,#662013);color:#fff0c2}
 .stage .medicine.spent{color:#b9b5a8;background:#18201f}
