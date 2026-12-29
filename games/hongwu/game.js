@@ -26,7 +26,7 @@ const btn=(a,t,cls='',attrs='')=>`<button data-a="${a}" class="${cls}" ${attrs}>
 const icon=(name,tip,a=name)=>btn(a,ic(name,20),'icon',`aria-label="${tip}" title="${tip}"`);
 const face=i=>`<span class="face f${i}"></span>`,seal=t=>`<span class="seal">${t}</span>`;
 const cn='零一二三四五六七八九十',stages=['初入乱世','粮道伏兵','渡江取城','鄱阳烈焰','平江决战','开国大明'],modes=['游历','征战','铁血'];
-const key='hongwu.campaign.v1';let s=null,prefs={music:true,fx:true,diff:1},view='title',modal='',match=null,frame=0,lastFocus,playing=false,soundtrack,toastID,storageFail=false,selected=-1,over=null,returnToBattlePlan=null;
+const key='hongwu.campaign.v1';let s=null,prefs={music:true,fx:true,diff:1},view='title',modal='',match=null,frame=0,lastFocus,playing=false,soundtrack,toastID,storageFail='',selected=-1,over=null,returnToBattlePlan=null;
 const esc=t=>String(t).replace(/[&<>"']/g,x=>'&#'+x.charCodeAt(0)+';');
 function loadSave(str){
  const o=JSON.parse(str);if(!o||o.version!==1||!Number.isInteger(o.chapter)||o.chapter<0||o.chapter>5||!Array.isArray(o.heroes)||o.heroes.length!==4||o.heroes.some((h,i)=>h.name!==W.heroNames[i]||h.kind!==W.kinds[i]||h.open!==(i<=o.chapter)||![-1,0,1,2].includes(h.path)||![-1,0,1,2].includes(h.gear)||!Array.isArray(h.feats))||!o.heroes[o.active]?.open||!Array.isArray(o.wins)||o.wins.length!==8||o.intel?.cases?.length!==o.chapter+1||!Array.isArray(o.decrees)||!Array.isArray(o.logs)||!Array.isArray(o.holdings)||!o.army||!o.lord||!Number.isInteger(o.troops)||o.troops<3||o.troops>18)throw Error('存档格式不符');
@@ -46,9 +46,61 @@ function loadSave(str){
  for(const h of o.heroes)h.branch??=-1;
  W.norm(o);Intel.render(o);return o
 }
-try{const b=localStorage.getItem(key);if(b)s=loadSave(b);const p=JSON.parse(localStorage.getItem(key+'.settings'));if(p&&[0,1,2].includes(p.diff))prefs=p}catch{}
+// Keep the exact string we read. Normalising a v1 save can add fields.
+const backupKey=key+'.backup';
+let baseline=null,damaged=false;
+function readCampaign(){
+ try{const b=localStorage.getItem(key);
+  baseline=b;
+  try{s=b===null?null:loadSave(b);damaged=false}
+  catch{s=null;damaged=true}
+  storageFail='';
+  return true
+ }catch{storageFail='unavailable';return false}
+}
+function backup(){
+ try{const raw=localStorage.getItem(backupKey);return raw&&loadSave(raw)}catch{return null}
+}
+readCampaign();
+try{const p=JSON.parse(localStorage.getItem(key+'.settings'));if(p&&[0,1,2].includes(p.diff))prefs=p}catch{}
 if(window.frameElement?.dataset.muted==='true')prefs.music=prefs.fx=false;
-function save(){try{if(s)localStorage.setItem(key,JSON.stringify(s));localStorage.setItem(key+'.settings',JSON.stringify(prefs))}catch{if(!storageFail)tip('无法自动存档，可在设置里导出进度');storageFail=true}}
+function savePrefs(){
+ try{localStorage.setItem(key+'.settings',JSON.stringify(prefs))}
+ catch{tip('设置仅在本次游戏中生效')}
+}
+function outdated(){
+ try{return localStorage.getItem(key)!==baseline}catch{return false}
+}
+// Rotating the backup is reserved for an explicit new game, import or restore.
+function save(replacing=false){
+ if(!s)return false;
+ try{
+  const current=localStorage.getItem(key),next=JSON.stringify(s);
+  if(current!==baseline){storageFail='changed';return false}
+  if(damaged&&!replacing){storageFail='damaged';return false}
+  if(next!==current){
+   const rotate=replacing&&current!==null&&!damaged;
+   const prior=rotate?localStorage.getItem(backupKey):null;
+   if(rotate)localStorage.setItem(backupKey,current);
+   try{localStorage.setItem(key,next)}
+   catch(e){
+    if(rotate){
+     if(prior===null)localStorage.removeItem(backupKey);
+     else localStorage.setItem(backupKey,prior)
+    }
+    throw e
+   }
+   baseline=next
+  }
+  damaged=false;storageFail='';return true
+ }catch{storageFail='unavailable';return false}
+}
+function persist(){
+ if(!save()){
+  if(storageFail==='changed')setTimeout(conflict,0);
+  else setTimeout(()=>tip('本页未能自动保存，请在设置中导出存档'),0)
+ }
+}
 function tip(t){if(!t)return;toast.innerText=t;toast.classList.add('show');clearTimeout(toastID);toastID=setTimeout(()=>toast.classList.remove('show'),2350)}
 function music(){
  const tune=view==='battle'?'battle':'menu';
@@ -65,9 +117,9 @@ function title(){
  app.innerHTML=`<section class="cover scene"><div class="coverhead"><div class="imprint"><span>明</span>山河志</div>${tools()}</div>
  <div class="lockup"><h1 aria-label="洪武">洪<span>武</span>${seal('开国')}</h1><div class="sub">从布衣到帝王</div></div>
  <nav class="menu">${btn(s?'map':'start',ic('sword',25)+(s?'继续征程':'开启征程')+ic('right',21),'brush') }
- ${s?btn('start',ic('flag')+'另启新局','simple'):''}
+ ${s?btn('start',ic('flag')+'另启新局','simple'):backup()?btn('backup',ic('back')+'找回备份','simple'):''}
  ${btn('help',ic('book')+'征战指南','simple')+btn('settings',ic('tune')+'游戏设置','simple')}</nav>
- <div class="coverfoot"><span>${s?'当前进度　'+W.ranks[s.chapter]+' · '+stages[s.chapter]:'至正十二年　·　濠州'}</span><span>洪武纪　壹</span></div>
+ <div class="coverfoot"><span>${s?'当前进度　'+W.ranks[s.chapter]+' · '+stages[s.chapter]:damaged?'存档异常　·　可在设置中恢复':'至正十二年　·　濠州'}</span><span>洪武纪　壹</span></div>
  <div class="leaves" aria-hidden="true">${Array.from({length:14},(_,i)=>`<i style="--i:${i};--x:${(i*37)%98}%;--s:${8+i%7}s"></i>`).join('')}</div></section>`
 }
 function hide(){modal='';layer.hidden=true;layer.innerHTML='';app.inert=false;if(lastFocus?.isConnected)lastFocus.focus({preventScroll:true});lastFocus=null;match?.resetInput?.()}
@@ -78,26 +130,30 @@ function dialog(id,heading,content,narrow=false,close='close'){
  const focused=old&&document.activeElement.dataset?.a;
  modal=id;app.inert=true;layer.hidden=false;match?.resetInput?.();
  layer.innerHTML=`<div role="dialog" aria-modal="true" aria-label="${heading}" class="paper ${narrow?'narrow':''} panel-${id}"><header><h2>${heading}</h2>${close?icon('cross','关闭',close):''}</header><div class="paperbody">${content}</div></div>`;
- if(id==='mission'||id==='arena'||layer.querySelector('.duel-summary,.duel-actions')){
+ if(['mission','arena','result','load','conflict','start'].includes(id)||layer.querySelector('.duel-actions')){
   const panel=layer.firstElementChild,footer=panel.querySelector('.actions');
-  if(id!=='mission'&&id!=='arena')panel.classList.add('duel-panel');
+  if(id!=='mission'&&id!=='arena')panel.classList.add('fixed-panel');
   panel.append(footer)
  }
  $('.paperbody').scrollTop=top;
  const selectedBtn=focused&&layer.querySelector('[data-a="'+focused+'"]:not(:disabled)');
  (selectedBtn||layer.querySelector('button:not(:disabled)'))?.focus({preventScroll:true})
 }
-function start(){
- dialog('start','烽火初起',`<div class="beginpic"></div><div class="eyebrow">元末　·　濠州钟离</div><h3>一介布衣，如何能坐天下？</h3><p>放过牛，做过游方僧，朱重八如今要去投军。临行前，村外火起。你将替他调兵用将，先接管乡勇沈砚，带回这批救命粮。</p><div class="pickmode">${modes.map((n,i)=>btn('diff:'+i,n,prefs.diff===i?'selected':'')).join('')}</div>
- <p class="dim">${['轻松体验故事，敌军的攻防较弱。','标准战局，善用闪避与军令可减少损失。','敌军精锐，善用军备、培养和志怪奇珍。'][prefs.diff]}</p>
- ${s?'<p class="danger">出发后将替换本机存档，可先在设置中导出旧档。</p>':''}
+let newDifficulty;
+function start(diff=prefs.diff){
+ newDifficulty=diff;
+ dialog('start','烽火初起',`<div class="beginpic"></div><div class="eyebrow">元末　·　濠州钟离</div><h3>一介布衣，如何能坐天下？</h3><p>放过牛，做过游方僧，朱重八如今要去投军。临行前，村外火起。你将替他调兵用将，先接管乡勇沈砚，带回这批救命粮。</p><div class="pickmode">${modes.map((n,i)=>btn('diff:'+i,n,newDifficulty===i?'selected':'')).join('')}</div>
+ <p class="dim">${['轻松体验故事，敌军的攻防较弱。','标准战局，善用闪避与军令可减少损失。','敌军精锐，善用军备、培养和志怪奇珍。'][newDifficulty]}</p>
+ ${s?'<p class="dim">下一步将确认换档，原进度会保留一份备份。</p>':''}
  <div class="actions">${btn('new',ic('flag')+'起兵濠州','primary')}</div>`,true);
 }
 function settings(){
+ const old=view!=='battle'&&backup();
  dialog('settings','游戏设置',`<div class="options">
  ${[['music','背景乐','山河 · 行军'],['fx','战斗音效','兵刃、军令与战鼓']].map(([k,n,d])=>`<div class="between"><div><b>${n}</b><small>${d}</small></div>${btn('opt:'+k,prefs[k]?'已开启':'已关闭',prefs[k]?'selected':'')}</div>`).join('')}
  <div class="between"><div><b>难度</b><small>下一场战役生效，演武台难度固定</small></div><div class="pickmode">${modes.map((n,i)=>btn('diff:'+i,n,prefs.diff===i?'selected':'')).join('')}</div></div></div>
- <p class="dim">${s?'战后和处理军务时自动保存。对战中退出将返回开战前的进度。':'存档保留在当前浏览器。可从文件恢复已有进度。'}</p>
+ <p class="${storageFail||damaged?'danger':'dim'}">${damaged?'当前存档无法读取，请恢复备份或导入存档。':storageFail?'当前进度未保存。请先导出本页存档。':s?'战后和处理军务时自动保存。对战中退出会回到战前。':'存档保留在当前浏览器。可从文件恢复已有进度。'}</p>
+ ${old?btn('backup',ic('back',19)+'<span>找回备份<small>'+W.ranks[old.chapter]+' · '+stages[old.chapter]+'</small></span>'+ic('right',18),'recovery'):''}
  <div class="actions">${s?btn('export',ic('save')+'导出存档'):''}${view!=='battle'?btn('import','导入存档'):''}${btn('help','玩法指南')}</div>
  <div class="fine">本作采用架空演义。主公朱元璋以静态画面呈现，出战武将均为虚构人物。场景插画、人物立绘与配乐使用 AI 辅助制作。</div>`,true,view==='battle'?'pause':'close')
 }
@@ -122,7 +178,7 @@ function map(){
  <header class="topline">${icon('home','返回首页','title')+btn('lord',seal('朱')+`<span><b>朱元璋</b><small>${W.ranks[s.chapter]}　·　${W.lordLevel(s)} 级</small></span>`,'lordbutton')}
  <div class="resources">${[['coin','银两',s.silver],['food','粮草',s.food],['team','兵员',s.troops],['flag','军心',s.morale],['crown','威望',s.renown]].map(([sym,label,v])=>`<span aria-label="${label} ${v}" title="${label}">${ic(sym)}<em>${label}</em> ${v}</span>`).join('')}</div>${tools()}</header>
  <div class="sidebox"><b>山河舆图</b><small>${end?'洪武元年 · 1368':W.missions[s.chapter].age}</small></div>
- <div class="mapfooter"><div class="mapnav">${nav.map(([icn,name,a])=>btn(a,ic(icn,26)+name+((a==='intel'&&(s.intel.cases.some(c=>!c.verdict)||Intel.penalty(s)))||(a==='heroes'&&s.heroes.some(h=>h.open&&((h.path<0&&W.level(h)>1)||(W.canStudy(h)&&h.branch<0))))?'<i></i>':''),'navicon')).join('')}</div>
+ <div class="mapfooter"><div class="mapnav">${nav.map(([icn,name,a])=>btn(a,ic(icn,26)+name+((a==='intel'&&(s.intel.cases.some(c=>!c.verdict)||Intel.penalty(s)))||(a==='heroes'&&s.heroes.some(studyLabel))?'<i></i>':''),'navicon')).join('')}</div>
  ${end?`<div class="destination realm">${btn('ending',ic('crown')+'登基','coronate')}${btn('duels',ic('sword')+'演武台'+ic('right',18),'primary')}</div>`:`<div class="destination"><div><small>主线 · 第${cn[s.chapter+1]}战</small><strong>${W.missions[s.chapter].name}</strong></div>${btn('mission:'+s.chapter,ic('sword')+'出征'+ic('right',18),'primary')}</div>`}</div></section>`;
  if(s.decrees.length<Math.min(4,s.chapter))decree()
 }
@@ -130,22 +186,33 @@ function artInfo(i){
  const a=W.arts[i],cd=match?.m.duel?W.duelStats(i).cd:W.stats(s,i).cd;
  return `<div class="artinfo"><b>${a.name}</b><span>冷却 ${cd} 秒</span><small>${a.desc}</small></div>`
 }
+function studyLabel(h){
+ if(!h.open)return '';
+ if(h.path<0)return W.level(h)>=2?'选流派':'';
+ return W.canStudy(h)&&h.branch<0?'选进阶':''
+}
+function studyButton(){
+ const text=studyLabel(s.heroes[s.active]);
+ return btn('study',text,'study-now',text?'':'hidden')
+}
 function mission(i){
  const m=W.missions[i],off=W.unlocks[i]>s.chapter;
  if(off){tip('先完成「'+W.missions[W.unlocks[i]-1].name+'」');return}
+ const hint=navigator.maxTouchPoints&&i===0?'长按普攻追击，拖动走位。红圈亮起时点闪避，绝技键亮起时点按破招。':
+  navigator.maxTouchPoints&&i===1?'点右上角「指挥」，再点「守粮」。集火首领时，会留一队士兵护粮。':m.hint;
  selected=i;const reward=m.side&&!s.wins[i]?W.gear[i-5][0]:s.wins[i]?'银两、粮草与历练':i<3?'武将 · '+W.heroNames[i+1]:i===3?'晋封吴王':'应天登基';
  dialog('mission',m.name,`<div class="landscape" style="background-image:url(${A(m.scene)})"><span>${m.place}</span><small>${m.age}</small></div>
- <p>${m.story}</p><div class="rules"><div>目标　<b>${m.goal}</b></div><div>战功　<b>${reward}</b></div></div><p class="dim">${m.hint}</p>
+ <p>${m.story}</p><div class="rules"><div>目标　<b>${m.goal}</b></div><div>战功　<b>${reward}</b></div></div><p class="dim">${hint}</p>
  <details class="scout"><summary>探报 · ${m.boss}的「${W.tactics[i][0]}」</summary>
  <p>${W.tactics[i][1]}</p><p>蓄力时首领会格挡。亲战用绝技命中，或三名友军近身后下令集火，可打断招式。破招后有 1.6 秒反击时间。</p></details><div class="march">随军兵员 ${W.deploy(s,m)} 人${i===0&&!s.wins[0]?`　·　${Math.min(3,s.troops-3)} 人留守村口`:'' }${Intel.penalty(s)?btn('intel','扣兵 '+Intel.penalty(s)+' 人 · 查密报'):''}</div>
  <div class="roster">${s.heroes.map((h,j)=>!h.open?'':btn('lead:'+j,face(j)+h.name,j===s.active?'selected':'')).join('')}</div>
  ${artInfo(s.active)}
- <div class="actions">${btn('camp','整备')+btn('fight',ic('sword')+(s.wins[i]?'再战':'出战')+' · '+modes[prefs.diff],'primary')}</div>`,true)
+ <div class="actions">${studyButton()+btn('camp','整备')+btn('fight',ic('sword')+(s.wins[i]?'再战':'出战')+' · '+modes[prefs.diff],'primary')}</div>`,true)
 }
 function res(){return `<div class="balance">${ic('coin',17)} 银两 ${s.silver}　${ic('food',17)} 粮草 ${s.food}　${ic('flag',17)} 军心 ${s.morale}</div>`}
 function decree(){
  const d=W.decrees[s.decrees.length];
- dialog('decree','军帐议事',`<div class="eyebrow">主公决断　·　${W.ranks[s.chapter]}</div><h3>${d[0]}</h3><p>${d[1]}</p>${res()}<div class="decisions">${d.slice(2).map(([t,r],i)=>btn('choose:'+i,`<b>${t}</b><small>${r}</small>`)).join('')}</div>`,true,'')
+ dialog('decree','军帐议事',`<div class="eyebrow">主公决断　·　${W.ranks[s.chapter]}</div><h3>${d[0]}</h3><p>${d[1]}</p><div class="decree-stock">${res()}<span>兵员 ${s.troops} / 18</span></div><div class="decisions">${W.decreeOptions(s).map(({title,desc,disabled},i)=>btn('choose:'+i,`<b>${title}</b><small>${desc}</small>`,'',disabled?'disabled':'')).join('')}</div>`,true,'')
 }
 function lord(){
  dialog('lord','主公志',`<div class="sovereign"><div><small>${W.ranks[s.chapter]}　·　${W.lordLevel(s)} 级</small><h3>朱元璋</h3><span>濠州钟离人，初名重八</span></div></div>
@@ -157,7 +224,7 @@ function lord(){
 function heroes(){
  const i=s.active,h=s.heroes[i],stats=W.stats(s,i),lv=stats.lv;
  const perks={'破阵':'单场斩敌七人，攻击 +8%','踏风':'一战闪避三次，闪避冷却缩短','护粮':'粮车过关剩六成以上，减伤 7%'};
- dialog('heroes','武将列传',`<div class="roster tabs">${s.heroes.map((a,j)=>btn('hero:'+j,face(j)+a.name+(a.open?'':ic('lock',14)),i===j?'selected':'',!a.open?'disabled title="主线第'+cn[j]+'战后加入"':'')).join('')}</div>
+ dialog('heroes',returnToBattlePlan?h.name+' · 武将列传':'武将列传',`<div class="roster tabs">${s.heroes.map((a,j)=>btn('hero:'+j,face(j)+a.name+(a.open?'':ic('lock',14)),i===j?'selected':'',!a.open?'disabled title="主线第'+cn[j]+'战后加入"':'')).join('')}</div>
  <div class="hero-layout"><div><div class="idpic">${face(i)}<div><b>${h.name}</b><small>${h.trait} · ${W.weapons[i]}　${lv} 级</small></div></div>
  <div class="stats"><span>气血<b>${Math.round(stats.hp)}</b></span><span>攻击<b>${Math.round(stats.power)}</b></span><span>胜绩<b>${h.wins}</b></span></div>
  <div class="dim">武艺 ${h.art}　守御 ${h.guard}　统军 ${h.lead}</div>
@@ -177,7 +244,7 @@ function heroes(){
 function camp(){
  const buildings=[['屯田','每次胜利多得 16 粮草'],['商铺','每次胜利多得 18 两银'],['校场','出战士兵气血 +10']];
  dialog('camp','军营 · '+W.campNames[s.chapter],`${res()}<div class="stats"><span>部众<b>${s.troops} / 18</b></span><span>军伍<b>${W.armyLevel(s)} 级</b></span><span>攻坚<b>${s.army.attack}</b></span><span>守备<b>${s.army.hold}</b></span></div>
- <h4>整军备战</h4><div class="service">${[['recruit','招募乡勇','增加三名士兵','26 银 · 10 粮'],['train','武将操练',s.heroes[s.active].name+' 与全军历练','20 银 · 8 粮'],['feast','犒赏将士','军心 +20，威望 +2','18 粮'],['trade','购入军粮','获得 35 粮草','20 银']].map(([k,t,d,p],j)=>btn(k,ic(['team','sword','flag','food'][j],25)+`<b>${t}</b><small>${d}</small><em>${p}</em>`)).join('')}</div>
+ <h4>整军备战</h4><div class="service">${[['recruit','招募乡勇',s.troops===18?'兵员已满':'增加 '+Math.min(3,18-s.troops)+' 名士兵',s.troops===18?'无需招募':'26 银 · 10 粮'],['train','武将操练',s.heroes[s.active].name+' 与全军历练','20 银 · 8 粮'],['feast','犒赏将士',s.morale===100?'军心已满':'军心 +'+Math.min(20,100-s.morale)+(s.renown<100?'，威望 +'+Math.min(2,100-s.renown):''),s.morale===100?'无需犒赏':'18 粮'],['trade','购入军粮','获得 35 粮草','20 银']].map(([k,t,d,p],j)=>btn(k,ic(['team','sword','flag','food'][j],25)+`<b>${t}</b><small>${d}</small><em>${p}</em>`,'',(k==='recruit'&&s.troops===18||k==='feast'&&s.morale===100)?'disabled':'')).join('')}</div>
  <h4>营地建设</h4><div class="service buildings">${buildings.map(([t,d],j)=>btn('build:'+j,`<b>${t} · ${s.holdings[j]} 级</b><small>${d}</small><em>${s.holdings[j]<3?'升建 '+(35+s.holdings[j]*25)+' 银':'已满级'}</em>`,'',s.holdings[j]>=3?'disabled':'')).join('')}</div>
  <div class="between footnote"><small>操练熟练度 ${s.army.practice} · 落后主力的武将操练时有额外加成</small>${btn('heroes','武将培养')}</div>`)
 }
@@ -260,13 +327,15 @@ function duelResult(m,r,c){
 
 function clearBattle(){cancelAnimationFrame(frame);if(match)Fx.clear();match=null}
 function finish(m,r){
- const conclusion=W.settle(s,m,r);over={m,r,conclusion};save();clearBattle();view='report';music();showResult()
+ const conclusion=W.settle(s,m,r);over={m,r,conclusion};persist();clearBattle();view='report';music();showResult()
 }
 function showResult(){
  const {m,r,conclusion:c}=over;
  if(m.duel){duelResult(m,r,c);return}
+ const active=s.heroes[s.active],study=studyLabel(active);
  dialog('result',m.name+' · 战报',`<div class="summary"><div class="eyebrow">${m.place}　·　${Math.floor(r.time)} 秒</div><h3>${r.win?'大捷':'兵退重整'}</h3><div>击退 ${r.kills} 人　·　退阵 ${r.losses} 人　·　军令 ${r.orders} 道</div></div>
  ${!r.win?`<p>${m.id===1&&r.cart<=0?'粮车失守，下一战可在指挥视角下令固守粮车。':'武将均已负伤。可前往军营整备，或切入指挥视角调兵。'}已保留本次历练。${r.breaks?'':'下次可趁首领蓄力时用绝技破招。'}</p>`:c.advanced?`<p>主公晋为「${W.ranks[s.chapter]}」。${s.chapter===5?'班师应天，准备登基。':'密报阁收到一封新的军情。'}</p>`:''}
+ ${study?`<div class="study-tip">${ic('book',17)}<span>${active.name} ${W.level(active)} 级　·　下次出征可免费${study}。</span></div>`:''}
  <div class="reward">${c.rows.map(([k,d])=>`<div class="between"><b>${k}</b><span>${d}</span></div>`).join('')}</div>
  <div class="actions">${!r.win?btn('map','返回营地')+btn('fight','再战','primary'):btn(c.advanced&&s.chapter===5?'ending':'map',c.advanced&&s.chapter===5?'应天登基':c.advanced?'军帐议事':'返回舆图','primary')}</div>`,true,'')
 }
@@ -447,7 +516,8 @@ function fight(m=W.missions[selected]){
 function dismiss(){
  if(!modal)return;
  if(modal==='result'&&over?.m.duel){map();arena();return}
- if(['decree','result'].includes(modal))return;
+ if(['decree','result','conflict'].includes(modal))return;
+ if(modal==='load'){pending=null;if(pendingSource==='new')start(newDifficulty);else settings();return}
  if(modal==='ending'){map();return}
  if(match&&modal!=='pause'){pause();return}
  if(view==='map'&&returnToBattlePlan&&['intel','camp','heroes'].includes(modal)){
@@ -462,22 +532,26 @@ function dismiss(){
 function send(action){
  const [a,val]=action.split(':'),n=Number(val);
  if(match&&!modal&&!['pause','sound','full'].includes(a)){if(a==='Tab')match.resetInput();match.action(a);return}
+ if(['new','load','map','hero','lead','choose','fight','duelfight','duels','path','branch','equip','recruit','train','feast','build','trade'].includes(a)&&outdated()){conflict();return}
  if(!['fight','close','sound','opt'].includes(a))sound('click');
- if(modal==='mission'&&['camp','intel'].includes(a))returnToBattlePlan={scout:$('.scout').open,top:$('.paperbody').scrollTop};
+ if(modal==='mission'&&['camp','intel','study'].includes(a))returnToBattlePlan={scout:$('.scout').open,top:$('.paperbody').scrollTop};
  switch(a){
  case 'title':title();break;
- case 'new':s=W.init();save();map();break;
+ case 'new':if(s||damaged)preview(W.init(),'new');else replaceCampaign(W.init());break;
  case 'map':map();break;
  case 'start':start();break;
  case 'close':dismiss();break;
  case 'settings':settings();break;
  case 'full':if(document.fullscreenElement)document.exitFullscreen();else if(document.documentElement.requestFullscreen)document.documentElement.requestFullscreen().catch(()=>tip('当前浏览器不支持全屏'));else tip('当前浏览器不支持全屏');break;
- case 'sound':prefs.music=prefs.fx=!(prefs.music||prefs.fx);playing=true;Fx.audio(prefs.fx);music();save();$('.tools').outerHTML=tools();break;
- case 'diff':prefs.diff=n;save();if(modal==='start')start();else settings();break;
- case 'opt':prefs[val]=!prefs[val];Fx.audio(prefs.fx);music();save();if($('.tools'))$('.tools').outerHTML=tools();settings();break;
- case 'export':{const url=URL.createObjectURL(new Blob([JSON.stringify(s)],{type:'application/json'})),a=document.createElement('a');a.href=url;a.download='洪武-'+W.ranks[s.chapter]+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),4000);break}
+ case 'sound':prefs.music=prefs.fx=!(prefs.music||prefs.fx);playing=true;Fx.audio(prefs.fx);music();savePrefs();$('.tools').outerHTML=tools();break;
+ case 'diff':if(modal==='start')start(n);else{prefs.diff=n;savePrefs();settings()}break;
+ case 'opt':prefs[val]=!prefs[val];Fx.audio(prefs.fx);music();savePrefs();if($('.tools'))$('.tools').outerHTML=tools();settings();break;
+ case 'export':if(s)download(s);break;
  case 'import':$('#importFile').click();break;
- case 'load':s=pending;pending=null;save();map();tip('进度已恢复');break;
+ case 'load':if(pending)replaceCampaign(pending);break;
+ case 'backup':{const old=backup();if(old)preview(old,'backup');else tip('没有可用的备份');break}
+ case 'exportOld':if(pending)download(pending);break;
+ case 'latest':if(readCampaign()){pending=null;over=null;if(s)map();else title()}else tip('暂时无法读取，请先导出本页进度');break;
  case 'help':help();break;
  case 'duels':enterArena();break;
  case 'arena':map();arena();break;
@@ -486,38 +560,91 @@ function send(action){
  case 'duelfight':fight(W.duel(s,rival,challenger));break;
  case 'nextduel':map();arena(n);break;
  case 'mission':mission(n);break;
- case 'hero':W.manage(s,'select',n);save();heroes();break;
+ case 'hero':W.manage(s,'select',n);persist();heroes();break;
  case 'lead':{
-  W.manage(s,'select',n);save();
+  W.manage(s,'select',n);persist();
   for(const el of layer.querySelectorAll('.roster button'))el.classList.toggle('selected',el.dataset.a===action);
   const info=$('.panel-mission .artinfo');
   info.outerHTML=artInfo(n);
+  $('.panel-mission .study-now').outerHTML=studyButton();
   $('.panel-mission .artinfo').scrollIntoView({block:'nearest'});
   break
  }
- case 'choose':tip(W.choose(s,n));save();map();break;
+ case 'choose':{const option=W.decreeOptions(s)[n];if(!option||option.disabled)break;W.choose(s,n);persist();map();tip(option.title+' · '+option.desc);break}
  case 'fight':fight();break;
  case 'pause':pause();break;
  case 'retreat':retreat();break;
  case 'ending':ending();break;
  case 'heroes':heroes();break;
+ case 'study':{
+  const target=s.heroes[s.active].path<0?'.choices button':'.advanced button';
+  heroes();const choice=layer.querySelector(target);
+  choice?.focus({preventScroll:true});choice?.parentNode.scrollIntoView({block:'center'});break
+ }
  case 'logs':logs();break;
  case 'lord':lord();break;
  case 'camp':camp();break;
  case 'intel':intel();break;
  default:
   if(['path','branch','equip','recruit','train','feast','build','trade'].includes(a)){
-   const msg=W.manage(s,a,n);tip(msg);save();if(modal==='heroes')heroes();else camp()
+   const msg=W.manage(s,a,n);tip(msg);persist();if(modal==='heroes')heroes();else camp()
   }
  }
 }
-let pending;
+let pending,pendingSource='';
+function download(data){
+ const url=URL.createObjectURL(new Blob([JSON.stringify(data)],{type:'application/json'})),a=document.createElement('a');
+ a.href=url;a.download='洪武-'+W.ranks[data.chapter]+'-'+new Date().toISOString().slice(0,19).replace(/[-:T]/g,'')+'.json';
+ a.click();setTimeout(()=>URL.revokeObjectURL(url),4000)
+}
+function saveCard(data,label){
+ if(!data)return '';
+ const hero=data.heroes[data.active],stars=(data.duels||[]).reduce((n,d)=>n+(d?.stars||0),0);
+ const count=data.wins.reduce((a,b)=>a+b,0)+data.defeats;
+ return `<div class="save-card"><div class="save-place"><small>${label}</small><b>${W.ranks[data.chapter]} · ${stages[data.chapter]}</b></div>
+ <div class="save-detail">${face(data.active)}<div><div class="save-metrics"><span>${hero.name} ${W.level(hero)} 级</span><span>出战 ${count} 次</span>${data.chapter===5?'<span>演武 '+stars+' 星</span>':''}</div>
+ <small class="save-metrics"><span>银两 ${data.silver}</span><span>兵员 ${data.troops}</span><span>军心 ${data.morale}</span></small></div></div></div>`
+}
+function preview(data,source){
+ pending=data;pendingSource=source;
+ const isNew=source==='new',old=source==='backup';
+ const note=damaged?'原存档无法读取，确认后将替换损坏的存档。':
+  s?old?'恢复后，当前进度将成为备份，仍可换回。':'当前进度会保留为备份，可在游戏设置中找回。仅保留最近一次换档前的进度。':'确认后将使用这份进度。';
+ dialog('load',isNew?'另启新局':old?'找回备份':'恢复进度',
+  saveCard(s,'当前进度')+saveCard(data,isNew?'新征程 · '+modes[newDifficulty]:old?'上次备份':'导入文件')+
+  `<p class="dim">${note}</p><div class="actions">${btn('close','取消')}${old?btn('exportOld','导出备份'):''}${btn('load',isNew?'确认开局':'确认恢复','primary')}</div>`,true)
+}
+function replaceCampaign(data){
+ const previous=s,starting=modal==='start'||pendingSource==='new',priorError=storageFail;
+ s=data;
+ if(!save(true)){
+  if(storageFail==='changed'){s=previous;conflict();return}
+  if(previous||damaged){s=previous;storageFail=priorError;tip('写入失败，已保留原进度。请导出存档并检查可用空间');return}
+ }
+ if(starting&&prefs.diff!==newDifficulty){prefs.diff=newDifficulty;savePrefs()}
+ pending=null;pendingSource='';over=null;map();
+ if(storageFail)tip('本页无法自动保存，请在游戏设置中导出存档');
+ else if(!starting)tip('进度已恢复')
+}
+function conflict(){
+ let current=null;
+ try{const raw=localStorage.getItem(key);if(raw)current=loadSave(raw)}catch{}
+ const note=storageFail==='changed'?'本页的改动尚未保存。需要保留时，请先导出本页进度。':'本次操作未执行。读取最新进度后再继续。';
+ dialog('conflict','存档已变更',`<p>${current?'另一个页面更新了进度。':'原存档已移除或无法读取。'}${note}</p>`+
+  saveCard(s,'本页')+saveCard(current,'本机最新')+
+  `<div class="actions">${s?btn('export','导出本页'):''}${btn('latest',current?'读取最新':'回到首页','primary')}</div>`,true,'')
+}
+window.addEventListener('storage',e=>{
+ if(e.key!==key||storageFail||!outdated())return;
+ // The idle menu can follow another tab. Never replace a running game.
+ if(view==='title'&&!modal&&readCampaign())title()
+});
 $('#importFile').onchange=async e=>{
  const f=e.target.files?.[0];if(!f)return;
  e.target.value='';
  try{
-  if(f.size>150000)throw Error('过大');pending=loadSave(await f.text());
-  dialog('load','恢复进度',`<p>将恢复到「${W.ranks[pending.chapter]} · ${stages[pending.chapter]}」，并替换当前进度。</p><div class="actions">${btn('settings','取消')+btn('load','确认恢复','primary')}</div>`,true)
+  if(f.size>150000)throw Error('过大');
+  const data=loadSave(await f.text());if(modal==='settings')preview(data,'file')
  }catch{tip('这个文件不是有效的洪武存档')}
 };
 // A held attack may end over a newly opened report. Ignore the synthetic
@@ -531,7 +658,7 @@ document.addEventListener('click',e=>{
  if(e.detail>0&&downPanel!==layer.firstElementChild)return;
  const el=e.target.closest('button');if(!el){if(e.target===layer)dismiss();return}
  if(el.dataset.a!=='sound')unlock();if(el.disabled)return;
- if(el.dataset.intel){const msg=Intel.act(s,el.dataset.intel);sound('coin');W.norm(s);if(msg){tip(msg);if(!el.dataset.intel.startsWith('spy'))W.log(s,msg)}save();intel();return}
+ if(el.dataset.intel){if(outdated()){conflict();return}const msg=Intel.act(s,el.dataset.intel);sound('coin');W.norm(s);if(msg){tip(msg);if(!el.dataset.intel.startsWith('spy'))W.log(s,msg)}persist();intel();return}
  if(e.detail>0&&el.matches('.wheel .skill,.teammate'))return;
  if(el.dataset.a)send(el.dataset.a)
 });

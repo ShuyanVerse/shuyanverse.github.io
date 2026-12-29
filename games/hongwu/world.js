@@ -60,15 +60,39 @@ function log(s,msg){s.logs.unshift(msg);s.logs.length=Math.min(s.logs.length,45)
 function norm(s){s.morale=clamp(s.morale,20,100);s.renown=clamp(s.renown,0,100);s.food=Math.max(0,s.food);s.silver=Math.max(0,s.silver);s.troops=clamp(s.troops,3,18)}
 function pay(s,cost,food=0){if(s.silver<cost||s.food<food)return false;s.silver-=cost;s.food-=food;return true}
 const decrees=[
- ['流民叩营','暮色中数十户人家投奔义军。新募的兵也在等着分粮。',['开仓赈济','粮草 −20　威望 +12　军心 +6',0,-20,12,6,0],['招募乡勇','军士 +3　军心 −5',0,0,0,-5,3]],
- ['缴获的车马','商队献上车马。陆骁提议乘胜招兵，沈砚却担心军粮不足。',['留作军资','银两 +65　军心 +4',65,0,0,4,0],['运粮归仓','粮草 +85　威望 +4',0,85,4,0,0]],
- ['应天新政','城门重开，百姓盼着恢复市集。众将催促论功行赏。',['减赋兴市','威望 +15　粮草 +40',0,40,15,0,0],['犒赏三军','军心 +18　军士 +2',0,0,0,18,2]],
- ['战船余烬','鄱阳湖上，敌船残部举起白旗。',['收编水师','军士 +4　军心 −4',0,0,0,-4,4],['放归渔户','威望 +12　银两 +35',35,0,12,0,0]]
+ ['流民叩营','暮色中数十户人家投奔义军。新募的兵也在等着分粮。',['开仓赈济',{food:-20,renown:12,morale:6}],['招募乡勇',{troops:3,morale:-5}]],
+ ['缴获的车马','商队献上车马。陆骁提议乘胜招兵，沈砚却担心军粮不足。',['留作军资',{silver:65,morale:4}],['运粮归仓',{food:85,renown:4}]],
+ ['应天新政','城门重开，百姓盼着恢复市集。众将催促论功行赏。',['减赋兴市',{renown:15,food:40}],['犒赏三军',{morale:18,troops:2}]],
+ ['战船余烬','鄱阳湖上，敌船残部举起白旗。',['收编水师',{troops:4,morale:-4}],['放归渔户',{renown:12,silver:35}]]
 ];
+const decreeLabels={silver:'银两',food:'粮草',renown:'威望',morale:'军心',troops:'军士'};
+// Preview and settlement use the same capped amounts. Excess recruits drill with the army.
+function decreePlan(s){
+ const event=decrees[s.decrees.length];
+ if(!event||s.decrees.length>=s.chapter)return [];
+ return event.slice(2).map(([title,reward])=>{
+  const after={},parts=[];
+  for(const k of Object.keys(decreeLabels))after[k]=s[k]+(reward[k]||0);
+  const short=after.food<0,practice=Math.max(0,after.troops-18)*10;
+  norm(after);
+  for(const k of Object.keys(reward)){
+   const delta=after[k]-s[k];
+   if(delta)parts.push(decreeLabels[k]+(delta>0?' +':' −')+Math.abs(delta));
+   if(k==='troops'&&practice)parts.push((delta?'余员':'满员')+'转操练 +'+practice)
+  }
+  const gain=practice>0||Object.keys(reward).some(k=>after[k]>s[k]);
+  const reason=short?'粮草不足，需 '+(-reward.food):!gain?'威望、军心已满':'';
+  return {title,desc:reason||parts.join('　'),disabled:!!reason,after,practice}
+ })
+}
+function decreeOptions(s){return decreePlan(s).map(({title,desc,disabled})=>({title,desc,disabled}))}
 function choose(s,i){
- const event=decrees[s.decrees.length];if(!event||s.decrees.length>=s.chapter||![0,1].includes(i))return;
- const [title,_,silver,food,rep,mor,troop]=event[i+2];if(s.food+food<0)return '粮草不足，可选择另一项。';
- s.silver+=silver;s.food+=food;s.renown+=rep;s.morale+=mor;s.troops+=troop;s.decrees.push(i);s.lord.rule+=20;norm(s);log(s,event[0]+' · '+title);return title
+ if(![0,1].includes(i))return;
+ const option=decreePlan(s)[i];if(!option)return;
+ if(option.disabled)return option.desc;
+ const event=decrees[s.decrees.length];
+ Object.assign(s,option.after);s.army.practice+=option.practice;
+ s.decrees.push(i);s.lord.rule+=20;log(s,event[0]+' · '+option.title);return option.title
 }
 function manage(s,k,n){
  const h=s.heroes[s.active];let msg='';
@@ -140,6 +164,7 @@ function deploy(s,m){
 function settle(s,m,r){
  if(m.duel)return {duel:true,record:scoreDuel(s,m,r)};
  const beforeTroops=s.troops;
+ let recruits=0;
  const advanced=r.win&&!m.side&&m.id===s.chapter,first=!s.wins[m.id],rows=[],newcomers=[];
  const report=(k,v)=>rows.push([k,v]);
  if(r.breaks){const bonus=5*Math.min(3,r.breaks);s.lord.wit+=bonus;report('破招 '+r.breaks+' 次','谋略 +'+bonus)}
@@ -168,15 +193,15 @@ function settle(s,m,r){
    const n=m.id-5;report('获得奇珍',gear[n][0]+' · '+gear[n][2]);if(s.heroes[s.active].gear===-1)s.heroes[s.active].gear=n;
   }
   if(advanced){
-   s.chapter++;s.troops+=2;
+   s.chapter++;recruits=Math.min(2,18-s.troops);s.troops+=recruits;
    if(s.chapter<=3){const h=s.heroes[s.chapter];h.open=true;h.art=25*s.chapter;h.lead=18*s.chapter;newcomers.push(h.name);report('武将来投',h.name+' · '+weapons[s.chapter]);}
    Intel.onWin(s);
   }
   log(s,m.name+' · 斩敌 '+r.kills+'，'+(advanced?'晋为'+ranks[s.chapter]:m.side&&first?'获得'+gear[m.id-5][0]:'凯旋'));
  }
  norm(s);
- if(r.losses||advanced)report('归营兵员',beforeTroops+' → '+s.troops+' 人'+(advanced?'　含新募乡勇':''));
+ if(r.losses||advanced)report('归营兵员',beforeTroops+' → '+s.troops+' 人'+(recruits?'　新募 '+recruits+' 人':advanced?'　已满编':''));
  return {rows,advanced,newcomers}
 }
-return {duel,duelStats,duelOrder,validDuels,arts,tactics,branches,canStudy,deploy,missions,heroNames,traits,kinds,weapons,ranks,campNames,deeds,styles,gear,level,lordLevel,armyLevel,init,log,norm,manage,stats,settle,unlocks,decrees,choose,clamp};
+return {duel,duelStats,duelOrder,validDuels,arts,tactics,branches,canStudy,deploy,missions,heroNames,traits,kinds,weapons,ranks,campNames,deeds,styles,gear,level,lordLevel,armyLevel,init,log,norm,manage,stats,settle,unlocks,decrees,decreeOptions,choose,clamp};
 })();
