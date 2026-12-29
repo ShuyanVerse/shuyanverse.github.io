@@ -162,7 +162,7 @@ function settings(){
 function help(){
  dialog('help','征战指南',`<div class="guide"><div><h3>亲自出战</h3>${[
  ['WASD / 方向键','移动武将'],['J / 点敌人','按住追击连打，点敌锁定'],['空格','闪避，方向可自选'],['Q','横扫、突斩、箭雨或护阵'],['E','击鼓，振奋七秒并治疗将士'],['R','服药，每战两次'],['1 – 4','切换在场武将'],['Esc','暂停或返回']].map(([k,v])=>`<div class="between"><kbd>${k}</kbd><span>${v}</span></div>`).join('')}</div>
- <div><h3>调兵遣将</h3><p>头像左上角的数字是绝技冷却秒数，金菱表示已就绪。换将会保留各人的冷却。陆骁和柳青鸾可先点选敌人再出招，附近有首领正在蓄力时，优先破招。</p><p>触屏拖动战场即可移动，松手停步。长按普攻可自动追击，同时拖动能控制走位。脚下出现红区时，松开方向再闪避，会沿青色箭头脱险。长按普攻会等这招落下后再追击。想马上追击可松开再按。</p><p>亲战、指挥和暂停布阵时都能击鼓。绿色数字表示可治疗人数。七秒内我军普攻伤害提高 35%，所受伤害降低 22%。将士立即回复自身气血上限的 15%，实际回血者脚边亮起绿十字。粮车只减伤。战鼓冷却十八秒，主将习得「擂鼓」可缩短到十二秒。</p><p>按 <kbd>Tab</kbd> 拉远视角，战场放慢到一成速度。空格暂停布阵，切回亲战恢复常速。点地面移师，青旗标出目的地，红旗提示该处有危险。再点「固守」守住旗位，护粮时按 F 或点「追击弓手」，可锁定瞄准粮车的弓手。走位即可取消。「守粮」让部队回防粮车，粮车减伤两成。断粮箭来袭时，车旁的主将可以用青色亮起的绝技截箭。截箭只保护粮车，你仍需避开红圈。</p><p>指挥时点「集火」或按 <kbd>G</kbd>，可锁定主将附近的敌人，首领出现后改攻首领。首领蓄力时，用绝技命中或趁三名听令友军近身时再次下令「集火」破招。成功后有 1.6 秒反击时间，伤害增加五成。</p><p>将领抗命时，头像会显示剩余秒数。这时可以换将并切回亲战来接管。积案和误判可能导致抗命、扣兵。可在密报阁安抚将领或收回兵权。密报阁中三条线索有一条是假的，可交叉查证。</p>
+ <div><h3>调兵遣将</h3><p>头像左上角的数字是绝技冷却秒数，金菱表示已就绪。换将会保留各人的冷却。陆骁和柳青鸾可先点选敌人再出招，附近有首领正在蓄力时，优先破招。</p><p>触屏拖动战场即可移动，松手停步。长按普攻可自动追击，同时拖动能控制走位。脚下出现红区时，松开方向再闪避，会沿青色箭头脱险。长按普攻会等这招落下后再追击。想马上追击可松开再按。</p><p>亲战、指挥和暂停布阵时都能击鼓。绿色数字表示可治疗人数。七秒内我军普攻伤害提高 35%，所受伤害降低 22%。将士立即回复自身气血上限的 15%，实际回血者脚边亮起绿十字。粮车只减伤。战鼓冷却十八秒，主将习得「擂鼓」可缩短到十二秒。</p><p>按 <kbd>Tab</kbd> 拉远视角，战场放慢到一成速度。空格暂停布阵，切回亲战恢复常速。按住 J 或「普攻」切到指挥，切回后会继续连打。中途松开就会停止。触屏上可用另一根手指调速、换将或下令。点地面移师，青旗标出目的地，红旗提示该处有危险。再点「固守」守住旗位，护粮时按 F 或点「追击弓手」，可锁定瞄准粮车的弓手。走位即可取消。「守粮」让部队回防粮车，粮车减伤两成。断粮箭来袭时，车旁的主将可以用青色亮起的绝技截箭。截箭只保护粮车，你仍需避开红圈。</p><p>指挥时点「集火」或按 <kbd>G</kbd>，可锁定主将附近的敌人，首领出现后改攻首领。首领蓄力时，用绝技命中或趁三名听令友军近身时再次下令「集火」破招。成功后有 1.6 秒反击时间，伤害增加五成。</p><p>将领抗命时，头像会显示剩余秒数。这时可以换将并切回亲战来接管。积案和误判可能导致抗命、扣兵。可在密报阁安抚将领或收回兵权。密报阁中三条线索有一条是假的，可交叉查证。</p>
  <h3>从乡勇到开国</h3><p>红印为下一场主线，青印通往志怪秘境。完成五场主线回到应天登基。败退保留历练，可重打，已克复的地点可再战。通关后可在「演武台」单挑首领，每名武将分别记录最高星级和最快时间。</p><p>军营里点「武将操练」可先择将查看收益。等级落后的武将多得 27 点历练。查看列传、训练和修习都保留原主将。二级后进「武将」选流派，四级且胜两场可选进阶。攻城要打破城门，护粮战要保住粮车。脚下见红圈请及时闪避，拾取绿色药包回血。</p></div></div>
  <div class="actions">${btn(view==='battle'?'pause':'close','我知道了','primary')}</div>`,false,view==='battle'?'pause':'close')
 }
@@ -318,7 +318,7 @@ function camp(){
  <div class="between footnote"><small>军伍历练 ${W.trainingPlan(s).before.armyXP} / 100 · 落后最高等级的武将多得 27 历练</small>${btn('heroes','武将培养')}</div>`)
 }
 function intel(){dialog('intel','密报阁',Intel.render(s))}
-function logs(){dialog('logs','征战纪事',`<p>出战 ${s.wins.reduce((a,b)=>a+b,0)+s.defeats} 次　·　军令 ${s.orders} 道　·　平定 ${s.chapter} 地</p><div class="chronicle">${s.logs.map(t=>`<div>${esc(t)}</div>`).join('')}</div>`,true)}
+function logs(){dialog('logs','征战纪事',`<p>出战 ${s.wins.reduce((a,b)=>a+b,0)+s.defeats} 次 · 军令计功 ${s.orders} 道 · 平定 ${s.chapter} 地</p><div class="chronicle">${s.logs.map(t=>`<div>${esc(t)}</div>`).join('')}</div>`,true)}
 function ending(){
  dialog('ending','洪武元年',`<div class="sovereign coronation"><div><small>应天　·　公元 1368 年</small><h3>大明开国</h3></div></div>
  <p>正月，朱元璋登基，定国号大明，建元洪武。诏书从应天送到濠州，村口那条泥路上，乡人挑着新米赶集。</p>
@@ -394,7 +394,7 @@ function duelResult(m,r,c){
   <div class="actions">${btn('arena','选对手')}${btn('duelfight','再挑战',r.win&&next!==undefined?'':'primary')}${r.win&&next!==undefined?btn('nextduel:'+next,'下一位'+ic('right',16),'primary'):''}</div>`,true,'arena')
 }
 
-function clearBattle(){cancelAnimationFrame(frame);if(match)Fx.clear();match=null}
+function clearBattle(){cancelAnimationFrame(frame);if(match){match.resetInput?.();Fx.clear()}match=null}
 function finish(m,r){
  const conclusion=W.settle(s,m,r);over={m,r,conclusion};persist();clearBattle();view='report';music();showResult()
 }
@@ -442,11 +442,12 @@ function showResult(){
  const {m,r,conclusion:c}=over;
  if(m.duel){duelResult(m,r,c);return}
  const active=s.heroes[s.active],study=studyLabel(active);
- dialog('result',m.name+' · 战报',`<div class="summary"><div class="eyebrow">${m.place}　·　${Math.floor(r.time)} 秒</div><h3>${r.win?'大捷':'兵退重整'}</h3><div class="battle-tally"><span>击退 ${r.kills} 人</span><span>士兵退阵 ${r.losses} 人</span><span title="每 1.2 秒最多计一次，每场最多九道">军令 ${r.orders} 道</span></div></div>
+ dialog('result',m.name+' · 战报',`<div class="summary"><div class="eyebrow">${m.place}　·　${Math.floor(r.time)} 秒</div><h3>${r.win?'大捷':'兵退重整'}</h3><div class="battle-tally"><span>击退 ${r.kills} 人</span><span>士兵退阵 ${r.losses} 人</span><span>下令 ${r.issued} 次</span></div></div>
  ${musterReport(m,r,c.roster)}
  ${!r.win?`<p>${retreatAdvice(m,r)}已保留本次历练。</p>`:c.advanced?`<p>主公晋为「${W.ranks[s.chapter]}」。${s.chapter===5?'班师应天，准备登基。':'密报阁收到一封新的军情。'}</p>`:''}
  ${study?`<div class="study-tip">${ic('book',17)}<span>${active.name} ${W.level(active)} 级 · ${r.win?'下次出征':'再战前'}可免费${study}。</span></div>`:''}
  ${r.refusals?.length?`<div class="study-tip refused-tip">${ic('flag',17)}<span>${r.refusals.map(esc).join('、')}曾抗命。回营后可到密报阁查案、安抚或收符。</span></div>`:''}
+ ${r.issued>r.orders?`<p class="dim">下令 ${r.issued} 次，${r.orders} 道计功。战场每过 1.2 秒可再计一道，上限九道。</p>`:''}
  <div class="reward">${c.rows.filter(([k])=>k!=='归营兵员').map(([k,d])=>`<div class="between"><b>${k}</b><span>${d}</span></div>`).join('')}</div>
  <div class="actions">${!r.win?btn('map','返回营地')+(study?studyButton():'')+btn('fight','再战','primary'):btn(c.advanced&&s.chapter===5?'ending':'map',c.advanced&&s.chapter===5?'应天登基':c.advanced?'军帐议事':'返回舆图','primary')}</div>`,true,'')
  const book=$('.muster'),body=$('.paperbody');
@@ -499,11 +500,32 @@ function fight(m=W.missions[selected]){
  const scale=m.duel?1:[1.32,2.05,2.64,2.15,3.35,1.45,2.55,2.35][m.id]*[.76,1,1.12][prefs.diff];
  const b=Battle.create(s,m,r=>finish(m,r),alert,scale);match=b;
  const render=battlefield(canvas,b,image);
- const stick=$('.joystick'),thumb=stick.querySelector('i'),hit=$('[data-a="KeyJ"]');
+ const stage=$('.stage'),stick=$('.joystick'),thumb=stick.querySelector('i'),hit=$('[data-a="KeyJ"]'),hitLabel=hit.querySelector('span');
+ hit.setAttribute('aria-keyshortcuts','J');
+ const movement=['KeyA','KeyD','KeyW','KeyS','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'];
+ // Only uninterrupted holds started in direct control survive a command.
+ // Never replay the initial strike: that would override an evasive roll.
+ const held=new Set();
  let drag=null,attackId=null;
  const releaseMove=()=>{drag=null;stick.hidden=true;b.player.stick=null};
- const releaseAttack=()=>{attackId=null;hit.classList.remove('pressed');b.keys.delete('mouse')};
- b.resetInput=()=>{releaseMove();releaseAttack();b.keys.clear();b.player.pursuit=null};
+ function syncHolds(){
+  b.keys.clear();
+  if(!b.view.command)for(const k of held)b.keys.add(k);
+  const attacking=b.keys.has('KeyJ')||b.keys.has('mouse');
+  hit.classList.toggle('pressed',attacking);
+  write(hitLabel,attacking?'连打':'普攻')
+ }
+ function releaseAttack(){attackId=null;held.delete('mouse');syncHolds()}
+ b.resetInput=()=>{releaseMove();held.clear();releaseAttack();b.player.pursuit=null};
+ b.keyUp=k=>{if(held.delete(k))syncHolds()};
+ b.input=(k,keyboard=false)=>{
+  if(keyboard&&(k==='KeyJ'||movement.includes(k))){
+   if(b.view.command)return;
+   held.add(k);syncHolds()
+  }
+  b.action(k);
+  if(k==='Tab'&&!m.duel){releaseMove();syncHolds()}
+ };
  canvas.onpointerdown=e=>{
   if(modal||match!==b||e.button!==0||drag)return;
   const p=render.target(e.clientX,e.clientY);
@@ -530,19 +552,21 @@ function fight(m=W.missions[selected]){
  canvas.onlostpointercapture=canvas.onpointercancel=e=>{if(drag?.id===e.pointerId)releaseMove()};
  // Browsers can omit a click for a second finger while the first is held.
  // Trigger combat actions on contact. Keyboard activation still uses click.
- for(const el of document.querySelectorAll('.wheel .skill:not([data-a="KeyJ"]),.teammate,.chase-archer,.changemode,.orders [data-a="focus"]')){
+ for(const el of document.querySelectorAll('.stage button:not([data-a="KeyJ"])')){
   el.onpointerdown=e=>{
    if(e.button!==0||modal||match!==b||el.disabled)return;
-   if(el.dataset.a==='Tab')b.resetInput();
-   b.action(el.dataset.a)
+   if(el.dataset.a==='pause')pause();else b.input(el.dataset.a)
   }
  }
  hit.onpointerdown=e=>{
-  if(modal||match!==b||attackId!==null||e.button!==0)return;
-  attackId=e.pointerId;hit.setPointerCapture(e.pointerId);hit.classList.add('pressed');b.keys.add('mouse');b.action('KeyJ')
+  if(modal||match!==b||b.view.command||attackId!==null||e.button!==0)return;
+  // The attack button disappears during orders. Keep its contact on the stage.
+  stage.setPointerCapture(e.pointerId);attackId=e.pointerId;
+  held.add('mouse');syncHolds();b.action('KeyJ')
  };
- hit.onpointerup=hit.onpointercancel=hit.onlostpointercapture=e=>{if(e.pointerId===attackId)releaseAttack()};
- $('.stage').oncontextmenu=e=>e.preventDefault();
+ stage.onpointerup=stage.onpointercancel=e=>{if(e.pointerId===attackId)releaseAttack()};
+ stage.onlostpointercapture=e=>{if(e.target===stage&&e.pointerId===attackId)releaseAttack()};
+ stage.oncontextmenu=e=>e.preventDefault();
  let prev=-1,prevMode=null;
  const bossBar=$('#bossLife'),hp=$('#hpfill'),info=$('#bhealth'),goal=$('#goal'),cue=$('#cue'),hint=$('.hintline');
  const chase=$('.chase-archer'),modeKey=$('.changemode');
@@ -615,7 +639,8 @@ function fight(m=W.missions[selected]){
     if(v.command)orders.append(drumKey);
     else wheel.insertBefore(drumKey,wheel.lastElementChild)
    }
-   if(modeKey)modeKey.textContent=(v.command?'亲战':'指挥')+'　Tab';$('.stage').classList.toggle('strategic',v.command)
+   if(modeKey)modeKey.textContent=navigator.maxTouchPoints?(v.command?'返回亲战':'战场指挥'):(v.command?'亲战':'指挥')+'　Tab';
+   stage.classList.toggle('strategic',v.command)
   }
   const counter=b.canCounter(boss);
   const other=!counter&&boss?.cast&&!v.command&&b.party.find(u=>u&&u!==g&&b.canCounter(boss,u));
@@ -694,10 +719,10 @@ function fight(m=W.missions[selected]){
     g.ward>0?'护阵减伤三成 · '+Math.ceil(g.ward)+' 秒':
     v.war>0?'普攻 +35% · 承伤 −22%':
     m.duel&&!b.report.breaks&&v.won===null?(touch?'长按普攻 · 亮起时点'+W.arts[g.skin].verb+'破甲':'按住 J 追击 · 绝技亮起时按 Q 破甲'):
-    touch&&v.time<7&&!v.cart?'拖动移动 · 长按普攻追击':''));
+    touch&&v.time<7&&!v.cart?(held.has('mouse')?'连打中 · 另一指拖动走位':'拖动移动 · 长按普攻追击'):''));
   if(chase){
    const target=b.raider();
-   const hide=!target||v.manual?.target===target||!!hint.textContent||!!b.player.stick||['KeyA','KeyD','KeyW','KeyS','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].some(k=>b.keys.has(k));
+   const hide=!target||v.manual?.target===target||!!hint.textContent||!!b.player.stick||movement.some(k=>b.keys.has(k));
    if(chase.hidden!==hide)chase.hidden=hide
   }
   if(v.gate&&b.objective.hp>0&&b.units.every(u=>u.ally||u.fixed||u.hp===0)&&v.wave>0&&v.time-stalled>9){alert('城门未破 · 点击城门或命全军出击');stalled=v.time}
@@ -705,7 +730,7 @@ function fight(m=W.missions[selected]){
   cue.hidden=now>cueUntil;
  }
  let last=performance.now(),frozen=null;
- b.resize=()=>{render.resize();frozen=null};
+ b.resize=()=>{releaseMove();releaseAttack();render.resize();frozen=null};
  function loop(t){
   if(match!==b)return;
   const dt=Math.min(.1,(t-last)*.001);last=t;
@@ -760,7 +785,7 @@ function dismiss(){
 }
 function send(action){
  const [a,val]=action.split(':'),n=Number(val);
- if(match&&!modal&&!['pause','sound','full'].includes(a)){if(a==='Tab')match.resetInput();match.action(a);return}
+ if(match&&!modal&&!['pause','sound','full'].includes(a)){match.input(a);return}
  if(['new','load','map','hero','appoint','drill','lead','choose','fight','duelfight','duels','path','branch','equip','recruit','train','feast','build','trade'].includes(a)&&outdated()){conflict();return}
  if(!['fight','close','sound','opt','train'].includes(a))sound('click');
  if(modal==='mission'&&['camp','intel','study'].includes(a))returnToBattlePlan={scout:$('.scout').open,top:$('.paperbody').scrollTop};
@@ -914,7 +939,7 @@ document.addEventListener('click',e=>{
  const el=e.target.closest('button');if(!el){if(e.target===layer)dismiss();return}
  if(el.dataset.a!=='sound')unlock();if(el.disabled)return;
  if(el.dataset.intel){if(outdated()){conflict();return}const msg=Intel.act(s,el.dataset.intel);sound('coin');W.norm(s);if(msg){tip(msg);if(!el.dataset.intel.startsWith('spy'))W.log(s,msg)}persist();intel();return}
- if(e.detail>0&&el.matches('.wheel .skill,.orders .drum,.teammate,.chase-archer,.changemode,.orders [data-a="focus"]'))return;
+ if(e.detail>0&&el.matches('.stage button'))return;
  if(el.dataset.a)send(el.dataset.a)
 });
 document.addEventListener('keydown',e=>{
@@ -929,10 +954,10 @@ document.addEventListener('keydown',e=>{
  }
  if(k==='Escape'){if(match)pause();else if(view==='map')title();return}
  if(match&&['ArrowRight','ArrowLeft','ArrowUp','ArrowDown','KeyJ','KeyW','KeyA','KeyS','KeyD','KeyQ','KeyE','KeyR','KeyF','KeyG','Space','Tab','Digit1','Digit2','Digit3','Digit4'].includes(k)){
-  e.preventDefault();if(k==='Tab'&&!e.repeat)match.resetInput();match.keys.add(k);if(!e.repeat)match.action(k)
+  e.preventDefault();if(!e.repeat)match.input(k,true)
  }
 });
-document.addEventListener('keyup',e=>match?.keys.delete(e.code));
+document.addEventListener('keyup',e=>match?.keyUp(e.code));
 window.addEventListener('resize',()=>match?.resize?.());
 window.addEventListener('blur',()=>{match?.resetInput?.();if(match&&!modal)pause()});
 document.addEventListener('visibilitychange',()=>{music();if(document.hidden&&match&&!modal)pause()});

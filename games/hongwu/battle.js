@@ -21,7 +21,7 @@ function create(s,m,finish,notify,difficulty=1){
  const units=[],bolts=[],strokes=[],zones=[],loot=[],labels=[],party=[],keys=new Set(),player={};
  const duel=!!m.duel,gate=!duel&&m.scene==='wall',cart=!duel&&m.id===1;
  if(duel)difficulty=1;
- const report={drums:0,drumHealing:0,warded:0,breaks:0,intercepts:0,time:0,orders:0,refusals:[],wounded:[],casualties:[],saved:0,kills:0,losses:0,dodges:0,cart:0,performance:s.heroes.map(()=>({used:false,taken:0,damage:0,dodges:0,kills:0,lead:0}))};
+ const report={drums:0,drumHealing:0,warded:0,breaks:0,intercepts:0,time:0,issued:0,orders:0,refusals:[],wounded:[],casualties:[],saved:0,kills:0,losses:0,dodges:0,cart:0,performance:s.heroes.map(()=>({used:false,taken:0,damage:0,dodges:0,kills:0,lead:0}))};
  let time=0,flash=0,shake=0,ready=1,fire=4,wave=0,next=-1,won=null,done=false,command=false,rate=1,order='push',manual=null,meds=duel?1:2,beat=null,drum=0,war=0,parry=0,zoom=1,streak=0,streakCD=0,holding=0,unitId=1,hover=null;
  const resistance=s.heroes.map((h,i)=>h.open&&!duel?Intel.refuse(s,i):0);
  const active=duel?m.hero:s.active,stats=duel?World.duelStats(active):World.stats(s,active);
@@ -502,6 +502,8 @@ function create(s,m,finish,notify,difficulty=1){
    }
    u.lastOrder=time
   }
+  // Count every order sent, even when rapid revisions share one reward.
+  report.issued++;
   if(!parry){report.orders=Math.min(report.orders+1,9);parry=1.2}
   const rejected=party.filter(u=>life(u)&&u.refuse>0).map(u=>u.name);
   const prefix=rejected.length?rejected.join('、')+'抗命 · ':'军令 · ';
@@ -521,7 +523,8 @@ function create(s,m,finish,notify,difficulty=1){
   if(won!==null||done||duel&&report.kills)return;
   if(duel&&(k==='Tab'||k==='KeyE'||k.startsWith('Digit')))return;
   if(k==='Tab'){
-   command=!command;manual=null;player.waitFor=player.pursuit=player.stick=null;keys.clear();rate=command?.1:1;
+   // Switching views is not a new attack. Keep waiting for a dodged strike.
+   command=!command;manual=null;player.pursuit=player.stick=null;keys.clear();rate=command?.1:1;
    const boss=command&&units.find(u=>u.boss&&life(u)&&u.cast);
    const cue=boss&&nearby(boss)>=3?'指挥 · 集火打断'+boss.cast:'指挥 · 点击地面调兵';
    event(command?cue:'亲战 · '+general.name);Fx.sound('order');return
