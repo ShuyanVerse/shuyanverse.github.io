@@ -195,3 +195,14 @@ a,button,input{-webkit-tap-highlight-color:transparent}
  #arena .sg-end section{gap:5px;padding:10px 6px}
  #arena .sg-end strong{font-size:19px}
 }
+
+/* The campaign draws its own responsive HUD and has independent audio controls. */
+#gameplay.hongwu[open]{width:100%;height:100dvh;max-height:100dvh;display:flex;flex-direction:column;border:none;border-radius:0;overflow:hidden;background:#121a19}
+#gameplay.hongwu .game-bar{padding:5px 14px;gap:12px;background:#101918;color:#f2dfbd;border-bottom:1px solid #a684515e}
+#gameplay.hongwu .game-bar h2{font-size:16px;letter-spacing:.1em}
+#gameplay.hongwu .game-bar a{margin-left:auto;color:#ead5b3;font-size:14px;padding:7px}
+#gameplay.hongwu #close{background:#23302e;color:#f1dca9;border-color:#8e784d;width:35px;height:35px}
+#gameplay.hongwu #best,#gameplay.hongwu .game-bar .audio{display:none}
+#gameplay.hongwu #arena{max-width:none;width:100%;min-height:0;flex:1;margin:0}
+#gameplay.hongwu iframe{width:100%;height:100%;border:0;display:block}
+@media(max-height:500px){#gameplay.hongwu .game-bar{padding-block:1px}#gameplay.hongwu #close{width:30px;height:30px}}

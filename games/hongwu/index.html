@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#172522"><link rel="icon" href="../../assets/planet.svg">
+<meta name="description" content="招募四将，调查密报，亲自上阵或切换指挥。从濠州起兵，一路打到应天登基。">
+<meta property="og:image" content="https://shuyanverse.github.io/assets/hongwu.webp">
+<title>洪武 · 从布衣到帝王</title>
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="intel.css">
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<filter id="rough"><feTurbulence type="fractalNoise" baseFrequency=".048 .096" numOctaves="3" seed="5" result="t"/><feDisplacementMap in="SourceGraphic" in2="t" scale="6"/></filter>
+<filter id="ink"><feTurbulence type="fractalNoise" baseFrequency=".046 .18" numOctaves="4" seed="12" result="grain"/><feDisplacementMap in="SourceGraphic" in2="grain" scale="7" xChannelSelector="R" yChannelSelector="G"/></filter>
+</defs></svg>
+<main id="app"></main>
+<div id="layer" hidden></div><div id="toast" role="status"></div>
+<input id="importFile" type="file" accept=".json,application/json" hidden>
+<script src="intel.js"></script>
+<script src="world.js"></script>
+<script src="fx.js"></script>
+<script src="fighters.js"></script>
+<script src="battle.js"></script>
+<script src="draw.js"></script>
+<script src="game.js"></script>
+</body></html>

@@ -1,0 +1,153 @@
+/* 独立卷宗，适配营帐弹窗和窄屏。 */
+.ig-sheet {
+  --ig-gold:#e6c58c;
+  --ig-soft:#c0b99f;
+  --ig-paper:#f4ecdb;
+  --ig-line:rgba(204,177,120,.33);
+  --ig-ink:#142724;
+  --ig-red:#eca08b;
+  container: intel-sheet / inline-size;
+  color:var(--ig-paper);
+  font: 15px/1.65 "Songti SC","STSong","Noto Serif SC","SimSun",serif;
+  text-align:left;
+  flex:1 1 auto;
+  min-width:0;
+  width:100%;
+  overflow-wrap:anywhere;
+}
+.ig-sheet * {box-sizing:border-box}
+.ig-sheet :is(p,h3,nav) {margin:0;padding:0}
+.ig-sheet button {
+  appearance:none; -webkit-appearance:none;
+  position:relative; display:inline-flex; align-items:center; justify-content:center;
+  margin:0; border-radius:2px;
+  min-height:38px; padding:7px 16px; color:var(--ig-gold); line-height:1.5;
+  border:1px solid rgba(217,183,116,.49); background:rgba(163,127,66,.105);
+  box-shadow:none; text-shadow:none;
+  font:600 15px/1.5 "Songti SC","STSong","Noto Serif SC","SimSun",serif;
+  letter-spacing:.06em; cursor:pointer;
+  transition:background-color .18s,color .18s,border-color .18s;
+  width:auto;height:auto; min-width:0; white-space:normal;
+}
+.ig-sheet button::before,.ig-sheet button::after {content:none}
+.ig-sheet button:focus-visible {outline:2px solid #f5dfb0;outline-offset:2px}
+.ig-sheet button:not(:disabled):hover {color:#fff4db;background-color:rgba(190,143,68,.22);border-color:#d6b87d}
+.ig-sheet button:disabled {cursor:default;opacity:.67;color:var(--ig-soft);border-color:var(--ig-line);background:none}
+.ig-sheet .ig-tabs {
+  display:flex; flex-flow:row wrap; align-items:stretch; gap:4px 6px;
+  padding:0 0 10px;
+}
+.ig-sheet .ig-tab {
+  border:1px solid transparent; background:none; gap:.55em;
+  color:#d4c7ad; padding:6px 13px; font-size:14px; min-height:33px;
+}
+.ig-sheet .ig-tab > span {color:var(--ig-red);font-size:10px}
+.ig-sheet .ig-tab.ig-record > span {color:#99bbac;font-size:13px}
+.ig-sheet .ig-tab[aria-pressed=true] {border-color:var(--ig-line);background:rgba(194,151,75,.135);color:#f5d29a}
+.ig-sheet .ig-dispatch,.ig-sheet .ig-judgement {
+  display:grid; grid-template-columns:max-content minmax(0,1fr);
+  column-gap:19px; align-items:start;
+  border-block:1px solid var(--ig-line);
+  padding:17px 20px 18px;
+  background:
+   radial-gradient(ellipse at 0 0,rgba(158,68,47,.14),transparent 60%),
+   repeating-linear-gradient(115deg,rgba(255,247,201,.015),rgba(255,247,201,.015) 1px,transparent 1px,transparent 5px),
+   linear-gradient(95deg,rgba(177,150,91,.095),rgba(177,150,91,.01));
+}
+.ig-sheet .ig-kicker {display:flex; align-items:center; flex-wrap:wrap; justify-content:space-between; gap:2px 12px; color:var(--ig-gold);letter-spacing:.09em;font-size:13px}
+.ig-sheet .ig-kicker > span+span {font-variant-numeric:tabular-nums}
+.ig-sheet .ig-seal {
+  display:grid;place-items:center;
+  writing-mode:vertical-rl;transform:rotate(-3deg);justify-self:center;
+  width:34px;height:59px;padding:3px 0 1px;margin-top:4px;line-height:1;
+  font:600 19px/1 "Kaiti SC","STKaiti","KaiTi",serif;
+  letter-spacing:.13em;color:#ffe4c0;
+  background:#973626;
+  border-radius:4px; border:1px solid #d7795c;
+  box-shadow:inset 0 0 0 2px #79291f,inset 0 0 0 3px rgba(255,218,175,.56);
+}
+.ig-sheet .ig-dispatch h3 {font:600 clamp(19px,3.2cqw,24px)/1.4 "Songti SC","STSong","Noto Serif SC","SimSun",serif; letter-spacing:.07em;color:#fff2d4; margin:.2em 0 .35em}
+.ig-sheet :is(.ig-dispatch,.ig-clue,.ig-judgement) p {font-size:15px;line-height:1.75;letter-spacing:.025em;color:#e7e3d4}
+.ig-sheet .ig-evidence {display:grid;grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px;margin-block:16px}
+.ig-sheet .ig-clue {
+  display:flex;flex-direction:column;align-items:stretch;
+  padding:14px 16px; gap:11px;min-width:0;
+  border:1px solid rgba(195,170,120,.26);
+  background:linear-gradient(125deg,rgba(62,90,78,.21),rgba(10,21,22,.26));
+}
+.ig-sheet .ig-clue .ig-line {display:flex;align-items:center;gap:10px;font-size:16px;letter-spacing:.04em;color:#f6ddae}
+.ig-sheet .ig-line svg {width:24px;height:24px;display:block;flex:none;color:var(--ig-gold)}
+.ig-sheet .ig-clue button {width:100%;padding:5px 8px;min-height:36px;margin-top:auto;gap:.55em;font-size:14px}
+.ig-sheet .ig-clue p {font-size:14px;line-height:1.7}
+.ig-sheet .ig-clue small {
+  margin-top:auto; display:flex;align-items:center;justify-content:flex-end;gap:10px;
+  font-size:13px;line-height:1.4;letter-spacing:.12em;color:var(--ig-soft);
+}
+.ig-sheet .ig-clue small::before {content:"";display:block;flex:1;height:1px;background:var(--ig-line)}
+.ig-sheet .ig-open small {color:#b3d5bc}
+.ig-sheet .ig-false {border-color:rgba(211,100,79,.58);background:rgba(129,50,36,.13)}
+.ig-sheet .ig-false small {color:#ffad99}
+.ig-sheet .ig-guide {display:flex; align-items:flex-start; gap:13px; font-size:14px;line-height:1.65; color:#ddd3b8}
+.ig-sheet .ig-guide b {flex:none;display:inline-block;border:1px solid rgba(202,171,107,.49);font-size:13px;letter-spacing:.14em;padding:0 8px;color:var(--ig-gold)}
+.ig-sheet .ig-verdict {
+  display:grid; grid-template-columns:minmax(0,1fr) auto auto; gap:12px; align-items:center;
+  padding-top:15px; margin-top:16px;border-top:1px solid var(--ig-line);
+}
+.ig-sheet .ig-verdict > div {color:var(--ig-soft);font-size:13px}
+.ig-sheet .ig-verdict button {min-height:43px; min-width:140px; border-color:#8dbc9d; color:#d6f0db; background-color:rgba(58,117,95,.30)}
+.ig-sheet .ig-verdict button:not(:disabled):hover {background-color:#366d59;border-color:#add7ba}
+.ig-sheet .ig-verdict button.ig-punish {color:#ffcebe;background-color:rgba(142,50,38,.34);border-color:#c1755f}
+.ig-sheet .ig-verdict button.ig-punish:not(:disabled):hover {background-color:#873929;border-color:#efa48b}
+.ig-sheet .ig-judgement {padding-block:14px;background:rgba(79,120,94,.12)}
+.ig-sheet .ig-judgement.ig-error {background:rgba(148,58,41,.12)}
+.ig-sheet .ig-judgement:not(.ig-error) .ig-seal {border-color:#8eb795;box-shadow:inset 0 0 0 2px #17362d,inset 0 0 0 3px #91b49f;background:#315c4c;color:#deebcf}
+.ig-sheet .ig-judgement b {color:var(--ig-gold);font-size:16px;letter-spacing:.05em}
+.ig-sheet .ig-judgement i {color:var(--ig-soft);font-weight:400;font-size:13px;font-style:normal;padding-inline-start:.6em}
+.ig-sheet .ig-judgement p {margin:4px 0}
+.ig-sheet .ig-judgement strong {font-variant-numeric:tabular-nums;color:#b3d5bc;font-size:14px;letter-spacing:.04em}
+.ig-sheet .ig-error strong {color:#ffae95}
+.ig-sheet :is(.ig-next,.ig-foot) {margin-top:12px;text-align:right;font-size:14px;color:var(--ig-soft)}
+@container intel-sheet (max-width:610px) {
+  .ig-sheet .ig-tabs {gap:4px}
+  .ig-sheet .ig-tab {padding:5px 9px;min-height:36px}
+  .ig-sheet .ig-evidence {gap:8px;margin-block:12px;grid-template-columns:1fr}
+  .ig-sheet .ig-clue {display:grid; grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px;padding:10px 12px}
+  .ig-sheet .ig-clue .ig-line {font-size:15px;gap:6px}
+  .ig-sheet .ig-clue button {width:auto;min-width:106px;min-height:38px;padding-inline:9px;gap:.35em}
+  .ig-sheet .ig-line svg {width:19px;height:19px}
+  .ig-sheet .ig-clue small {grid-column:2;grid-row:1;margin:0}
+  .ig-sheet .ig-clue small::before {display:none}
+  .ig-sheet .ig-clue p {grid-column:1 / -1}
+  .ig-sheet .ig-verdict {grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;padding-top:10px;margin-top:11px}
+  .ig-sheet .ig-verdict > div {grid-column:1 / -1}
+  .ig-sheet .ig-verdict br {display:none}
+  .ig-sheet .ig-verdict button {font-size:14px;padding:7px 4px;min-width:0;letter-spacing:.01em}
+  .ig-sheet .ig-dispatch,.ig-sheet .ig-judgement {padding:12px;gap:11px}
+  .ig-sheet .ig-kicker {letter-spacing:.02em;gap:2px 6px}
+  .ig-sheet .ig-dispatch h3 {font-size:18px;letter-spacing:.025em}
+  .ig-sheet :is(.ig-dispatch,.ig-judgement) p {font-size:14px;line-height:1.65}
+  .ig-sheet .ig-guide {gap:8px}
+  .ig-sheet .ig-seal {width:28px;height:51px;font-size:16px;letter-spacing:.1em}
+}
+@container intel-sheet (max-width:300px) {
+  .ig-sheet .ig-clue {display:flex;align-items:stretch}
+  .ig-sheet .ig-clue small {align-self:flex-end}
+  .ig-sheet .ig-verdict {grid-template-columns:1fr}
+  .ig-sheet .ig-tabs {gap:3px}
+  .ig-sheet .ig-tab {font-size:13px;padding-inline:6px}
+}
+.ig-sheet .ig-watch {font-size:13px;line-height:1.55;color:var(--ig-soft);margin:0 0 9px}
+.ig-sheet .ig-hold {
+  padding:10px 14px; margin-bottom:12px;
+  display:grid; align-items:center; grid-template-columns:minmax(0,1fr) auto auto; gap:10px;
+  border:1px solid rgba(215,134,95,.4); border-left:3px solid #c37350;
+  background:linear-gradient(95deg,rgba(145,63,38,.28),rgba(94,39,28,.1));
+}
+.ig-sheet .ig-hold b {font-size:16px;letter-spacing:.04em;color:#ffba98}
+.ig-sheet .ig-hold p {font-size:13px;line-height:1.65;color:#e8d5b5}
+.ig-sheet .ig-hold button {padding:7px 10px;font-size:14px;letter-spacing:.02em}
+@container intel-sheet (max-width:640px) {
+  .ig-sheet .ig-hold {grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding:10px}
+  .ig-sheet .ig-hold > div {grid-column:1/-1}
+  .ig-sheet .ig-hold button {padding-inline:4px;font-size:13px}
+}

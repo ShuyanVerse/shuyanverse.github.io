@@ -1,0 +1,122 @@
+'use strict';
+const World=(()=>{
+const heroNames=['沈砚','陆骁','柳青鸾','秦烈'], traits=['沉稳','勇猛','谨慎','忠勇'],kinds=['spear','blade','bow','guard'];
+const weapons=['长枪','环刀','角弓','铁盾'],ranks=['布衣','义军','千户','吴国公','吴王','皇帝'];
+const campNames=['濠州乡勇','红巾义军','渡江先锋','应天水陆营','吴军精锐','大明禁军'];
+const deeds=['武艺','统军','守御'];
+const styles=[
+ [['破军枪','对敌将额外造成四成伤害'],['百战枪','扫击更快，绝技范围扩大'],['镇军枪','任主将时，部众伤害提升两成']],
+ [['断岳刀','对敌将额外造成四成伤害'],['回风刀','扫击更快，绝技范围扩大'],['陷阵刀','任主将时，部众伤害提升两成']],
+ [['穿云箭','对敌将额外造成四成伤害'],['连珠箭','射速提升，绝技范围扩大'],['雁行阵','任主将时，部众伤害提升两成']],
+ [['摧城盾','对敌将额外造成四成伤害'],['回澜击','扫击更快，绝技范围扩大'],['磐石阵','任主将时，部众伤害提升两成']]
+];
+const branches=[
+ [['斩将','首领气血不足三成时，对其伤害 +50%'],['饮马','每击败一名敌人，恢复 24 气血']],
+ [['追风','闪避后立即收招，绝技冷却减少 2 秒'],['长虹','绝技半径增加 42，冷却缩短 1 秒']],
+ [['列阵','任主将时，部众额外获得 28 气血'],['擂鼓','任主将时，战鼓冷却从 18 秒减至 12 秒']]
+];
+function canStudy(h){return level(h)>=4&&h.wins>=2}
+const gear=[
+ ['赤霄战甲','铁甲护身','气血 +80，任主将时部众气血 +25%'],
+ ['破阵长锋','利刃催锋','伤害 +24%，任主将时部众伤害 +15%'],
+ ['定风古印','旗鼓相应','绝技冷却缩短三成，任主将时部众士气 +12']
+];
+const missions=[
+ ['淮右烽烟','濠州','至正十二年 · 1352','yard','黑风寨主','general','狼群趁着流民逃荒，扑向了村口。朱重八托你守住这最后一车粮。山匪已经闻风而来。','扫清村口，击败黑风寨主','狼群正向村口逼近。按住 J 连击，红圈出现时按空格闪避。',3,1],
+ ['粮道伏兵','滁州','至正十三年 · 1353','yard','拦江校尉','general','滁州城外，运粮的车辙一路延伸到林子里，忽然断了。伏兵图的正是军粮。','守住粮车，击退三波伏兵','不能让粮车被毁。按 Tab 切入指挥，向队伍下达守粮军令。',3,2],
+ ['渡江取城','应天','至正十六年 · 1356','wall','守门都尉','general','江南春汛刚退。趁守军尚未增援，打开城门，应天就能成为立足江南的根基。','摧毁城门，击败守门都尉','靠近城门攻击。城门倒下后守将将率亲兵迎战。',3,3],
+ ['鄱阳烈焰','鄱阳湖','至正二十三年 · 1363','water','连舟统领','general','湖上敌舟首尾相连。风向忽变，火借风势，烧上了甲板。一寸船板也不能退。','避开火雨，击败连舟统领','火雨落点会提前显现。用闪避穿过火场，弓手可以远射。',4,4],
+ ['平江决战','平江','至正二十七年 · 1367','wall','镇城大将','general','平江城内最后一道防线仍在顽抗。拿下这座城，回到应天，便可告祭山河。','破门，平定守军，班师应天','破门后守将才会出战。击鼓振奋全军，保留绝技迎战大将。',4,5],
+ ['荒祠虎啸','山君祠','志怪 · 壹','temple','赤睛山君','tiger','山里的猎户说，祠前石虎一到月圆便会转头。昨夜，村中又有耕牛失踪。','击退狼群，降伏山君','山君扑击很快。侧向闪避后回身反击。',2,1],
+ ['古寺残钟','栖霞寺','志怪 · 贰','temple','执灯伥鬼','wraith','夜半的荒寺敲了三声钟，挑灯人的影子竟留在了墙上。找出操控狐火的伥鬼。','击败执灯伥鬼','鬼火会散射。切换武将，利用弓箭消耗敌人。',3,3],
+ ['玄潭蛟影','玄潭','志怪 · 叁','temple','伏渊兽','beast','渔人打捞出半方残印。潭底传来鼓声，许久没有回音的号角竟也响了。','避开妖火，击退伏渊兽','妖兽震地前会蓄力。冲出红圈再召集部众。',3,4]
+].map(([name,place,age,scene,boss,type,story,goal,hint,waves,tier],id)=>({id,name,place,age,scene,boss,type,story,goal,hint,waves,tier,side:id>=5}));
+const unlocks=[0,1,2,3,4,0,2,3];
+const level=h=>1+Math.floor((h.art+h.guard+h.lead)/90);
+const lordLevel=s=>1+Math.floor((s.lord.rule+s.lord.wit+s.lord.command)/55);
+const armyLevel=s=>1+Math.floor((s.army.practice+s.army.attack+s.army.hold)/100);
+function init(){
+ let s={version:1,chapter:0,active:0,food:120,silver:180,renown:12,troops:6,morale:72,army:{practice:0,attack:0,hold:0},lord:{rule:0,wit:0,command:0},heroes:heroNames.map((name,i)=>({name,trait:traits[i],open:i===0,kind:kinds[i],art:0,guard:0,lead:0,path:-1,branch:-1,gear:-1,feats:[],wins:0})),wins:Array(8).fill(0),defeats:0,logs:['濠州风急。沈砚提枪入伍，愿为主公守乡。'],decrees:[],arrived:[],holdings:[0,0,0],orders:0,time:0};
+ Intel.init(s);return s
+}
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+function log(s,msg){s.logs.unshift(msg);s.logs.length=Math.min(s.logs.length,45)}
+function norm(s){s.morale=clamp(s.morale,20,100);s.renown=clamp(s.renown,0,100);s.food=Math.max(0,s.food);s.silver=Math.max(0,s.silver);s.troops=clamp(s.troops,3,18)}
+function pay(s,cost,food=0){if(s.silver<cost||s.food<food)return false;s.silver-=cost;s.food-=food;return true}
+const decrees=[
+ ['流民叩营','暮色中数十户人家投奔义军。新募的兵也在等着分粮。',['开仓赈济','粮草 −20　威望 +12　军心 +6',0,-20,12,6,0],['招募乡勇','军士 +3　军心 −5',0,0,0,-5,3]],
+ ['缴获的车马','商队献上车马。陆骁提议乘胜招兵，沈砚却担心军粮不足。',['留作军资','银两 +65　军心 +4',65,0,0,4,0],['运粮归仓','粮草 +85　威望 +4',0,85,4,0,0]],
+ ['应天新政','城门重开，百姓盼着恢复市集。众将催促论功行赏。',['减赋兴市','威望 +15　粮草 +40',0,40,15,0,0],['犒赏三军','军心 +18　军士 +2',0,0,0,18,2]],
+ ['战船余烬','鄱阳湖上，敌船残部举起白旗。',['收编水师','军士 +4　军心 −4',0,0,0,-4,4],['放归渔户','威望 +12　银两 +35',35,0,12,0,0]]
+];
+function choose(s,i){
+ const event=decrees[s.decrees.length];if(!event||s.decrees.length>=s.chapter||![0,1].includes(i))return;
+ const [title,_,silver,food,rep,mor,troop]=event[i+2];if(s.food+food<0)return '粮草不足，可选择另一项。';
+ s.silver+=silver;s.food+=food;s.renown+=rep;s.morale+=mor;s.troops+=troop;s.decrees.push(i);s.lord.rule+=20;norm(s);log(s,event[0]+' · '+title);return title
+}
+function manage(s,k,n){
+ const h=s.heroes[s.active];let msg='';
+ switch(k){
+ case 'select':if(!s.heroes[n]?.open)return '这名武将尚未加入';s.active=n;return '';
+ case 'path':if(level(h)<2)return '二级可选流派。参加战斗或在军营训练。';if(h.path===n)return '';if(h.path>=0&&!pay(s,20))return '改修需 20 两银';h.path=n;h.branch=-1;msg=h.name+' · 修习'+styles[s.active][n][0];break;
+ case 'branch':if(h.path<0||!canStudy(h))return '四级且得胜两场后可选进阶';if(h.branch===n)return '';if(h.branch>=0&&!pay(s,15))return '改修需 15 两银';h.branch=n;msg=h.name+' · 领悟'+branches[h.path][n][0];break;
+ case 'equip':if(!s.wins[5+n])return '请先通关相应志怪支线';const equipped=h.gear===n;s.heroes.forEach(z=>{if(z.gear===n)z.gear=-1});h.gear=equipped?-1:n;msg=h.name+(equipped?'卸下':'装备')+gear[n][0];break;
+ case 'recruit':if(s.troops>=18)return '军伍已满';if(!pay(s,26,10))return '招募需 26 两银、10 粮草';s.troops+=3;s.lord.command+=5;msg='乡勇前来投军，兵员补充';break;
+ case 'train':if(!pay(s,20,8))return '训练需 20 两银、8 粮草';s.army.practice+=55;h.art+=level(h)<Math.max(...s.heroes.map(level))?65:38;h.guard+=8;s.morale+=3;msg=h.name+'带军操练，武艺与军阵熟练度提升';break;
+ case 'feast':if(s.morale>=100)return '军心已满';if(!pay(s,0,18))return '犒赏需 18 粮草';s.morale+=20;s.renown+=2;s.lord.rule+=4;msg='全军饱食，军心振奋';break;
+ case 'build':if(s.holdings[n]>=3)return '此处已升至最高等级';if(!pay(s,35+s.holdings[n]*25))return '银两不足，重访已通关地点可获得银两';s.holdings[n]++;s.lord.rule+=12;msg=['新垦良田','开设商铺','扩建校场'][n];break;
+ case 'trade':if(!pay(s,20))return '购粮需 20 两银';s.food+=35;msg='购入 35 份粮草';break;
+ default:return '';
+ }norm(s);log(s,msg);return msg
+}
+function stats(s,i){
+ const h=s.heroes[i],lv=level(h),a=armyLevel(s),l=lordLevel(s),gear=h.gear,sp=h.path;
+ const skill=sp>=0&&h.branch>=0&&canStudy(h)?sp*2+h.branch:-1;
+ return {lv,skill,hp:295+lv*35+(gear===0?80:0)+Math.min(140,h.guard*.4)+(i===3?80:0),power:(29+lv*4+Math.min(12,h.art*.035))*(gear===1?1.24:1)*(h.feats.includes('破阵')?1.08:1)*(i===1?1.12:1),range:i===2?405:123,cd:(gear===2?4.9:7)-(skill===3?1:0),tempo:sp===1?.79:1,rad:skill===3?258:sp===1?216:176,anti:sp===0?1.4:1,
+ troopHp:(76+9*a+s.holdings[2]*10+(skill===4?28:0))*(gear===0?1.25:1),
+ troopDmg:(8+a*1.4+l*.8+Math.min(6,h.lead*.025))*(sp===2?1.2:1)*(gear===1?1.15:1)*(.69+Math.min(100,s.morale+(gear===2?12:0))*.0045)}
+}
+function deploy(s,m){
+ const held=Intel.penalty?.(s)||0,reserves=m.id===0&&!s.wins[0]?3:0;
+ return clamp(s.troops-held-reserves,3,18)
+}
+function settle(s,m,r){
+ const beforeTroops=s.troops;
+ const advanced=r.win&&!m.side&&m.id===s.chapter,first=!s.wins[m.id],rows=[],newcomers=[];
+ const report=(k,v)=>rows.push([k,v]);
+ s.time+=Math.round(r.time);s.orders+=r.orders;
+ s.lord.command+=r.orders*3+Math.min(20,r.saved)+ (r.win?9:2);s.lord.wit+=(r.win?12:3)+r.dodges;
+ s.army.attack+=Math.round(r.kills*1.7);s.army.hold+=Math.min(35,r.saved)+(m.id===1&&r.win?40:0);s.army.practice+=r.win?27:10;
+ for(const [i,d] of r.performance.entries()){
+  const h=s.heroes[i];if(!h.open||!d.used)continue;const old=level(h),before=h.feats.length;
+  const art=Math.min(120,Math.floor(d.damage/34)+d.kills*4+6),guard=Math.min(60,Math.floor(d.taken/17)+d.dodges*6+(m.id===1&&r.win?24:2)),lead=Math.min(52,Math.round(d.lead/2)+r.orders*3+(r.win?12:3));
+  h.art+=art;h.guard+=guard;h.lead+=lead;if(r.win)h.wins++;
+  if(d.kills>=7&&!h.feats.includes('破阵'))h.feats.push('破阵');
+  if(d.dodges>=3&&!h.feats.includes('踏风'))h.feats.push('踏风');
+  if(r.win&&m.id===1&&r.cart>60&&!h.feats.includes('护粮'))h.feats.push('护粮');
+  report(h.name+' · '+(old<level(h)?'升至 '+level(h)+' 级':'历练'),'武艺 +'+art+'　守御 +'+guard+'　统军 +'+lead);
+  if(before<h.feats.length)report('天赋觉醒',h.feats.slice(before).join('、'));
+ }
+ const coin=r.win?Math.floor((first?92+m.tier*14:41)+r.kills*1.3):18,grain=r.win?(first?43:20):8;
+ s.silver+=coin+(r.win?s.holdings[1]*18:0);s.food+=grain+(r.win?s.holdings[0]*16:0);
+ report('战功所得','银两 +'+(coin+(r.win?s.holdings[1]*18:0))+'　粮草 +'+(grain+(r.win?s.holdings[0]*16:0)));
+ s.morale+=r.win?5:-4;s.renown+=r.win?(first?7:1):0;s.troops-=Math.floor(r.losses/4);
+ if(!r.win){s.defeats++;log(s,m.name+' · 兵退重整，保留历练');}
+ else{
+  s.wins[m.id]++;
+  if(m.side&&first){
+   const n=m.id-5;report('获得奇珍',gear[n][0]+' · '+gear[n][2]);if(s.heroes[s.active].gear===-1)s.heroes[s.active].gear=n;
+  }
+  if(advanced){
+   s.chapter++;s.troops+=2;
+   if(s.chapter<=3){const h=s.heroes[s.chapter];h.open=true;h.art=25*s.chapter;h.lead=18*s.chapter;newcomers.push(h.name);report('武将来投',h.name+' · '+weapons[s.chapter]);}
+   Intel.onWin(s);
+  }
+  log(s,m.name+' · 斩敌 '+r.kills+'，'+(advanced?'晋为'+ranks[s.chapter]:m.side&&first?'获得'+gear[m.id-5][0]:'凯旋'));
+ }
+ norm(s);
+ if(r.losses||advanced)report('归营兵员',beforeTroops+' → '+s.troops+' 人'+(advanced?'　含新募乡勇':''));
+ return {rows,advanced,newcomers}
+}
+return {branches,canStudy,deploy,missions,heroNames,traits,kinds,weapons,ranks,campNames,deeds,styles,gear,level,lordLevel,armyLevel,init,log,norm,manage,stats,settle,unlocks,decrees,choose,clamp};
+})();

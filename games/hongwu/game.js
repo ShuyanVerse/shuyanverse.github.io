@@ -1,0 +1,330 @@
+'use strict';
+(()=>{
+const $=s=>document.querySelector(s),app=$('#app'),layer=$('#layer'),toast=$('#toast'),W=World,A=n=>'art/'+n+'.jpg';
+const sprite={
+  play:'M6 4l13 8-13 8z',right:'M4 12h16m-6-6 6 6-6 6',back:'M20 12H4m6-6-6 6 6 6',cross:'M5 5l14 14M19 5 5 19',full:'M9 3H3v6m12-6h6v6M9 21H3v-6m12 6h6v-6',
+  sound:'M3 9h4l5-5v16l-5-5H3zM15 8q4 4 0 8m3-11q7 7 0 14',mute:'M3 9h4l5-5v16l-5-5H3zM16 9l6 6m0-6-6 6',
+  book:'M12 6q-4-3-10-1v14q5-2 10 1 5-3 10-1V5q-6-2-10 1v14M5 9l4 1m6 0 4-1M5 13l4 1m6 0 4-1',
+  user:'M16 8a4 4 0 1 1-8 0 4 4 0 1 1 8 0M4 21a8 8 0 0 1 16 0H4M9 4l1-2h4l1 2',
+  coin:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M9 9h6v6H9z',
+  food:'M10 6Q6 3 8 2l4 1 4-1q2 1-2 4m-6 1h8m-7 1Q-5 22 12 22T15 8m-4 4h2m-3 3h4m-2-3v6',
+  flag:'M5 22V3m0 2q3-4 8-1t8 0l-3 5 3 4q-3 3-8 0t-8 1',camp:'M12 2v5m0-4h6l-1 2h-5M2 19 12 7l10 12M5 16v5h14v-5M9 21l3-7 3 7',
+  team:'M7 5l3-2h4l3 2m-1 1a4 4 0 1 1-8 0m-3 3a3 3 0 0 0 1 6m13-6a3 3 0 0 1-1 6M1 21q0-6 6-5m10 0q6-1 6 5M5 21q0-8 7-8t7 8z',
+  sword:'M4 3l4 1 12 13-3 3L4 7zM14 20l6-6M3 3l2 5m16 13-2-2M4 21l6-6m-6 0 6 6M14 9l5-5 2-1-1 4-4 4',
+  scroll:'M4 5a2 2 0 0 1 2-2h14a2 2 0 0 0-2 2v14q-1 4-4 1V17H2v2q0 2 2 2h12M4 5v12m4-9h6m-6 4h6',
+  eye:'M1 12Q12-4 23 12 12 28 1 12zm15 0a4 4 0 1 1-8 0 4 4 0 1 1 8 0',
+  tune:'M3 6h4m4 0h10M3 12h10m4 0h4M3 18h4m4 0h10M7 4h4v4H7zm6 6h4v4h-4zm-6 6h4v4H7z',
+  crown:'M4 9l2 9h12l2-9-5 3-3-7-3 7zM6 21h12M3 6l1 1m17-1-1 1',
+  lock:'M5 10h14v11H5zM8 10V6a4 4 0 0 1 8 0v4m-4 4v3',
+  seal:'M8 3h8l-1 7 5 3v4H4v-4l5-3zM4 20h16',
+  check:'M4 12l5 5L20 6',pause:'M7 5v14m10-14v14',moon:'M19 17A9 9 0 0 1 8 4a9 9 0 1 0 11 13Z',
+  arrow:'M3 12h17m-5-5 5 5-5 5M8 7l5 5-5 5',burst:'M12 1l3 8 8 3-8 3-3 8-3-8-8-3 8-3z',
+  save:'M4 4h13l3 3v13H4ZM8 4v6h8V4M8 20v-6h8v6',home:'M2 11 12 3l10 8m-17 0v10h14V11M10 21v-6h4v6'
+};
+const ic=(n,size=20)=>`<svg aria-hidden="true" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="${sprite[n]||sprite.burst}"/></svg>`;
+const btn=(a,t,cls='',attrs='')=>`<button data-a="${a}" class="${cls}" ${attrs}>${t}</button>`;
+const icon=(name,tip,a=name)=>btn(a,ic(name,20),'icon',`aria-label="${tip}" title="${tip}"`);
+const face=i=>`<span class="face f${i}"></span>`,seal=t=>`<span class="seal">${t}</span>`;
+const cn='零一二三四五六七八九十',stages=['初入乱世','粮道伏兵','渡江取城','鄱阳烈焰','平江决战','开国大明'],modes=['游历','征战','铁血'];
+const key='hongwu.campaign.v1';let s=null,prefs={music:true,fx:true,diff:1},view='title',modal='',match=null,frame=0,lastFocus,playing=false,soundtrack,toastID,storageFail=false,selected=-1,over=null;
+const esc=t=>String(t).replace(/[&<>"']/g,x=>'&#'+x.charCodeAt(0)+';');
+function loadSave(str){
+ const o=JSON.parse(str);if(!o||o.version!==1||!Number.isInteger(o.chapter)||o.chapter<0||o.chapter>5||!Array.isArray(o.heroes)||o.heroes.length!==4||o.heroes.some((h,i)=>h.name!==W.heroNames[i]||h.kind!==W.kinds[i]||h.open!==(i<=o.chapter)||![-1,0,1,2].includes(h.path)||![-1,0,1,2].includes(h.gear)||!Array.isArray(h.feats))||!o.heroes[o.active]?.open||!Array.isArray(o.wins)||o.wins.length!==8||o.intel?.cases?.length!==o.chapter+1||!Array.isArray(o.decrees)||!Array.isArray(o.logs)||!Array.isArray(o.holdings)||!o.army||!o.lord||!Number.isInteger(o.troops)||o.troops<3||o.troops>18)throw Error('存档格式不符');
+ const num=(n,max=1e8)=>Number.isInteger(n)&&n>=0&&n<=max;
+ const valid=(a,length,check)=>Array.isArray(a)&&a.length===length&&a.every(check);
+ const d=o.intel;
+ if(!num(o.active,3)||!num(d.seed,4294967295)||d.v!==1||!num(d.focus,o.chapter)||!num(d.quietThrough??0,6)||
+    !valid(o.wins,8,n=>num(n))||!valid(o.holdings,3,n=>num(n,3))||
+    o.decrees.length>Math.min(o.chapter,4)||o.decrees.some(n=>!num(n,1))||
+    ![o.silver,o.food,o.renown,o.morale,o.orders,o.time,o.defeats,o.lord.rule,o.lord.wit,o.lord.command,o.army.attack,o.army.hold,o.army.practice].every(n=>num(n))||
+    o.heroes.some((h,i)=>![-1,0,1].includes(h.branch??-1)||h.trait!==W.traits[i]||![h.lead,h.wins,h.art,h.guard].every(n=>num(n))||h.feats.some(t=>!['踏风','护粮','破阵'].includes(t)))||
+    !valid(d.officers,4,(v,i)=>i?num(v.loyal,100)&&num(v.power,10):v===null)||
+    !valid(d.cases,o.chapter+1,(v,i)=>v.id===i&&num(v.officer,Math.min(i,3))&&num(v.truth,1)&&num(v.falseLead,2)&&num(v.seen,7)&&typeof v.name==='string'&&['','trust','punish'].includes(v.verdict))||
+    o.logs.some(t=>typeof t!=='string'))throw Error('存档字段不符');
+ const clean=v=>{if(typeof v==='string'&&/[<>]/.test(v)||typeof v==='number'&&(!Number.isFinite(v)||Math.abs(v)>4294967295))throw Error('内容异常');if(v&&typeof v==='object')Object.values(v).forEach(clean)};clean(o);
+ for(const h of o.heroes)h.branch??=-1;
+ W.norm(o);Intel.render(o);return o
+}
+try{const b=localStorage.getItem(key);if(b)s=loadSave(b);const p=JSON.parse(localStorage.getItem(key+'.settings'));if(p&&[0,1,2].includes(p.diff))prefs=p}catch{}
+if(window.frameElement?.dataset.muted==='true')prefs.music=prefs.fx=false;
+function save(){try{if(s)localStorage.setItem(key,JSON.stringify(s));localStorage.setItem(key+'.settings',JSON.stringify(prefs))}catch{if(!storageFail)tip('无法自动存档，可在设置里导出进度');storageFail=true}}
+function tip(t){if(!t)return;toast.innerText=t;toast.classList.add('show');clearTimeout(toastID);toastID=setTimeout(()=>toast.classList.remove('show'),2350)}
+function music(){
+ const tune=view==='battle'?'battle':'menu';
+ if(!playing||!prefs.music||document.hidden){soundtrack?.pause();return}
+ if(soundtrack?.dataset.tune!==tune){soundtrack?.pause();soundtrack=new Audio('art/'+tune+'.mp3');soundtrack.dataset.tune=tune;soundtrack.loop=true}
+ soundtrack.volume=view==='battle'?.31:.41;
+ if(soundtrack.paused)soundtrack.play().catch(()=>{})
+}
+function unlock(){if(!playing){playing=true;Fx.audio(prefs.fx);music()}}
+function sound(k){if(prefs.fx)Fx.sound(k)}
+function tools(){return `<div class="tools">${icon(prefs.music||prefs.fx?'sound':'mute',prefs.music||prefs.fx?'关闭声音':'开启声音','sound')+icon('full','切换全屏')+(view==='title'?'':icon('tune','游戏设置','settings'))}</div>`}
+function title(){
+ clearBattle();hide();view='title';music();
+ app.innerHTML=`<section class="cover scene"><div class="coverhead"><div class="imprint"><span>明</span>山河志</div>${tools()}</div>
+ <div class="lockup"><h1 aria-label="洪武">洪<span>武</span>${seal('开国')}</h1><div class="sub">从布衣到帝王</div></div>
+ <nav class="menu">${btn(s?'map':'start',ic('sword',25)+(s?'继续征程':'开启征程')+ic('right',21),'brush') }
+ ${s?btn('start',ic('flag')+'另启新局','simple'):''}
+ ${btn('help',ic('book')+'征战指南','simple')+btn('settings',ic('tune')+'游戏设置','simple')}</nav>
+ <div class="coverfoot"><span>${s?'当前进度　'+W.ranks[s.chapter]+' · '+stages[s.chapter]:'至正十二年　·　濠州'}</span><span>洪武纪　壹</span></div>
+ <div class="leaves" aria-hidden="true">${Array.from({length:14},(_,i)=>`<i style="--i:${i};--x:${(i*37)%98}%;--s:${8+i%7}s"></i>`).join('')}</div></section>`
+}
+function hide(){modal='';layer.hidden=true;layer.innerHTML='';app.inert=false;if(lastFocus?.isConnected)lastFocus.focus({preventScroll:true});lastFocus=null;match?.keys.clear()}
+function dialog(id,heading,content,narrow=false,close='close'){
+ if(modal!==id)toast.classList.remove('show');
+ const old=modal===id,top=old?($('.paperbody')?.scrollTop||0):0;
+ if(!modal)lastFocus=document.activeElement;
+ const focused=old&&document.activeElement.dataset?.a;
+ modal=id;app.inert=true;layer.hidden=false;match?.keys.clear();
+ layer.innerHTML=`<div role="dialog" aria-modal="true" aria-label="${heading}" class="paper ${narrow?'narrow':''} panel-${id}"><header><h2>${heading}</h2>${close?icon('cross','关闭',close):''}</header><div class="paperbody">${content}</div></div>`;
+ $('.paperbody').scrollTop=top;
+ const selectedBtn=focused&&layer.querySelector('[data-a="'+focused+'"]:not(:disabled)');
+ (selectedBtn||layer.querySelector('button:not(:disabled)'))?.focus({preventScroll:true})
+}
+function start(){
+ dialog('start','烽火初起',`<div class="beginpic"></div><div class="eyebrow">元末　·　濠州钟离</div><h3>一介布衣，如何能坐天下？</h3><p>放过牛，做过游方僧，朱重八如今要去投军。临行前，村外火起。你将替他调兵用将，先接管乡勇沈砚，带回这批救命粮。</p><div class="pickmode">${modes.map((n,i)=>btn('diff:'+i,n,prefs.diff===i?'selected':'')).join('')}</div>
+ <p class="dim">${['轻松体验故事，敌军的攻防较弱。','标准战局，善用闪避与军令可减少损失。','敌军精锐，善用军备、培养和志怪奇珍。'][prefs.diff]}</p>
+ ${s?'<p class="danger">出发后将替换本机存档，可先在设置中导出旧档。</p>':''}
+ <div class="actions">${btn('new',ic('flag')+'起兵濠州','primary')}</div>`,true);
+}
+function settings(){
+ dialog('settings','游戏设置',`<div class="options">
+ ${[['music','背景乐','山河 · 行军'],['fx','战斗音效','兵刃、军令与战鼓']].map(([k,n,d])=>`<div class="between"><div><b>${n}</b><small>${d}</small></div>${btn('opt:'+k,prefs[k]?'已开启':'已关闭',prefs[k]?'selected':'')}</div>`).join('')}
+ <div class="between"><div><b>难度</b><small>下一战生效</small></div><div class="pickmode">${modes.map((n,i)=>btn('diff:'+i,n,prefs.diff===i?'selected':'')).join('')}</div></div></div>
+ <p class="dim">${s?'战后和处理军务时自动保存。对战中退出将返回开战前的进度。':'存档保留在当前浏览器。可从文件恢复已有进度。'}</p>
+ <div class="actions">${s?btn('export',ic('save')+'导出存档'):''}${view!=='battle'?btn('import','导入存档'):''}${btn('help','玩法指南')}</div>
+ <div class="fine">本作采用架空演义。主公朱元璋以静态画面呈现，出战武将均为虚构人物。场景插画、人物立绘与配乐使用 AI 辅助制作。</div>`,true,view==='battle'?'pause':'close')
+}
+function help(){
+ dialog('help','征战指南',`<div class="guide"><div><h3>亲自出战</h3>${[
+ ['WASD / 方向键','移动武将'],['J / 点敌人','按住连击，点击追击'],['空格','沿移动方向闪避'],['Q','范围绝技'],['E','击鼓提振，恢复全军'],['R','服药，每战两次'],['1 – 4','切换在场武将'],['Esc','暂停或返回']].map(([k,v])=>`<div class="between"><kbd>${k}</kbd><span>${v}</span></div>`).join('')}</div>
+ <div><h3>调兵遣将</h3><p>按 <kbd>Tab</kbd> 拉远视角，战场放慢到一成速度。点地面指定驻守位置，或下令出击、集结、固守、集火。空格暂停布阵，切回亲战恢复常速。</p><p>将领自行判断战况。积案和误判可能导致抗命、扣兵。可在密报阁安抚将领或收回兵权。密报阁中三条线索有一条是假的，可交叉查证。</p>
+ <h3>从乡勇到开国</h3><p>红印为下一场主线，青印通往志怪秘境。完成五场主线回到应天登基。败退保留历练，可重打，已克复的地点可再战。</p><p>训练或立功可提升武将等级。二级后进「武将」选流派，四级且胜两场可选进阶。攻城要打破城门，护粮战要保住粮车。脚下见红圈请及时闪避，拾取绿色药包回血。</p></div></div>
+ <div class="actions">${btn(view==='battle'?'pause':'close','我知道了','primary')}</div>`,false,view==='battle'?'pause':'close')
+}
+const coords=[[13.7,57],[30,29],[52,45],[71,29],[87,48],[19,20],[38,68],[73,70]];
+const nav=[['user','主公','lord'],['team','武将','heroes'],['camp','军营','camp'],['eye','密报阁','intel'],['scroll','纪事','logs']];
+function map(){
+ clearBattle();hide();view='map';music();const end=s.chapter===5;
+ const nodes=W.missions.map((m,i)=>{
+  const off=s.chapter<W.unlocks[i],won=!!s.wins[i],cur=i===s.chapter&&!end;
+  return `<button data-a="mission:${i}" class="pin ${cur?'now':won?'conquered':off?'locked':m.side?'myth':''}" style="left:${coords[i][0]}%;top:${coords[i][1]}%" aria-label="${m.place} · ${m.name}"><span>${ic(off?'lock':won?'check':m.side?'moon':'flag',cur?26:20)}</span><b>${m.place}</b></button>`
+ }).join('');
+ const pts=coords.slice(0,5).map(p=>p.join(',')).join(' ');
+ app.innerHTML=`<section class="scene world">
+ <div class="atlas"><svg class="route" viewBox="0 0 100 100" preserveAspectRatio="none"><polyline points="${pts}" fill="none" stroke="#fff4c2" stroke-width=".38" stroke-dasharray=".52 .6"/><polyline points="${coords.slice(0,s.chapter+1).slice(0,5).map(p=>p.join(',')).join(' ')}" fill="none" stroke="#9b261c" stroke-width=".42"/></svg>${nodes}</div>
+ <header class="topline">${icon('home','返回首页','title')+btn('lord',seal('朱')+`<span><b>朱元璋</b><small>${W.ranks[s.chapter]}　·　${W.lordLevel(s)} 级</small></span>`,'lordbutton')}
+ <div class="resources">${[['coin','银两',s.silver],['food','粮草',s.food],['team','兵员',s.troops],['flag','军心',s.morale],['crown','威望',s.renown]].map(([sym,label,v])=>`<span aria-label="${label} ${v}" title="${label}">${ic(sym)}<em>${label}</em> ${v}</span>`).join('')}</div>${tools()}</header>
+ <div class="sidebox"><b>山河舆图</b><small>${end?'洪武元年 · 1368':W.missions[s.chapter].age}</small></div>
+ <div class="mapfooter"><div class="mapnav">${nav.map(([icn,name,a])=>btn(a,ic(icn,26)+name+((a==='intel'&&(s.intel.cases.some(c=>!c.verdict)||Intel.penalty(s)))||(a==='heroes'&&s.heroes.some(h=>h.open&&((h.path<0&&W.level(h)>1)||(W.canStudy(h)&&h.branch<0))))?'<i></i>':''),'navicon')).join('')}</div>
+ <div class="destination"><div><small>${end?'应天 · 大明':'主线 · 第'+cn[s.chapter+1]+'战'}</small><strong>${end?'开国称帝':W.missions[s.chapter].name}</strong></div>${btn(end?'ending':'mission:'+s.chapter,(end?ic('crown')+'登基':ic('sword')+'出征')+ic('right',18),'primary')}</div></div></section>`;
+ if(s.decrees.length<Math.min(4,s.chapter))decree()
+}
+function mission(i){
+ const m=W.missions[i],off=W.unlocks[i]>s.chapter;
+ if(off){tip('先完成「'+W.missions[W.unlocks[i]-1].name+'」');return}
+ selected=i;const reward=m.side&&!s.wins[i]?W.gear[i-5][0]:s.wins[i]?'银两、粮草与历练':i<3?'武将 · '+W.heroNames[i+1]:i===3?'晋封吴王':'应天登基';
+ dialog('mission',m.name,`<div class="landscape" style="background-image:url(${A(m.scene)})"><span>${m.place}</span><small>${m.age}</small></div>
+ <p>${m.story}</p><div class="rules"><div>目标　<b>${m.goal}</b></div><div>战功　<b>${reward}</b></div></div><p class="dim">${m.hint}</p><div class="march">随军兵员 ${W.deploy(s,m)} 人${i===0&&!s.wins[0]?`　·　${Math.min(3,s.troops-3)} 人留守村口`:'' }${Intel.penalty(s)?btn('intel','扣兵 '+Intel.penalty(s)+' 人 · 查密报'):''}</div>
+ <div class="roster">${s.heroes.map((h,j)=>!h.open?'':btn('lead:'+j,face(j)+h.name,j===s.active?'selected':'')).join('')}</div>
+ <div class="actions">${btn('camp','整备')+btn('fight',ic('sword')+(s.wins[i]?'再战':'出战')+' · '+modes[prefs.diff],'primary')}</div>`,true)
+}
+function res(){return `<div class="balance">${ic('coin',17)} 银两 ${s.silver}　${ic('food',17)} 粮草 ${s.food}　${ic('flag',17)} 军心 ${s.morale}</div>`}
+function decree(){
+ const d=W.decrees[s.decrees.length];
+ dialog('decree','军帐议事',`<div class="eyebrow">主公决断　·　${W.ranks[s.chapter]}</div><h3>${d[0]}</h3><p>${d[1]}</p>${res()}<div class="decisions">${d.slice(2).map(([t,r],i)=>btn('choose:'+i,`<b>${t}</b><small>${r}</small>`)).join('')}</div>`,true,'')
+}
+function lord(){
+ dialog('lord','主公志',`<div class="sovereign"><div><small>${W.ranks[s.chapter]}　·　${W.lordLevel(s)} 级</small><h3>朱元璋</h3><span>濠州钟离人，初名重八</span></div></div>
+ <div class="stats">${[['内政',s.lord.rule],['统御',s.lord.command],['谋略',s.lord.wit],['威望',s.renown]].map(([k,n])=>`<span>${k}<b>${n}</b></span>`).join('')}</div>
+ <p>治军、理政、明断军情皆能积累历练。主公每升一级，全军攻击随之提升。威望越高，军令越有分量。</p>
+ <div class="ladder">${W.ranks.map((n,i)=>`<span class="${s.chapter===i?'on':''}">${n}</span>`).join('')}</div><p class="dim">演义中的身份进阶。${s.chapter<5?'下一战 · '+W.missions[s.chapter].name:'已平定江南，可返回应天登基。'}</p>
+`,true)
+}
+function heroes(){
+ const i=s.active,h=s.heroes[i],stats=W.stats(s,i),lv=stats.lv;
+ const perks={'破阵':'单场斩敌七人，攻击 +8%','踏风':'一战闪避三次，闪避冷却缩短','护粮':'粮车过关剩六成以上，减伤 7%'};
+ dialog('heroes','武将列传',`<div class="roster tabs">${s.heroes.map((a,j)=>btn('hero:'+j,face(j)+a.name+(a.open?'':ic('lock',14)),i===j?'selected':'',!a.open?'disabled title="主线第'+cn[j]+'战后加入"':'')).join('')}</div>
+ <div class="hero-layout"><div><div class="idpic">${face(i)}<div><b>${h.name}</b><small>${h.trait} · ${W.weapons[i]}　${lv} 级</small></div></div>
+ <div class="stats"><span>气血<b>${Math.round(stats.hp)}</b></span><span>攻击<b>${Math.round(stats.power)}</b></span><span>胜绩<b>${h.wins}</b></span></div>
+ <div class="dim">武艺 ${h.art}　守御 ${h.guard}　统军 ${h.lead}</div>
+ <div class="xp"><i style="width:${(h.art+h.lead+h.guard)%90/90*100}%"></i></div>
+ <small>距下一级还需 ${90-(h.art+h.lead+h.guard)%90} 历练</small>
+ <h4>天赋</h4>${h.feats.map(t=>`<small>${t}　${perks[t]}</small>`).join('')||'<small>击杀、闪避、护粮可在实战中觉醒天赋。</small>'}
+ </div><div><div class="between"><h4>武学流派</h4><small>${lv<2?'二级解锁':h.path<0?'首次修习免费':'改修 20 银，重置进阶'}</small></div>
+ <div class="choices">${W.styles[i].map(([title,d],j)=>btn('path:'+j,`<span>${title}</span><small>${d}</small>${h.path===j?ic('check'):''}`,h.path===j?'selected':'',lv<2?'disabled':'')).join('')}</div>
+ ${h.path<0?'<small class="study">选定流派后，四级且胜两场可修习进阶招式。</small>':`<div class="between"><h4>${W.styles[i][h.path][0]} · 进阶</h4><small>${W.canStudy(h)?h.branch<0?'二选一 · 首修免费':'改修需 15 银':'四级且胜两场可选'}</small></div>
+ <div class="choices advanced">${W.branches[h.path].map(([name,d],j)=>btn('branch:'+j,`<span>${name}${h.branch===j?'　✓':''}</span><small>${d}</small>`,h.branch===j?'selected':'',W.canStudy(h)?'':'disabled')).join('')}</div>`}
+ <h4>志怪奇珍</h4>
+ <div class="choices">${W.gear.map(([title,n,d],j)=>{
+ const owner=s.heroes.find(a=>a.gear===j);return btn('equip:'+j,`<span>${title}</span><small>${s.wins[5+j]?d:'通关「'+W.missions[5+j].name+'」获得'}</small><em>${!s.wins[5+j]?ic('lock',15):owner?owner===h?'卸下':'转赠':'装备'}</em>`,owner===h?'selected':'',!s.wins[5+j]?'disabled':'')}).join('')}</div></div></div>
+ <div class="between footnote"><small>已设为出战主将 · 余银 ${s.silver} 两</small>${btn('camp','前往军营训练')}</div>`)
+}
+function camp(){
+ const buildings=[['屯田','每次胜利多得 16 粮草'],['商铺','每次胜利多得 18 两银'],['校场','出战士兵气血 +10']];
+ dialog('camp','军营 · '+W.campNames[s.chapter],`${res()}<div class="stats"><span>部众<b>${s.troops} / 18</b></span><span>军伍<b>${W.armyLevel(s)} 级</b></span><span>攻坚<b>${s.army.attack}</b></span><span>守备<b>${s.army.hold}</b></span></div>
+ <h4>整军备战</h4><div class="service">${[['recruit','招募乡勇','增加三名士兵','26 银 · 10 粮'],['train','武将操练',s.heroes[s.active].name+' 与全军历练','20 银 · 8 粮'],['feast','犒赏将士','军心 +20，威望 +2','18 粮'],['trade','购入军粮','获得 35 粮草','20 银']].map(([k,t,d,p],j)=>btn(k,ic(['team','sword','flag','food'][j],25)+`<b>${t}</b><small>${d}</small><em>${p}</em>`)).join('')}</div>
+ <h4>营地建设</h4><div class="service buildings">${buildings.map(([t,d],j)=>btn('build:'+j,`<b>${t} · ${s.holdings[j]} 级</b><small>${d}</small><em>${s.holdings[j]<3?'升建 '+(35+s.holdings[j]*25)+' 银':'已满级'}</em>`,'',s.holdings[j]>=3?'disabled':'')).join('')}</div>
+ <div class="between footnote"><small>操练熟练度 ${s.army.practice} · 落后主力的武将操练时有额外加成</small>${btn('heroes','武将培养')}</div>`)
+}
+function intel(){dialog('intel','密报阁',Intel.render(s))}
+function logs(){dialog('logs','征战纪事',`<p>出战 ${s.wins.reduce((a,b)=>a+b,0)+s.defeats} 次　·　军令 ${s.orders} 道　·　平定 ${s.chapter} 地</p><div class="chronicle">${s.logs.map(t=>`<div>${esc(t)}</div>`).join('')}</div>`,true)}
+function ending(){
+ dialog('ending','洪武元年',`<div class="sovereign coronation"><div><small>应天　·　公元 1368 年</small><h3>大明开国</h3></div></div>
+ <p>正月，朱元璋登基，定国号大明，建元洪武。诏书从应天送到濠州，村口那条泥路上，乡人挑着新米赶集。</p>
+ <div class="stats"><span>战胜<b>${s.wins.reduce((a,b)=>a+b,0)} 场</b></span><span>明断<b>${s.intel.cases.filter(c=>c.right).length} 案</b></span><span>奇珍<b>${s.wins.slice(5).filter(Boolean).length} / 3</b></span></div>
+ <p class="dim">主线已完成。你仍可重访故地，调查余案，收集奇珍。</p><div class="actions">${btn('title','回到首页')+btn('map','巡行天下','primary')}</div>`,true,'map')
+}
+function clearBattle(){cancelAnimationFrame(frame);if(match)Fx.clear();match=null}
+function finish(m,r){
+ const conclusion=W.settle(s,m,r);over={m,r,conclusion};save();clearBattle();view='report';music();showResult()
+}
+function showResult(){
+ const {m,r,conclusion:c}=over;
+ dialog('result',m.name+' · 战报',`<div class="summary"><div class="eyebrow">${m.place}　·　${Math.floor(r.time)} 秒</div><h3>${r.win?'大捷':'兵退重整'}</h3><div>击退 ${r.kills} 人　·　退阵 ${r.losses} 人　·　军令 ${r.orders} 道</div></div>
+ ${!r.win?`<p>${m.id===1&&r.cart<=0?'粮车失守，下一战可在指挥视角下令固守粮车。':'武将均已负伤。可前往军营整备，或切入指挥视角调兵。'}已保留本次历练。</p>`:c.advanced?`<p>主公晋为「${W.ranks[s.chapter]}」。${s.chapter===5?'班师应天，准备登基。':'密报阁收到一封新的军情。'}</p>`:''}
+ <div class="reward">${c.rows.map(([k,d])=>`<div class="between"><b>${k}</b><span>${d}</span></div>`).join('')}</div>
+ <div class="actions">${!r.win?btn('map','返回营地')+btn('fight','再战','primary'):btn(c.advanced&&s.chapter===5?'ending':'map',c.advanced&&s.chapter===5?'应天登基':c.advanced?'军帐议事':'返回舆图','primary')}</div>`,true,'')
+}
+function pause(){
+ if(match)dialog('pause','战场暂停',`<p>${match.m.goal}</p><div class="decisions">${btn('close','继续征战','primary')+btn('help','征战指南')+btn('settings','游戏设置')+btn('retreat','撤回营地')}</div>`,true)
+}
+function retreat(){dialog('retreat','鸣金收兵',`<p>放弃本场的战功与历练，回到出战前的进度。</p><div class="actions">${btn('pause','取消')+btn('map','确认撤回','primary')}</div>`,true,'pause')}
+function fight(){
+ hide();toast.classList.remove('show');clearBattle();view='battle';music();const m=W.missions[selected];
+ const commandButtons=btn('push','出击')+btn('group','集结')+btn('hold',m.id===1?'守粮':'固守')+btn('focus','集火');
+ const speedButtons=[0,.1,1,2].map(r=>btn('speed'+r,r===0?'暂停':r+'×')).join('');
+ app.innerHTML=`<section class="theatre"><div class="stage"><canvas aria-label="战场，点击地面移动，点击敌人追击"></canvas>
+ <div class="hudtop">
+ <div class="combatant"><div id="currentpic"></div><div><b id="bname"></b><div class="hp"><i id="hpfill"></i></div><small id="bhealth"></small></div></div>
+ <div class="aim"><b>${m.name}</b><small id="goal"></small></div>
+ <div class="btools">${btn('Tab','指挥　Tab','changemode')+icon('pause','暂停','pause')}</div>
+ </div>
+ <div class="team">${s.heroes.map((a,j)=>!a.open?'':btn('Digit'+(j+1),face(j)+`<small>${j+1}</small>`,'teammate','title="'+a.name+'" aria-label="接管'+a.name+'"')).join('')}</div>
+ <div class="cue" id="cue"></div>
+ <div class="bottombar">
+ <div class="speed strip" hidden>${speedButtons}</div>
+ <div class="bhelp">WASD 移动　·　点击敌人追击</div>
+ <div class="wheel strip">${[['KeyJ','J','普攻','sword'],['Space','空格','闪避','arrow'],['KeyQ','Q','绝技','burst'],['KeyE','E','击鼓','flag'],['KeyR','R','药','food']].map(([a,k,t,n])=>btn(a,`<small>${k}</small>${ic(n,22)}<span>${t}</span><i></i>`,'skill')).join('')}</div>
+ <div class="orders strip" hidden>${commandButtons}</div>
+ </div><div class="hintline"></div>
+ </div></section>`;
+ const canvas=$('canvas'),image=new Image();image.src=A(m.scene);let cueUntil=0,stalled=0;
+ const alert=msg=>{$('#cue').textContent=msg;cueUntil=performance.now()+1600};
+ const scale=[1.43,2.05,2.85,2.15,3.35,1.5,2.6,2.35][m.id]*[.76,1,1.12][prefs.diff];
+ const b=Battle.create(s,m,r=>finish(m,r),alert,scale);match=b;
+ const render=battlefield(canvas,b,image);
+ canvas.onpointerdown=e=>{if(modal||match!==b)return;const p=render.target(e.clientX,e.clientY);b.point(p.x,p.y)};
+ canvas.oncontextmenu=e=>e.preventDefault();
+ let prev=-1,prevMode=null;
+ const hp=$('#hpfill'),info=$('#bhealth'),goal=$('#goal'),cue=$('#cue'),hint=$('.hintline');
+ const team=[...document.querySelectorAll('.teammate')],skill=[...document.querySelectorAll('.skill i')],opts=[...document.querySelectorAll('.speed button,.orders button')];
+ function write(el,val){if(el.textContent!==val)el.textContent=val}
+ function hud(now){
+  const v=b.view,g=v.general;
+  if(prev!==g.skin){prev=g.skin;$('#currentpic').innerHTML=face(prev);$('#bname').textContent=g.name+'  ·  '+g.st.lv+' 级'}
+  hp.style.width=100*g.hp/g.max+'%';write(info,Math.ceil(g.hp)+' / '+Math.ceil(g.max)+'　　我军 '+b.units.filter(u=>u.ally&&u.hp>0&&!u.fixed).length);
+  write(goal,'第 '+Math.max(v.wave,1)+' / '+m.waves+' 波　'+(b.objective?.hp>0?b.objective.name+' '+Math.ceil(b.objective.hp/b.objective.max*100)+'%':v.wave===m.waves?'击败'+m.boss+'及残兵':'余敌 '+b.units.filter(u=>!u.ally&&u.hp>0).length));
+  if(prevMode!==v.command){
+   prevMode=v.command;$('.speed').hidden=$('.orders').hidden=!v.command;$('.wheel').hidden=$('.bhelp').hidden=v.command;
+   $('.changemode').textContent=(v.command?'亲战':'指挥')+'　Tab';$('.stage').classList.toggle('strategic',v.command)
+  }
+  team.forEach((el,i)=>{el.classList.toggle('active',g.skin===i);el.disabled=b.party[i].hp<=0});
+  if(v.command)opts.forEach(el=>{el.classList.toggle('selected',[v.order,'speed'+v.rate].includes(el.dataset.a))});
+  else [0,g.dodge,g.cd,v.drum,0].forEach((cd,i)=>write(skill[i],cd>0?cd.toFixed(1):''));
+  write($('.skill:last-child span'),'药 ×'+v.meds);
+  write(hint,v.command?(v.rate===0?'暂停布阵 · 点击地面指定驻守位置':'点击地面调兵　·　空格暂停布阵'):(v.war>0?'战鼓振奋 · '+Math.ceil(v.war)+' 秒':''));
+  if(v.gate&&b.objective.hp>0&&b.units.every(u=>u.ally||u.fixed||u.hp===0)&&v.wave>0&&v.time-stalled>9){alert('城门未破 · 点击城门或命全军出击');stalled=v.time}
+  cue.hidden=now>cueUntil;
+ }
+ let last=performance.now();
+ function loop(t){
+  if(match!==b)return;
+  const dt=Math.min(.06,(t-last)*.001);last=t;
+  const delta=modal?0:Math.max(0,dt*b.view.rate);
+  let left=delta;
+  while(left>0&&match===b){const step=Math.min(1/60,left);b.tick(step);left-=step}
+  if(match!==b)return;
+  render.draw(delta);hud(t);frame=requestAnimationFrame(loop)
+ }
+ frame=requestAnimationFrame(loop)
+}
+function dismiss(){
+ if(!modal)return;if(['decree','result'].includes(modal))return;
+ if(modal==='ending'){map();return}
+ if(match&&modal!=='pause'){pause();return}
+ if(view==='map'){const trigger=lastFocus?.dataset?.a;map();if(trigger)app.querySelector('[data-a="'+trigger+'"]')?.focus({preventScroll:true});return}hide()
+}
+function send(action){
+ const [a,val]=action.split(':'),n=Number(val);
+ if(match&&!modal&&!['pause','sound','full'].includes(a)){match.action(a);return}
+ if(!['fight','close','sound','opt'].includes(a))sound('click');
+ switch(a){
+ case 'title':title();break;
+ case 'new':s=W.init();save();map();break;
+ case 'map':map();break;
+ case 'start':start();break;
+ case 'close':dismiss();break;
+ case 'settings':settings();break;
+ case 'full':if(document.fullscreenElement)document.exitFullscreen();else if(document.documentElement.requestFullscreen)document.documentElement.requestFullscreen().catch(()=>tip('当前浏览器不支持全屏'));else tip('当前浏览器不支持全屏');break;
+ case 'sound':prefs.music=prefs.fx=!(prefs.music||prefs.fx);Fx.audio(prefs.fx);music();save();$('.tools').outerHTML=tools();break;
+ case 'diff':prefs.diff=n;save();if(modal==='start')start();else settings();break;
+ case 'opt':prefs[val]=!prefs[val];Fx.audio(prefs.fx);music();save();if($('.tools'))$('.tools').outerHTML=tools();settings();break;
+ case 'export':{const url=URL.createObjectURL(new Blob([JSON.stringify(s)],{type:'application/json'})),a=document.createElement('a');a.href=url;a.download='洪武-'+W.ranks[s.chapter]+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),4000);break}
+ case 'import':$('#importFile').click();break;
+ case 'load':s=pending;pending=null;save();map();tip('进度已恢复');break;
+ case 'help':help();break;
+ case 'mission':mission(n);break;
+ case 'hero':case 'lead':W.manage(s,'select',n);save();a==='hero'?heroes():mission(selected);break;
+ case 'choose':tip(W.choose(s,n));save();map();break;
+ case 'fight':fight();break;
+ case 'pause':pause();break;
+ case 'retreat':retreat();break;
+ case 'ending':ending();break;
+ case 'heroes':heroes();break;
+ case 'logs':logs();break;
+ case 'lord':lord();break;
+ case 'camp':camp();break;
+ case 'intel':intel();break;
+ default:
+  if(['path','branch','equip','recruit','train','feast','build','trade'].includes(a)){
+   const msg=W.manage(s,a,n);tip(msg);save();if(modal==='heroes')heroes();else camp()
+  }
+ }
+}
+let pending;
+$('#importFile').onchange=async e=>{
+ const f=e.target.files?.[0];if(!f)return;
+ e.target.value='';
+ try{
+  if(f.size>150000)throw Error('过大');pending=loadSave(await f.text());
+  dialog('load','恢复进度',`<p>将恢复到「${W.ranks[pending.chapter]} · ${stages[pending.chapter]}」，并替换当前进度。</p><div class="actions">${btn('settings','取消')+btn('load','确认恢复','primary')}</div>`,true)
+ }catch{tip('这个文件不是有效的洪武存档')}
+};
+document.addEventListener('pointerdown',e=>{unlock();if(match&&!modal&&e.target.closest('[data-a="KeyJ"]'))match.keys.add('mouse')});
+for(const k of ['pointerup','pointercancel'])window.addEventListener(k,()=>match?.keys.delete('mouse'));
+document.addEventListener('click',e=>{
+ const el=e.target.closest('button');if(!el){if(e.target===layer)dismiss();return}
+ unlock();if(el.disabled)return;
+ if(el.dataset.intel){const msg=Intel.act(s,el.dataset.intel);sound('coin');W.norm(s);if(msg){tip(msg);if(!el.dataset.intel.startsWith('spy'))W.log(s,msg)}save();intel();return}
+ if(el.dataset.a)send(el.dataset.a)
+});
+document.addEventListener('keydown',e=>{
+ if(e.metaKey||e.ctrlKey||e.altKey)return;
+ unlock();const k=e.code;
+ if(modal){
+  if(k==='Escape'){e.preventDefault();dismiss()}
+  if(k==='Tab'){const tabbable=[...layer.querySelectorAll('button:not(:disabled)')];const first=tabbable[0],last=tabbable.at(-1);
+   if(e.shiftKey&&document.activeElement===first){e.preventDefault();last?.focus()}else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first?.focus()}}
+  return
+ }
+ if(k==='Escape'){if(match)pause();else if(view==='map')title();return}
+ if(match&&['ArrowRight','ArrowLeft','ArrowUp','ArrowDown','KeyJ','KeyW','KeyA','KeyS','KeyD','KeyQ','KeyE','KeyR','Space','Tab','Digit1','Digit2','Digit3','Digit4'].includes(k)){
+  e.preventDefault();match.keys.add(k);if(!e.repeat)match.action(k)
+ }
+});
+document.addEventListener('keyup',e=>match?.keys.delete(e.code));
+window.addEventListener('blur',()=>{match?.keys.clear();if(match&&!modal)pause()});
+document.addEventListener('visibilitychange',()=>{music();if(document.hidden&&match&&!modal)pause()});
+title()
+})();

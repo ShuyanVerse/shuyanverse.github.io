@@ -1,4 +1,5 @@
 const catalog = [
+  ['hongwu','洪武','动作','10 分钟','从濠州起兵，统率四将，平定江南。','从布衣到帝王 朱元璋 元末 明朝 称帝 打怪 升级 策略 志怪 RPG'],
   ['bloom','花园小径','益智','3 分钟','旋转石板，接通水路，让小花盛开。','拼图 水管 旋转 鲜花'],
   ['hop','月兔蹦蹦跳','动作','1 分钟','踩着云朵，陪小兔跳进月光里。','跳跃 兔子 月亮'],
   ['reef','深海翻翻乐','益智','2 分钟','翻开卡片，帮海底的小伙伴找到彼此。','记忆 翻牌 海龟 配对'],
@@ -212,7 +213,7 @@ async function openGame(id){
   try{
     const mod=await import('./games/'+id+'.js')
     if(n!==serial)return
-    cleanup=mod.mount(arena,{best:scores[id],sound,score(value){
+    cleanup=mod.mount(arena,{best:scores[id],sound,audioOn,leave,score(value){
       if(n===serial&&Number.isSafeInteger(value)&&value>scores[id]){scores[id]=value;best();save()}
     }})
     recent=[id,...recent.filter(i=>i!==id)]
