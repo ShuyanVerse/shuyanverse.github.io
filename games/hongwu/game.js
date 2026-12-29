@@ -124,17 +124,19 @@ function title(){
  <div class="coverfoot"><span>${s?'当前进度　'+W.ranks[s.chapter]+' · '+stages[s.chapter]:damaged?'存档异常　·　可在设置中恢复':'至正十二年　·　濠州'}</span><span>洪武纪　壹</span></div>
  <div class="leaves" aria-hidden="true">${Array.from({length:14},(_,i)=>`<i style="--i:${i};--x:${(i*37)%98}%;--s:${8+i%7}s"></i>`).join('')}</div></section>`
 }
-function hide(){modal='';layer.hidden=true;layer.innerHTML='';app.inert=false;if(lastFocus?.isConnected)lastFocus.focus({preventScroll:true});lastFocus=null;match?.resetInput?.()}
+function hide(){lesson=null;modal='';layer.hidden=true;layer.innerHTML='';app.inert=false;if(lastFocus?.isConnected)lastFocus.focus({preventScroll:true});lastFocus=null;match?.resetInput?.()}
 function dialog(id,heading,content,narrow=false,close='close'){
+ if(id!=='lesson')lesson=null;
  if(modal!==id)toast.classList.remove('show');
  const old=modal===id,top=old?($('.paperbody')?.scrollTop||0):0;
  if(!modal)lastFocus=document.activeElement;
  const focused=old&&document.activeElement.dataset?.a;
  modal=id;app.inert=true;layer.hidden=false;match?.resetInput?.();
  layer.innerHTML=`<div role="dialog" aria-modal="true" aria-label="${heading}" class="paper ${narrow?'narrow':''} panel-${id}"><header><h2>${heading}</h2>${close?icon('cross','关闭',close):''}</header><div class="paperbody">${content}</div></div>`;
- if(['mission','arena','result','load','conflict','start','drill','heroes'].includes(id)||layer.querySelector('.duel-actions')){
+ if(['mission','arena','result','load','conflict','start','drill','heroes','lesson'].includes(id)||layer.querySelector('.duel-actions')){
   const panel=layer.firstElementChild,footer=panel.querySelector('.actions');
   if(id!=='mission'&&id!=='arena')panel.classList.add('fixed-panel');
+  if(old&&id==='lesson')panel.classList.add('comparing');
   panel.append(footer)
  }
  $('.paperbody').scrollTop=top;
@@ -163,7 +165,7 @@ function help(){
  dialog('help','征战指南',`<div class="guide"><div><h3>亲自出战</h3>${[
  ['WASD / 方向键','移动武将'],['J / 点敌人','按住追击连打，点敌锁定'],['空格','闪避，方向可自选'],['Q','横扫、突斩、箭雨或护阵'],['E','击鼓，振奋七秒并治疗将士'],['R','服药，每战两瓶，演武一瓶'],['1 – 4','切换在场武将'],['Esc','暂停或返回']].map(([k,v])=>`<div class="between"><kbd>${k}</kbd><span>${v}</span></div>`).join('')}</div>
  <div><h3>调兵遣将</h3><p>金疮药由上阵武将共用，每瓶最多回复当前武将气血上限的 45%。药键显示余量和可回复的点数，半血时亮起。演武想拿「疾战」星，需在时限内不服药取胜。</p><p>头像左上角的数字是绝技冷却秒数，金菱表示已就绪。换将会保留各人的冷却。陆骁和柳青鸾可先点选敌人再出招，附近有首领正在蓄力时，优先破招。</p><p>触屏拖动战场即可移动，松手停步。长按普攻可自动追击，同时拖动能控制走位。脚下出现红区时，松开方向再闪避，会沿青色箭头脱险。长按普攻会等这招落下后再追击。想马上追击可松开再按。</p><p>亲战、指挥和暂停布阵时都能击鼓。绿色数字表示可治疗人数。七秒内我军普攻伤害提高 35%，所受伤害降低 22%。将士立即回复自身气血上限的 15%，实际回血者脚边亮起绿十字。粮车只减伤。战鼓冷却十八秒，主将习得「擂鼓」可缩短到十二秒。</p><p>按 <kbd>Tab</kbd> 拉远视角，战场放慢到一成速度。空格暂停布阵，切回亲战恢复常速。按住 J 或「普攻」切到指挥，切回后会继续连打。中途松开就会停止。触屏上可用另一根手指调速、换将或下令。点地面移师，青旗标出目的地，红旗提示该处有危险。再点「固守」守住旗位，护粮时按 F 或点「追击弓手」，可锁定瞄准粮车的弓手。走位即可取消。「守粮」让部队回防粮车，粮车减伤两成。断粮箭来袭时，车旁的主将可以用青色亮起的绝技截箭。截箭只保护粮车，你仍需避开红圈。</p><p>指挥时点「集火」或按 <kbd>G</kbd>，可锁定主将附近的敌人，首领出现后改攻首领。首领蓄力时，用绝技命中或趁三名听令友军近身时再次下令「集火」破招。成功后有 1.6 秒反击时间，伤害增加五成。</p><p>将领抗命时，头像会显示剩余秒数。这时可以换将并切回亲战来接管。积案和误判可能导致抗命、扣兵。可在密报阁安抚将领或收回兵权。密报阁中三条线索有一条是假的，可交叉查证。</p>
- <h3>从乡勇到开国</h3><p>红印为下一场主线，青印通往志怪秘境。完成五场主线回到应天登基。败退保留历练，可重打，已克复的地点可再战。通关后可在「演武台」单挑首领，每名武将分别记录最高星级和最快时间。</p><p>军营里点「武将操练」可先择将查看收益。等级落后的武将多得 27 点历练。查看列传、训练和修习都保留原主将。二级后进「武将」选流派，四级且胜两场可选进阶。攻城要打破城门，护粮战要保住粮车。脚下见红圈请及时闪避，拾取绿色药包回血。</p></div></div>
+ <h3>从乡勇到开国</h3><p>红印为下一场主线，青印通往志怪秘境。完成五场主线回到应天登基。败退保留历练，可重打，已克复的地点可再战。通关后可在「演武台」单挑首领，每名武将分别记录最高星级和最快时间。</p><p>军营里点「武将操练」可先择将查看收益。等级落后的武将多得 27 点历练。查看列传、训练和修习都保留原主将。进「武将」可预览各派及进阶，确认后才修习。二级可定流派，四级且胜两场可选进阶。首次免费，同派换招 15 两，换流派含重选进阶共 20 两。攻城要打破城门，护粮战要保住粮车。脚下见红圈请及时闪避，拾取绿色药包回血。</p></div></div>
  <div class="actions">${btn(view==='battle'?'pause':'close','我知道了','primary')}</div>`,false,view==='battle'?'pause':'close')
 }
 const coords=[[13.7,57],[30,29],[52,45],[71,29],[87,48],[19,20],[38,68],[73,70]];
@@ -184,9 +186,10 @@ function map(){
  ${end?`<div class="destination realm">${btn('ending',ic('crown')+'登基','coronate')}${btn('duels',ic('sword')+'演武台'+ic('right',18),'primary')}</div>`:`<div class="destination"><div><small>主线 · 第${cn[s.chapter+1]}战</small><strong>${W.missions[s.chapter].name}</strong></div>${btn('mission:'+s.chapter,ic('sword')+'出征'+ic('right',18),'primary')}</div>`}</div></section>`;
  if(s.decrees.length<Math.min(4,s.chapter))decree()
 }
+const displayCD=seconds=>Number(seconds.toFixed(1));
 function artInfo(i){
  const a=W.arts[i],cd=match?.m.duel?W.duelStats(i).cd:W.stats(s,i).cd;
- return `<div class="artinfo"><b>${a.name}</b><span>冷却 ${cd} 秒</span><small>${a.desc}</small></div>`
+ return `<div class="artinfo"><b>${a.name}</b><span>冷却 ${displayCD(cd)} 秒</span><small>${a.desc}</small></div>`
 }
 function studyLabel(h){
  if(!h.open)return '';
@@ -226,9 +229,10 @@ function lord(){
 }
 // Browsing or training a hero must not change which general leads the next fight.
 let profile=0,drillState=null;
-function heroes(i=s.active){
+function heroes(i=s.active,learned=''){
  profile=i;
  const h=s.heroes[i],stats=W.stats(s,i),lv=stats.lv;
+ const effects=h.path>=0?lessonEffects(i,h.path):null;
  const perks={'破阵':'单场斩敌七人，攻击 +8%','踏风':'一战闪避三次，闪避冷却缩短','护粮':'粮车过关剩六成以上，减伤 7%'};
  dialog('heroes',h.name+' · 武将列传',`<div class="roster tabs">${s.heroes.map((a,j)=>btn('hero:'+j,face(j)+a.name+(a.open?'':ic('lock',14)),i===j?'selected':'',!a.open?'disabled title="主线第'+cn[j]+'战后加入"':'')).join('')}</div>
  <div class="hero-layout"><div><div class="idpic">${face(i)}<div><b>${h.name}</b><small>${h.trait} · ${W.weapons[i]}　${lv} 级</small></div></div>
@@ -238,15 +242,83 @@ function heroes(i=s.active){
  <small>距下一级还需 ${90-(h.art+h.lead+h.guard)%90} 历练</small>
  ${artInfo(i)}
  <h4>天赋</h4>${h.feats.map(t=>`<small>${t}　${perks[t]}</small>`).join('')||'<small>击杀、闪避、护粮可在实战中觉醒天赋。</small>'}
- </div><div><div class="between"><h4>武学流派</h4><small>${lv<2?'二级解锁':h.path<0?'首次修习免费':'改修 20 银，重置进阶'}</small></div>
- <div class="choices">${W.styles[i].map(([title,d],j)=>btn('path:'+j,`<span>${title}</span><small>${d}</small>${h.path===j?ic('check'):''}`,h.path===j?'selected':'',lv<2?'disabled':'')).join('')}</div>
- ${h.path<0?'<small class="study">选定流派后，四级且胜两场可修习进阶招式。</small>':`<div class="between"><h4>${W.styles[i][h.path][0]} · 进阶</h4><small>${W.canStudy(h)?h.branch<0?'二选一 · 首修免费':'改修需 15 银':'四级且胜两场可选'}</small></div>
- <div class="choices advanced">${W.branches[h.path].map(([name,d],j)=>btn('branch:'+j,`<span>${name}${h.branch===j?'　✓':''}</span><small>${d}</small>`,h.branch===j?'selected':'',W.canStudy(h)?'':'disabled')).join('')}</div>`}
+ </div><div><div class="between"><h4>武学流派</h4><small>${lv<2?'点选预览 · 二级解锁':h.path<0?'点选预览 · 首修免费':'点选预览 · 改修 20 两'}</small></div>
+ <div class="choices">${W.styles[i].map(([title,d],j)=>btn('path:'+j,`<span>${title}</span><small>${d}</small>${h.path===j?ic('check'):''}`,h.path===j?'selected':'')).join('')}</div>
+ ${h.path<0?'<small class="study">点流派查看进阶。四级且胜两场可免费选一招。</small>':`<div class="between"><h4>${W.styles[i][h.path][0]} · 进阶</h4><small>${W.canStudy(h)?h.branch<0?'二选一 · 首修免费':'改修需 15 两':'四级且胜两场可选'}</small></div>
+ <div class="choices advanced">${W.branches[h.path].map(([name],j)=>btn('branch:'+j,`<span>${name}${h.branch===j?'　✓':''}</span><small>${effects[j+1]}</small>`,h.branch===j?'selected':'',W.canStudy(h)?'':'disabled')).join('')}</div>`}
  <h4>志怪奇珍</h4>
  <div class="choices">${W.gear.map(([title,n,d],j)=>{
  const owner=s.heroes.find(a=>a.gear===j);return btn('equip:'+j,`<span>${title}</span><small>${s.wins[5+j]?d:'通关「'+W.missions[5+j].name+'」获得'}</small><em>${!s.wins[5+j]?ic('lock',15):owner?owner===h?'卸下':'转赠':'装备'}</em>`,owner===h?'selected':'',!s.wins[5+j]?'disabled':'')}).join('')}</div></div></div>
- <div class="actions"><small>主将 ${s.heroes[s.active].name} · 余银 ${s.silver} 两</small>
+ <div class="actions"><small role="status">${learned?'<b class="lesson-receipt">'+ic('check',16)+learned+'</b>':''}主将 ${s.heroes[s.active].name} · 余银 ${s.silver} 两</small>
  ${i===s.active?'':btn('appoint:'+i,'设为主将')}${drillState?btn('close','返回操练'):btn('drill','前往军营训练')}</div>`)
+}
+// The draft stays out of the campaign, including when the save is exported.
+let lesson=null;
+function previewLesson(kind,n){
+ const i=profile,h=s.heroes[i];
+ if(!h?.open||!['heroes','lesson'].includes(modal)||!Number.isInteger(n))return;
+ const first=modal==='heroes',path=kind==='path'?n:first?h.path:lesson.path;
+ if(!W.styles[i][path])return;
+ const branch=kind==='branch'?n:path===h.path?h.branch:-1;
+ if(kind==='branch'&&(!W.branches[path][n]||!W.canStudy(h)))return;
+ if(first)lesson={i,oldPath:h.path,oldBranch:h.branch,top:$('.paperbody').scrollTop,from:kind+':'+n};
+ Object.assign(lesson,{path,branch});
+ renderLesson();
+ const button=layer.querySelector('[data-a="'+kind+':'+n+'"]');
+ button?.focus({preventScroll:true})
+}
+function returnFromLesson(receipt=''){
+ const {i,top,from,path,branch}=lesson;
+ const target=receipt?(branch<0?'path:'+path:'branch:'+branch):from;
+ heroes(i,receipt);
+ const box=$('.paperbody'),button=layer.querySelector('[data-a="'+target+'"]');
+ box.scrollTop=top;button?.focus({preventScroll:true});
+ if(receipt&&button)button.scrollIntoView({block:'nearest'})
+}
+function learn(){
+ if(modal!=='lesson'||!lesson)return;
+ const {i,path,branch,oldPath,oldBranch}=lesson,h=s.heroes[i];
+ if(profile!==i||h.path!==oldPath||h.branch!==oldBranch||!W.studyPlan(s,i,path,branch)?.allowed)return;
+ const msg=W.study(s,i,path,branch);
+ persist();returnFromLesson(msg);sound('level')
+}
+function lessonEffects(i,path){
+ const base=W.studyStats(s,i,-1),trained=W.studyStats(s,i,path),advanced=W.studyStats(s,i,path,path===2?0:1);
+ const reach=['横扫半径','突斩半宽','箭雨半径','震击半径'][i];
+ if(path===0)return ['普攻和绝技对首领的伤害提高 <b>40%</b>',
+  '首领气血低于三成时，伤害增至 <b>2.1 倍</b>',
+  '每击杀一名敌军，回复 <b>24 气血</b>'];
+ if(path===1)return [`普攻间隔 <b>−21%</b>，${reach} <b>${base.splash} → ${trained.splash}</b>`,
+  '闪避重置普攻，绝技剩余冷却 <b>−2 秒</b>',
+  `${reach} <b>${trained.splash} → ${advanced.splash}</b><br>绝技冷却 <b>${displayCD(trained.cd)} → ${displayCD(advanced.cd)} 秒</b>`];
+ return ['以主将身份出征，部众伤害提高 <b>20%</b>',
+  `任主将时，每名部众气血 <b>+${Math.round(advanced.troopHp-trained.troopHp)}</b>${s.heroes[i].gear===0?'（含赤霄战甲）':''}`,
+  '任主将时，战鼓冷却 <b>18 → 12 秒</b>']
+}
+function renderLesson(){
+ const {i,path,branch}=lesson,h=s.heroes[i],lv=W.level(h),ready=W.canStudy(h);
+ const {allowed,changed,cost,short}=W.studyPlan(s,i,path,branch);
+ const school=p=>W.styles[i][p][0],move=(p,b)=>W.branches[p][b][0];
+ const current=h.path<0?'尚未修习':school(h.path)+(h.branch<0?'':' · '+move(h.path,h.branch));
+ const name=school(path)+(branch<0?'':' · '+move(path,branch));
+ const [effect,...moves]=lessonEffects(i,path);
+ const lost=changed&&h.path>=0&&h.branch>=0?'将失去「'+move(h.path,h.branch)+'」':'';
+ const gate=[lv<4?'升至 4 级':'',h.wins<2?'再胜 '+(2-h.wins)+' 场':''].filter(Boolean).join('、');
+ const hint=ready?(path===h.path&&h.branch>=0?'改修 15 两':'免费选一招'):gate+'解锁';
+ const price=lv<2?'2 级解锁流派':!changed?'已修习':short?'还差 '+short+' 两':cost?'确认改修 · '+cost+' 两':'免费修习';
+ const balance=cost&&!short?'余银 '+s.silver+' → '+(s.silver-cost)+' 两':short?'余银 '+s.silver+' 两，需 '+cost+' 两':'余银 '+s.silver+' 两';
+ dialog('lesson',h.name+' · 武学预览',`<div class="lesson-meta">${face(i)}<div><strong>${lv} 级 · ${h.wins} 胜</strong><small>${i===s.active?'出征主将':'随军副将'}</small></div>
+ <div><small>当前武学</small><strong>${current}</strong></div></div>
+ <div class="schools">${W.styles[i].map(([title],j)=>btn('path:'+j,
+  `${ic(['sword','burst','flag'][j],23)}<b>${title}</b><small>${['专克首领','连招破阵','领兵助战'][j]}</small>`,
+  path===j?'selected':'',`aria-pressed="${path===j}"`)).join('')}</div>
+ <div class="lesson-effect" aria-live="polite">${effect}</div>
+ <div class="lesson-head"><b>进阶招式</b><span>${ready?'':ic('lock',15)}${hint}</span></div>
+ <div class="techniques">${W.branches[path].map(([title],j)=>btn('branch:'+j,
+  `<strong>${title}${branch===j?ic('check',18):''}</strong><small>${moves[j]}</small>`,
+  branch===j?'selected':'',`aria-pressed="${branch===j}" ${ready?'':'disabled'}`)).join('')}</div>
+ <div class="actions"><div class="lesson-quote" role="status"><strong>${name}</strong><small>${lost?'<em>'+lost+'</em> · ':''}<b>${balance}</b></small></div>
+ ${btn('close','取消')}${btn('learn',price,'primary',allowed?'':'disabled')}</div>`)
 }
 function drillMeter(title,lv,toLv,xp,toXP,max,delta,detail,bonus=0){
  const up=toLv>lv;
@@ -636,7 +708,7 @@ function fight(m=W.missions[selected]){
   if(prev!==g.skin){
    prev=g.skin;$('#currentpic').innerHTML=face(prev);$('#bname').innerHTML=esc(g.name)+'<span>  ·  '+g.st.lv+' 级</span>';
    const a=W.arts[prev];artLabel.textContent=a.verb;
-   artKey.title=a.name+' · '+a.desc+' 冷却 '+g.st.cd+' 秒';
+   artKey.title=a.name+' · '+a.desc+' 冷却 '+displayCD(g.st.cd)+' 秒';
    artKey.setAttribute('aria-label','Q 绝技 · '+a.name+' · '+a.verb)
   }
   hp.style.width=100*g.hp/g.max+'%';write(info,Math.ceil(g.hp)+' / '+Math.ceil(g.max)+(m.duel?'　破招 '+b.report.breaks:'　　我军 '+b.units.filter(u=>u.ally&&u.hp>0&&!u.fixed).length));
@@ -791,6 +863,7 @@ function dismiss(){
  if(['decree','result','conflict'].includes(modal))return;
  if(modal==='load'){pending=null;if(pendingSource==='new')start(newDifficulty);else settings();return}
  if(modal==='ending'){map();return}
+ if(modal==='lesson'){returnFromLesson();return}
  if(modal==='heroes'&&drillState){
   drill();layer.querySelector('[data-a="inspect"]')?.focus({preventScroll:true});return
  }
@@ -816,7 +889,7 @@ function dismiss(){
 function send(action){
  const [a,val]=action.split(':'),n=Number(val);
  if(match&&!modal&&!['pause','sound','full'].includes(a)){match.input(a);return}
- if(['new','load','map','hero','appoint','drill','lead','choose','fight','duelfight','duels','path','branch','equip','recruit','train','feast','build','trade'].includes(a)&&outdated()){conflict();return}
+ if(['new','load','map','hero','appoint','drill','lead','choose','fight','duelfight','duels','path','branch','learn','equip','recruit','train','feast','build','trade'].includes(a)&&outdated()){conflict();return}
  if(!['fight','close','sound','opt','train'].includes(a))sound('click');
  if(modal==='mission'&&['camp','intel','study'].includes(a))returnToBattlePlan={scout:$('.scout').open,top:$('.paperbody').scrollTop};
  switch(a){
@@ -879,6 +952,8 @@ function send(action){
  case 'retreat':retreat();break;
  case 'ending':ending();break;
  case 'heroes':heroes();break;
+ case 'path':case 'branch':previewLesson(a,n);break;
+ case 'learn':learn();break;
  case 'study':{
   if(modal==='result')returnToBattlePlan={result:true};
   openStudy(s.active);break
@@ -888,7 +963,7 @@ function send(action){
  case 'camp':camp();break;
  case 'intel':intel();break;
  default:
-  if(['path','branch','equip','recruit','train','feast','build','trade'].includes(a)){
+  if(['equip','recruit','train','feast','build','trade'].includes(a)){
    if(a==='train'&&modal==='drill'){
     const plan=W.trainingPlan(s,drillState.index);
     if(!plan?.affordable)break;

@@ -11,14 +11,14 @@ const arts=[
  {name:'震山河',verb:'护阵',desc:'震击周围敌人，附近友军与粮车减伤三成，持续 4 秒。',power:1.95}
 ];
 const styles=[
- [['破军枪','对敌将额外造成四成伤害'],['百战枪','扫击更快，绝技范围扩大'],['镇军枪','任主将时，部众伤害提升两成']],
- [['断岳刀','对敌将额外造成四成伤害'],['回风刀','扫击更快，绝技范围扩大'],['陷阵刀','任主将时，部众伤害提升两成']],
- [['穿云箭','对敌将额外造成四成伤害'],['连珠箭','射速提升，绝技范围扩大'],['雁行阵','任主将时，部众伤害提升两成']],
- [['摧城盾','对敌将额外造成四成伤害'],['回澜击','扫击更快，绝技范围扩大'],['磐石阵','任主将时，部众伤害提升两成']]
+ [['破军枪','对首领的普攻与绝技伤害 +40%'],['百战枪','普攻间隔缩短 21%，绝技范围扩大'],['镇军枪','任主将时，部众伤害提升两成']],
+ [['断岳刀','对首领的普攻与绝技伤害 +40%'],['回风刀','普攻间隔缩短 21%，绝技范围扩大'],['陷阵刀','任主将时，部众伤害提升两成']],
+ [['穿云箭','对首领的普攻与绝技伤害 +40%'],['连珠箭','普攻间隔缩短 21%，箭雨范围扩大'],['雁行阵','任主将时，部众伤害提升两成']],
+ [['摧城盾','对首领的普攻与绝技伤害 +40%'],['回澜击','普攻间隔缩短 21%，绝技范围扩大'],['磐石阵','任主将时，部众伤害提升两成']]
 ];
 const branches=[
  [['斩将','首领气血不足三成时，对其伤害 +50%'],['饮马','每击败一名敌人，恢复 24 气血']],
- [['追风','闪避后立即收招，绝技冷却减少 2 秒'],['长虹','绝技半径增加 42，冷却缩短 1 秒']],
+ [['追风','闪避重置普攻，绝技剩余冷却减 2 秒'],['长虹','绝技范围扩大，冷却缩短 1 秒']],
  [['列阵','任主将时，部众额外获得 28 气血'],['擂鼓','任主将时，战鼓冷却从 18 秒减至 12 秒']]
 ];
 function canStudy(h){return level(h)>=4&&h.wins>=2}
@@ -116,13 +116,35 @@ function trainingPlan(s,i=s.active){
  return {index:i,catchUp,bonus,cost:drillCost,gain,affordable:s.silver>=drillCost.silver&&s.food>=drillCost.food,
   before:drillStats(s,i),after:drillStats(next,i)}
 }
+// Quote a complete loadout first. Switching schools includes the new school's
+// first technique, so a single confirmation can never charge both fees.
+function studyPlan(s,i,path,branch=-1){
+ const h=s.heroes[i];
+ if(!Number.isInteger(i)||!h?.open||!Number.isInteger(path)||!styles[i]?.[path]||
+    !Number.isInteger(branch)||branch< -1||branch>=branches[path].length)return null;
+ const switching=path!==h.path,changed=switching||branch!==h.branch;
+ const cost=switching?(h.path<0?0:20):(changed&&h.branch>=0&&branch>=0?15:0);
+ const short=Math.max(0,cost-s.silver);
+ const reason=!changed?'已修习':level(h)<2?'二级可选流派。参加战斗或在军营训练。':
+  branch>=0&&!canStudy(h)?'四级且得胜两场后可选进阶':
+  !switching&&branch<0?'请保留当前进阶或另选一招':short?'改修还差 '+short+' 两银':'';
+ return {cost,short,reason,changed,allowed:!reason}
+}
+function study(s,i,path,branch=-1){
+ const plan=studyPlan(s,i,path,branch);
+ if(!plan?.allowed)return plan?.reason||'无法修习';
+ const h=s.heroes[i],name=styles[i][path][0];
+ s.silver-=plan.cost;h.path=path;h.branch=branch;
+ const msg=h.name+' · '+(plan.cost?'改修':'修习')+name+(branch<0?'':' · '+branches[path][branch][0]);
+ log(s,msg);return msg
+}
 function manage(s,k,n,who=s.active){
  const h=s.heroes[who];let msg='';
  if(!Number.isInteger(who)||!h?.open)return '这名武将尚未加入';
  switch(k){
  case 'select':if(!Number.isInteger(n)||!s.heroes[n]?.open)return '这名武将尚未加入';s.active=n;return '';
- case 'path':if(level(h)<2)return '二级可选流派。参加战斗或在军营训练。';if(h.path===n)return '';if(h.path>=0&&!pay(s,20))return '改修需 20 两银';h.path=n;h.branch=-1;msg=h.name+' · 修习'+styles[who][n][0];break;
- case 'branch':if(h.path<0||!canStudy(h))return '四级且得胜两场后可选进阶';if(h.branch===n)return '';if(h.branch>=0&&!pay(s,15))return '改修需 15 两银';h.branch=n;msg=h.name+' · 领悟'+branches[h.path][n][0];break;
+ case 'path':return h.path===n?'':study(s,who,n);
+ case 'branch':return h.branch===n?'':study(s,who,h.path,n);
  case 'equip':if(!s.wins[5+n])return '请先通关相应志怪支线';const equipped=h.gear===n;s.heroes.forEach(z=>{if(z.gear===n)z.gear=-1});h.gear=equipped?-1:n;msg=h.name+(equipped?'卸下':'装备')+gear[n][0];break;
  case 'recruit':if(s.troops>=18)return '军伍已满';if(!pay(s,26,10))return '招募需 26 两银、10 粮草';s.troops+=3;s.lord.command+=5;msg='乡勇前来投军，兵员补充';break;
  case 'train':{
@@ -141,8 +163,14 @@ function manage(s,k,n,who=s.active){
  }norm(s);log(s,msg);return msg
 }
 function stats(s,i){
- const h=s.heroes[i],lv=level(h),a=armyLevel(s),l=lordLevel(s),gear=h.gear,sp=h.path;
- const skill=sp>=0&&h.branch>=0&&canStudy(h)?sp*2+h.branch:-1;
+ const h=s.heroes[i];
+ return studyStats(s,i,h.path,canStudy(h)?h.branch:-1)
+}
+// For comparison we can also show a locked technique at the hero's current
+// level and equipment. Battles always go through stats() and its unlock check.
+function studyStats(s,i,sp,branch=-1){
+ const h=s.heroes[i],lv=level(h),a=armyLevel(s),l=lordLevel(s),gear=h.gear;
+ const skill=sp>=0&&branch>=0?sp*2+branch:-1;
  const rad=skill===3?258:sp===1?216:176;
  const reach=i===1?285:i===2?510:rad;
  const splash=i===1?rad-102:i===2?rad-40:rad;
@@ -243,5 +271,5 @@ function settle(s,m,r){
  Object.assign(roster,{losses:r.losses,lost,returned:r.losses-lost,recruits,after:s.troops});
  return {rows,advanced,newcomers,roster}
 }
-return {duel,duelStats,duelOrder,validDuels,arts,tactics,branches,canStudy,deploy,deployment,missions,heroNames,traits,kinds,weapons,ranks,campNames,deeds,styles,gear,level,lordLevel,armyLevel,init,log,norm,manage,trainingPlan,stats,settle,unlocks,decrees,decreeOptions,choose,clamp};
+return {duel,duelStats,duelOrder,validDuels,arts,tactics,branches,canStudy,deploy,deployment,missions,heroNames,traits,kinds,weapons,ranks,campNames,deeds,styles,gear,level,lordLevel,armyLevel,init,log,norm,manage,studyPlan,study,studyStats,trainingPlan,stats,settle,unlocks,decrees,decreeOptions,choose,clamp};
 })();
