@@ -118,7 +118,7 @@ function create(s,m,finish,notify,difficulty=1){
     if(src?.st?.skill===1&&life(src)&&src.hp<src.max){src.hp=Math.min(src.max,src.hp+24);Fx.emit('heal',src.x,src.y)}
     report.kills++;if(src?.hero){report.performance[src.skin].kills++;if(src===general){streak++;streakCD=3.4;Fx.sound('crit')}}
     if(!duel&&(report.kills%4===0||u.boss))loot.push({x:u.x,y:u.y,life:16});
-    if(u.boss){clearCast(u);shake=9;event(m.boss+' 已败')}
+    if(u.boss){if(cart)report.bossDefeated=true;clearCast(u);shake=9;event(m.boss+' 已败')}
    }else if(!u.fixed){
     if(!u.hero){
      // Only the final blow counts, even when several hazards land together.
@@ -281,6 +281,28 @@ function create(s,m,finish,notify,difficulty=1){
  function raider(){
   if(!cart||command||won!==null||!life(objective)||units.some(u=>u.boss&&life(u)))return null;
   return closest(objective,units.filter(u=>u.kind==='archer'&&u.focus&&!u.ally&&life(u)))||null
+ }
+ // A nearby soldier may be fighting the escort. Count only attackers
+ // already in reach whose normal target selection points at the wagon.
+ function cartAlert(){
+  if(!cart||!report.metBoss||won!==null||!life(objective))return null;
+  let target=null,count=0,soonest=Infinity;
+  for(const e of units){
+   if(e.ally||e.boss||e.fixed||!life(e)||!canHit(e,objective))continue;
+   if(!e.focus&&closest(e,rivals(false))!==objective)continue;
+   count++;
+   const flightTime=e.range>240?flight(e,Math.hypot(e.x-objective.x,e.y-objective.y)):0;
+   // A manual lock on an attacker stays put as cooldowns count down.
+   const when=manual?.target===e?-1:Math.max(e.cool,e.hold)+flightTime;
+   if(when<soonest){target=e;soonest=when}
+  }
+  if(!target)return null;
+  const urgent=objective.hp<=objective.max*.65;
+  const cleanup=!units.some(u=>u.boss&&life(u));
+  return {count,target,urgent,cleanup}
+ }
+ function reliefTarget(alert=cartAlert()){
+  return !command&&alert?.cleanup?alert.target:null
  }
  // Preview and cast share the ground footprint, including the sweep's true
  // radius after training. Recompute on input in case the target has moved.
@@ -906,10 +928,10 @@ function create(s,m,finish,notify,difficulty=1){
   }
   if(command){if(k==='Space')rate=rate===0?.1:0;else dispatch(k==='KeyG'?'focus':k);return}
   if(k==='KeyF'){
-   const target=raider()||chaseBoss(),dir=moveInput();
+   const relief=reliefTarget(),target=relief||raider()||chaseBoss(),dir=moveInput();
    if(target&&!dir.x&&!dir.y&&manual?.target!==target){
     player.waitFor=player.pursuit=null;manual={target};
-    event((target.boss?'追击首领':'追击弓手')+' · 走位可取消');Fx.sound('click')
+    event((relief?'回援粮车':target.boss?'追击首领':'追击弓手')+' · 走位可取消');Fx.sound('click')
    }
    return
   }
@@ -934,7 +956,7 @@ function create(s,m,finish,notify,difficulty=1){
   }
  }
  function pick(x,y){
-  const mark=raider();
+  const mark=reliefTarget()||raider();
   const hits=rivals(true).filter(u=>Math.abs(x-u.x)<(u.fixed?96:48)&&y>=u.y-(u.fixed?99:u.boss||u===mark?114:83)&&y<u.y+33);
   return hits.length?closest({x,y:y+26},hits):null
  }
@@ -1060,7 +1082,7 @@ function create(s,m,finish,notify,difficulty=1){
   else if(!party.some(life)||cart&&!life(objective))resolve(false);
   else if(duel&&time>=m.limit-1e-8){report.timeout=true;resolve(false)}
  }
- Fx.clear();return {s,m,units,party,bolts,strokes,zones,loot,labels,keys,player,report,medicineGain,artPreview,canCounter,breakOptions,fireOrder,canIntercept,cartThreat,cartGuarded,escortCount,raider,chaseBoss,nearby,focusTarget,formation,fireRisk,inFire,lanceRisk,inLance,escapeGuide,waiting,action,pick,point,dispatch,tick,objective,
+ Fx.clear();return {s,m,units,party,bolts,strokes,zones,loot,labels,keys,player,report,medicineGain,artPreview,canCounter,breakOptions,fireOrder,canIntercept,cartThreat,cartGuarded,escortCount,cartAlert,reliefTarget,raider,chaseBoss,nearby,focusTarget,formation,fireRisk,inFire,lanceRisk,inLance,escapeGuide,waiting,action,pick,point,dispatch,tick,objective,
   get view(){return {time,takeoverAt,flash,shake,ready,fire,wave,next,won,done,command,rate,order,manual,meds,beat,drum,war,streak,general,gate,cart}}}
 }
 return {create,contains,canHeal,openingTime}

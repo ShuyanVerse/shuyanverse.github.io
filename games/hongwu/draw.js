@@ -803,10 +803,10 @@ function battlefield(canvas,battle,image){
   c.restore()
  }
 
- function markArcher(u,lock,t){
+ function markAttacker(u,lock,t){
   bowPin=null;
   if(!u)return;
-  // Pin a distant shooter to the nearest visible edge of the zoomed view.
+  // Pin a distant attacker to the nearest visible edge of the zoomed view.
   const k=compact?1.55:1.15;
   const top=(174-panY)/cam.k,edgeX=(1280-cut-panX)/cam.k-36*k;
   const side=u.y-91<top;
@@ -819,8 +819,14 @@ function battlefield(canvas,battle,image){
   c.beginPath();c.moveTo(0,-20);c.lineTo(20,0);c.lineTo(0,20);c.lineTo(-20,0);c.closePath();
   c.fillStyle=lit?'#124639':'#872515';c.fill();
   c.strokeStyle='#311a11';c.lineWidth=5;c.stroke();c.strokeStyle=edge;c.lineWidth=2;c.stroke();
-  c.beginPath();c.moveTo(-9,-8);c.quadraticCurveTo(7,-9,8,9);c.lineTo(-9,-8);
-  c.moveTo(-8,8);c.lineTo(8,-8);c.lineTo(4,-8);c.moveTo(8,-8);c.lineTo(8,-4);
+  c.beginPath();
+  if(u.kind==='archer'){
+   c.moveTo(-9,-8);c.quadraticCurveTo(7,-9,8,9);c.lineTo(-9,-8);
+   c.moveTo(-8,8);c.lineTo(8,-8);c.lineTo(4,-8);c.moveTo(8,-8);c.lineTo(8,-4)
+  }else{
+   c.moveTo(-9,9);c.lineTo(-4,4);c.moveTo(-9,0);c.lineTo(0,9);
+   c.moveTo(-6,2);c.lineTo(4,-8);c.lineTo(9,-9);c.lineTo(8,-4);c.lineTo(-2,6)
+  }
   c.stroke();
   const pulse=Math.sin(t*6)*2;
   c.rotate(Math.atan2(u.y-36-y,u.x-x)-Math.PI/2);
@@ -864,7 +870,7 @@ function battlefield(canvas,battle,image){
  // A cropped battle still needs a way to reach threats behind the camera.
  // One pennant per flank selects the boss or nearest foe, with a separate
  // destination for the cart or gate. The touch area is at least 44 CSS px.
- function flankPins(b,v){
+ function flankPins(b,v,alert){
   const g=v.general;
   for(const dir of [-1,1]){
    const outside=u=>u.hp>0&&dir*(cam.x+cam.k*u.x-640)>span/2-4;
@@ -876,7 +882,8 @@ function battlefield(canvas,battle,image){
    let inset=3;
    function pin(u,label){
     const lock=v.manual?.target===u||b.player.pursuit===u,good=lock||u.ally;
-    const tint=good?'#9cffe2':'#ffcd81',w=64,h=30;
+    const danger=alert&&u===b.objective;
+    const tint=danger?'#ffd39a':good?'#9cffe2':'#ffcd81',w=64,h=30;
     const x=640+dir*(span/2-(inset+w/2)*pixel);
     // On short screens the lower corners are still playable ground. Find
     // room for the full touch rectangle, not just the lettering. Keep that
@@ -895,11 +902,11 @@ function battlefield(canvas,battle,image){
     c.save();c.translate(x,y);c.scale(pixel,pixel);c.lineJoin='round';
     c.beginPath();c.moveTo(dir*31,0);c.lineTo(dir*21,-h/2);
     c.lineTo(-dir*30,-h/2);c.lineTo(-dir*30,h/2);c.lineTo(dir*21,h/2);c.closePath();
-    c.fillStyle=good?'#0d3733f5':'#521f16f2';c.fill();
+    c.fillStyle=danger?'#981e0df5':good?'#0d3733f5':'#521f16f2';c.fill();
     c.lineWidth=3;c.strokeStyle='#160f0cc9';c.stroke();c.lineWidth=1;c.strokeStyle=tint;c.stroke();
     c.beginPath();c.moveTo(dir*16,-5);c.lineTo(dir*21,0);c.lineTo(dir*16,5);
     c.lineWidth=2;c.stroke();
-    text(label,-dir*7,5,13,good?'#cbffec':'#ffebbe');c.restore()
+    text(danger?'救粮':label,-dir*7,5,13,danger?'#fff5d7':good?'#cbffec':'#ffebbe');c.restore()
    }
    if(foe)pin(foe,foe.boss?'首领':(foe.kind==='wolf'?'狼':'敌')+' ×'+count);
    else flankRows.delete(dir);
@@ -1030,7 +1037,8 @@ function battlefield(canvas,battle,image){
   if(v.cart)cartCover(b,t,guide);
   const tip=windStep(g,guide,t);
   if(flag)banner(flag,t);
-  if(v.cart)markArcher(b.raider(),v.manual?.target,t);
+  const raid=v.cart?b.cartAlert():null;
+  if(v.cart)markAttacker(b.reliefTarget(raid)||b.raider(),v.manual?.target,t);
   if(!b.m.duel||next)nameplates(list,g,tip,next,v.command,loss);
   else if(tip)reserve(tip.x,tip.w,tip.top,tip.bottom);
   if(!b.m.duel&&g.hp>0)leader(g,danger,t-v.takeoverAt);
@@ -1086,7 +1094,7 @@ function battlefield(canvas,battle,image){
    if(streakSlot)text(v.streak+' 连斩',streakSlot[0]-cut,streakSlot[1],26,'#ffd384','right')
   }else streakSlot=null
   flanks.length=0;
-  if(cut&&!v.command&&!b.m.duel&&v.won===null)flankPins(b,v)
+  if(cut&&!v.command&&!b.m.duel&&v.won===null)flankPins(b,v,raid?.urgent||raid?.cleanup)
  }
  return {target,draw,resize}
 }
