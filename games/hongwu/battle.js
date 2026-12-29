@@ -24,6 +24,7 @@ const missingHP=u=>Math.ceil(u.max)-Math.ceil(u.hp);
 const afterDose=u=>Math.min(u.max,u.hp+u.max*.45);
 function create(s,m,finish,notify,difficulty=1){
  const units=[],bolts=[],strokes=[],zones=[],loot=[],labels=[],party=[],keys=new Set(),player={};
+ let rainId=0;
  const duel=!!m.duel,gate=!duel&&m.scene==='wall',cart=!duel&&m.id===1;
  if(duel)difficulty=1;
  const report={drums:0,drumHealing:0,medHealing:0,warded:0,breaks:0,followHits:0,followDamage:0,intercepts:0,time:0,issued:0,orders:0,refusals:[],wounded:[],casualties:[],saved:0,kills:0,losses:0,dodges:0,cart:0,performance:s.heroes.map(()=>({used:false,taken:0,damage:0,dodges:0,kills:0,lead:0}))};
@@ -87,6 +88,10 @@ function create(s,m,finish,notify,difficulty=1){
   if(u.evade===u.evadeCount)return;
   u.evade=u.evadeCount;report.dodges++;report.performance[u.skin].dodges++;say(u,'闪避','#cdeae6')
  }
+ // The warning and the actual strike use the same modifiers and rounding.
+ const hitSize=(u,atk,roll,after=0)=>Math.max(1,Math.round(atk*roll*(u.ally&&war>after?.78:1)*
+  (u.ally&&order==='hold'?.8:1)*(u.hero&&u.protect?.93:1)));
+ const guardedHit=d=>Math.max(1,Math.round(d*.7));
  function receive(src,u,atk,crit=false,hazard=false){
   if(!u||!life(u)||done)return;
   if(u.immune>0){if(u.hero&&u.rolling>0)creditDodge(u);return}
@@ -95,9 +100,9 @@ function create(s,m,finish,notify,difficulty=1){
    atk*=u.cast?.24:u.broken>0?1.5:armored?.45:1
   }
   if(u.boss&&u.hp<u.max*.3&&src?.st?.skill===0)atk*=1.5;
-  let d=Math.max(1,Math.round(atk*R(.89,1.09)*(u.ally&&war>0?.78:1)*(u.ally&&order==='hold'?.8:1)*(u.hero&&u.protect?.93:1)));
+  let d=hitSize(u,atk,R(.89,1.09));
   if(u.ward>0){
-   const reduced=Math.max(1,Math.round(d*.7));
+   const reduced=guardedHit(d);
    report.warded+=Math.min(u.hp,d)-Math.min(u.hp,reduced);d=reduced
   }
   d=Math.min(d,u.hp);u.hp-=d;u.hurt=1;
@@ -228,7 +233,21 @@ function create(s,m,finish,notify,difficulty=1){
   const art=options.counter||options.returnArt;
   const first=!!fire&&(!art&&!options.canFocus||
    fire.ttl<impact&&!(art&&fire.ttl<=artImmunity-.04));
-  return {fire,first}
+  // No RNG in a preview. Include the final simulation step when checking
+  // whether a timed buff will still be in force on the impact frame.
+  let loss=0;
+  if(fire&&life(general)&&won===null){
+   const after=fire.ttl+1/60;
+   if(general.immune<=after){
+    loss=hitSize(general,fire.dmg,1.09,after);
+    if(general.ward>after)loss=guardedHit(loss)
+   }
+  }
+  // A focus order can break the cast but grants no invulnerability.
+  // In slow orders keep the direct counter visible when it can save both.
+  const rescue=!!(command&&rate<1&&options.near&&loss>0&&loss>=general.hp&&
+   fire.ttl<=artImmunity-.04&&canHitCast(boss,general));
+  return {fire,first,loss,rescue}
  }
  // Both impacts can cover the cart. Show the next damaging hit, including
  // the first arrow if the boss targeted someone standing beside the cart.
@@ -395,7 +414,24 @@ function create(s,m,finish,notify,difficulty=1){
   // The HUD follows the active zones. A timed announcement would expire in slow motion.
   Fx.sound('warn')
  }
- function impact(z,ours){
+ // The four simultaneous circles are one attack. Preserve the order of
+ // first contacts, and award an escape only outside the whole footprint.
+ function rainImpact(z,ours,rain){
+  const batch=rain.filter(h=>h.rainId===z.rainId);
+  if(z!==batch[batch.length-1])return;
+  Fx.sound('burst');shake=6;
+  const hit=new Set();
+  for(let i=batch.length-1;i>=0;i--){
+   const h=batch[i];
+   Fx.emit('burst',h.x,h.y);
+   for(const u of ours)if(!hit.has(u)&&contains(h,u)){
+    hit.add(u);receive(null,u,h.dmg,true,true)
+   }
+  }
+  for(const u of ours)if(u.hero&&life(u)&&!hit.has(u)&&u.evadeFrom?.some(h=>h.rainId===z.rainId))creditDodge(u)
+ }
+ function impact(z,ours,rain){
+  if(!z.src&&z.rainId)return rainImpact(z,ours,rain);
   const boss=z.src;
   if(boss&&!life(boss))return;
   if(boss){
@@ -897,7 +933,14 @@ function create(s,m,finish,notify,difficulty=1){
     }else if(gate&&life(objective)&&next<0){next=0;event('击破城门，守将才会现身')}
     else if(gate&&next===0&&!life(objective)&&wave<m.waves)spawn()
   }
-  if(m.id===3||m.id===7){fire-=dt;if(fire<=0){fire=4;for(let j=0;j<4;j++)zone(null,j?{x:R(105,1175),y:R(220,570)}:general,84,39*difficulty,1.36);Fx.sound('warn')}}
+  if(m.id===3||m.id===7){
+   fire-=dt;
+   if(fire<=0){
+    fire=4;rainId++;
+    for(let j=0;j<4;j++)zone(null,j?{x:R(105,1175),y:R(220,570)}:general,84,39*difficulty,1.36,{rainId});
+    Fx.sound('warn')
+   }
+  }
   const rain=zones.length?zones.filter(z=>!z.src):null;
   // When standing at the very edge of a ready art, let the crowd yield
   // the last fraction of a step. Actual movement and hit geometry stay live.
@@ -958,7 +1001,7 @@ function create(s,m,finish,notify,difficulty=1){
    z.ttl-=dt;
    if(z.ttl>0)continue;
    list.splice(i,1);
-   if(list===zones)impact(z,ours);
+   if(list===zones)impact(z,ours,rain);
    if(list===bolts){const v=z.target;if(life(v)&&Math.hypot(v.x-z.ex,v.y-24-z.ey)<63){strike(z.src,v,z.dmg,false,z.follow&&z.follow===report.breaks);Fx.emit('arrowhit',v.x,v.y-25)}}
   }
   route=zones.length?escapeGuide():null;

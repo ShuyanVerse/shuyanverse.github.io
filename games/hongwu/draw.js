@@ -205,13 +205,14 @@ function battlefield(canvas,battle,image){
  const blocked=(x,w,top,bottom)=>placed.some(q=>
   Math.abs(x-q.x)<(w+q.w)/2+3&&bottom>q.top-3&&top<q.bottom+3);
  function reserve(x,w,top,bottom){placed.push({x,w,top,bottom})}
- function bar(u,g,tip){
+ function bar(u,g,tip,loss=0){
   const current=u===g,sp=u.boss||u.hero||u.fixed,important=current||u.boss||u.fixed;
   if(!sp&&(u.hp>=u.max||compact&&u.ally))return;
   const w=u.boss?108:u.fixed?125:current?82:u.hero?55:30,h=sp?6:4;
   const simple=compact&&!important&&!u.refuse;
   const watch=u.fixed&&u.ally&&battle.formation();
-  const name=watch?.escort?(watch.total?'守粮 '+watch.ready+' 人':'守粮中'):
+  const lethal=loss>0&&loss>=u.hp;
+  const name=lethal?u.name+' · 危':watch?.escort?(watch.total?'守粮 '+watch.ready+' 人':'守粮中'):
    sp&&!simple?(u.refuse>0?'抗命 · ':u.broken>0?'破绽 · ':'')+u.name:'';
   const size=compact?22:important?17:14;
   const width=Math.max(w,name.length*size),top=name?size+8:0,bottom=h+(u.ward>0?6:1);
@@ -265,8 +266,13 @@ function battlefield(canvas,battle,image){
   const life=clamp(u.hp/u.max,0,1);
   box(x-w/2-1,y-1,w+2,h+2,'#24150feb');
   box(x-w/2,y,w*life,h,u.ally?current?'#fee396':'#81c9ae':'#fa6452');
+  if(loss){
+   const threatened=w*Math.min(life,loss/u.max),start=x-w/2+w*life-threatened;
+   box(start,y,threatened,h,lethal?'#e7341d':'#b84b18');
+   for(let i=0;i<threatened;i+=8)box(start+i,y,Math.min(3,threatened-i),h,'#ffe4a4')
+  }
   if(u.ward>0&&sp)box(x-w/2,y+h+2,w*u.ward/4,3,'#88f7ee');
-  if(name)text(name,x,y-5,size,current?'#fff2c2':u.ally?'#c0eacf':'#ffe3c1')
+  if(name)text(name,x,y-5,size,lethal?'#ffad83':current?'#fff2c2':u.ally?'#c0eacf':'#ffe3c1')
  }
  // Rasterize the controlled pose once at the same pixel phase as the scene.
  // Keep its normal place in the depth sort. After foreground units and sparks,
@@ -346,14 +352,14 @@ function battlefield(canvas,battle,image){
   };
   point(-76,1);point(15,-1);c.restore()
  }
- function nameplates(list,g,tip,next,command){
+ function nameplates(list,g,tip,next,command,loss){
   // No text over the controlled fighter, boss or the selected fighter's markers.
   for(const u of list){
    if(u.hp<=0)continue;
    if(u===g)reserve(u.x,66,u.y-93,u.y+31);
    else if(u.boss)reserve(u.x,76,u.y-94,u.y+4)
   }
-  if(!battle.m.duel&&g.hp>0)bar(g,g,tip);
+  if(!battle.m.duel&&g.hp>0)bar(g,g,tip,loss);
   if(tip)reserve(tip.x,tip.w,tip.top,tip.bottom);
   if(!battle.m.duel)for(const u of list)if(u.hp>0&&(u.boss||u.fixed))bar(u,g);
   if(next)for(const h of battle.zones)if(h.salvo)salvoMark(h,h===next,command);
@@ -901,7 +907,7 @@ function battlefield(canvas,battle,image){
    else flankRows.delete(dir*2)
   }
  }
- function draw(dt,preview,panels=[]){
+ function draw(dt,preview,panels=[],loss=0){
   if(dirty)fit()
   const b=battle,v=b.view,g=v.general,t=v.time;
   if(b.m.duel){
@@ -1025,7 +1031,7 @@ function battlefield(canvas,battle,image){
   const tip=windStep(g,guide,t);
   if(flag)banner(flag,t);
   if(v.cart)markArcher(b.raider(),v.manual?.target,t);
-  if(!b.m.duel||next)nameplates(list,g,tip,next,v.command);
+  if(!b.m.duel||next)nameplates(list,g,tip,next,v.command,loss);
   else if(tip)reserve(tip.x,tip.w,tip.top,tip.bottom);
   if(!b.m.duel&&g.hp>0)leader(g,danger,t-v.takeoverAt);
   // Reserve space for names, ability callouts and then damage. Move a

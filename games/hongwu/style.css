@@ -937,6 +937,10 @@ button.primary:not(:disabled):hover{filter:brightness(1.18);border-color:#f5d29b
 #med-gain:not(:empty){position:absolute;right:0;top:50%;transform:translateY(-50%);padding:1px 4px;white-space:nowrap;font:700 clamp(11px,1.26cqw,20px)/1.12 var(--serif);color:#c7ffe0;background:#134138;box-shadow:inset 0 0 0 1px #74cd9e9c;letter-spacing:0;pointer-events:none}
 .stage .combatant.wounded{border-color:#ff976b;box-shadow:inset 0 0 15px #b72f235c,0 0 8px #cd3c255e}
 .combatant.wounded #bhealth{color:#ffb396;font-weight:700}
+.stage #hpfill.at-risk{position:relative;transition:none}
+.stage #hpfill.at-risk:after{content:"";position:absolute;right:0;top:0;height:100%;width:var(--risk);background:repeating-linear-gradient(120deg,#ffce6e 0 3px,#9e4a1d 3px 6px);box-shadow:inset 2px 0 #fff1c7}
+.stage .combatant.fatal-fire #hpfill:after{background:repeating-linear-gradient(120deg,#ffe6ae 0 3px,#de381b 3px 6px)}
+.stage .combatant.fatal-fire{border-color:#ff8754;box-shadow:inset 0 0 16px #d33e2485,0 0 8px #ff763f73}
 .stage .strip .medicine{font-variant-numeric:tabular-nums}
 .stage .medicine i:not(:empty){white-space:pre-line;text-align:center;letter-spacing:0;color:#ccebd5;background:#172724;font:700 1.18cqw/1.19 var(--serif)}
 .stage .medicine.needs-med:after{content:"";position:absolute;right:1px;top:1px;width:clamp(7px,.75cqw,12px);aspect-ratio:1;background:#a1ffce;clip-path:polygon(0 0,100% 0,100% 100%);pointer-events:none}
