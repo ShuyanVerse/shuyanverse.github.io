@@ -320,7 +320,7 @@
     slash:[.25,.064,.47],spin:[.53,.16,.55],dash:[.28,.095,.45],
     hit:[.21,.047,.42],crit:[.43,.095,.63],arrowhit:[.17,.05,.36],
     level:[.74,.34,.45],heal:[.52,.22,.34],order:[.31,.11,.45],
-    burst:[.73,.23,.68],death:[.4,.14,.43],
+    burst:[.73,.23,.68],death:[.4,.14,.43],breach:[1.16,.8,.63],
     click:[.085,.04,.27],open:[.28,.082,.36],win:[1.28,.72,.5],
     lose:[1.34,.72,.48],coin:[.3,.094,.32],start:[.71,.29,.52],
     bow:[.26,.065,.4],warn:[.55,.21,.5]
@@ -483,6 +483,16 @@
         metal(.063,3132,.16,.041);
         air(0,.052,990,10600,.94,.04,-1.25);
         break;
+      case 'breach':
+        // Crossbar snaps, doors swing, the broken ends land on stone.
+        thump(0,1.08,.17);
+        air(.008,.16,390,6800,.92,.018,-1.5);grit(.02,.28,23,.64);
+        air(.055,.74,54,465,.89,.22,-1.64);
+        for(const t of [.45,.535]){
+          knock(t,203,85,.08,.49);
+          air(t,.12,250,2100,.62,.015,-1.36)
+        }
+        grit(.47,.59,39,.46);break;
       case 'warn':
         thump(0,.93,.088);metal(.002,332,.31,.119);
         air(0,.43,93,1210,.83,.09,-1.63);break;
@@ -517,7 +527,7 @@
     resumeAudio();
     if(ac.state!=='running')return;
     const now=ac.currentTime, spec=cues[type];
-    const important=type==='win'||type==='lose'||type==='level'||type==='start';
+    const important=type==='breach'||type==='win'||type==='lose'||type==='level'||type==='start';
     if(voices>=(important?18:14) || (last[type]!==undefined && now-last[type]<spec[1]))return;
     last[type]=now;
     const sample=cache[type] || (cache[type]=synth(type));

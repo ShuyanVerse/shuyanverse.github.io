@@ -470,3 +470,17 @@ button.primary:not(:disabled):hover{filter:brightness(1.18);border-color:#f5d29b
  .save-detail .face{display:none}
  .decree-stock .balance{gap:3px;font-size:13px}
 }
+
+/* Keep the doorway accessible below the mission heading. */
+.siege .aim{pointer-events:none}
+.siege .cue{left:24%;padding-inline:2.5cqw;font-size:1.52cqw;letter-spacing:.06em}
+@media(orientation:landscape){
+ .siege .aim{display:grid;grid-template-columns:auto auto;justify-content:center;column-gap:1.3cqw;align-items:center;line-height:1.25;white-space:nowrap;padding:.5cqw 2cqw .65cqw}
+ .siege .aim #bossLife{grid-column:1/-1;width:100%;margin-top:.42cqw}
+}
+@media(orientation:portrait){
+ .siege .cue{font-size:clamp(10px,2.4cqw,16px);left:23%;top:5%;max-width:44%;white-space:normal}
+}
+@media(pointer:coarse) and (orientation:landscape) and (max-height:560px){
+ .stage .hintline.danger:not(:empty){padding:4px 7px;font-size:clamp(10px,1.5cqw,15px)}
+}

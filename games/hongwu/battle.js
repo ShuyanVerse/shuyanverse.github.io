@@ -85,7 +85,7 @@ function create(s,m,finish,notify,difficulty=1){
   if(!life(u)){
    u.dead=.001;u.attack=0;u.vx=u.vy=0;Fx.emit('death',u.x,u.y);
    if(!u.ally){
-    if(u.fixed){event('城门已破 · 扫清残军');return}
+    if(u.fixed){Fx.sound('breach');event('城门已破 · 扫清残军');return}
     if(src?.st?.skill===1&&life(src)&&src.hp<src.max){src.hp=Math.min(src.max,src.hp+24);Fx.emit('heal',src.x,src.y)}
     report.kills++;if(src?.hero){report.performance[src.skin].kills++;if(src===general){streak++;streakCD=3.4;Fx.sound('crit')}}
     if(!duel&&(report.kills%4===0||u.boss))loot.push({x:u.x,y:u.y,life:16});

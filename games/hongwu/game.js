@@ -353,7 +353,7 @@ function fight(m=W.missions[selected]){
  hide();toast.classList.remove('show');clearBattle();view='battle';music();
  const commandButtons=btn('push','出击')+btn('group','集结')+btn('hold',m.id===1?'守粮':'固守')+btn('focus','集火');
  const speedButtons=[0,.1,1,2].map(r=>btn('speed'+r,r===0?'暂停':r+'×')).join('');
- app.innerHTML=`<section class="theatre${m.duel?' single':''}"><div class="stage"><canvas aria-label="战场，点击地面移动，点击敌人追击"></canvas>
+ app.innerHTML=`<section class="theatre${m.duel?' single':m.scene==='wall'?' siege':''}"><div class="stage"><canvas aria-label="战场，点击地面移动，点击敌人追击"></canvas>
  <div class="hudtop">
  <div class="combatant"><div id="currentpic"></div><div><b id="bname"></b><div class="hp"><i id="hpfill"></i></div><small id="bhealth"></small></div></div>
  <div class="aim"><b>${m.duel?m.boss:m.name}</b><small id="goal"></small><div id="bossLife" hidden><i></i></div></div>
@@ -447,8 +447,9 @@ function fight(m=W.missions[selected]){
    write(tracker,(b.report.breaks?'已破甲':'铁甲 · 减伤 55%')+'　'+(v.meds&&v.time<=m.par?'疾战 '+Math.ceil(m.par-v.time)+' 秒':b.report.breaks>=2?'破势达成':'破势 '+b.report.breaks+'/2'));
    tracker.classList.toggle('shattered',b.report.breaks>0)
   }else write(goal,boss?status+(v.cart?' · '+progress:''):'第 '+Math.max(v.wave,1)+' / '+m.waves+' 波　'+progress);
-  bossBar.hidden=!boss;
-  if(boss)bossBar.firstChild.style.width=(100*boss.hp/boss.max)+'%';
+  const gauge=boss||(v.gate&&b.objective.hp>0?b.objective:null);
+  bossBar.hidden=!gauge;
+  if(gauge)bossBar.firstChild.style.width=(100*gauge.hp/gauge.max)+'%';
   if(prevMode!==v.command){
    prevMode=v.command;$('.speed').hidden=$('.orders').hidden=!v.command;$('.wheel').hidden=$('.bhelp').hidden=v.command;
    if(!m.duel)$('.changemode').textContent=(v.command?'亲战':'指挥')+'　Tab';$('.stage').classList.toggle('strategic',v.command)
@@ -471,15 +472,17 @@ function fight(m=W.missions[selected]){
   if(v.command)opts.forEach(el=>{el.classList.toggle('selected',[v.order,'speed'+v.rate].includes(el.dataset.a))});
   else (m.duel?[0,g.dodge,g.cd,0]:[0,g.dodge,g.cd,v.drum,0]).forEach((cd,i)=>write(skill[i],cd>0?Math.max(.1,cd).toFixed(1):''));
   write($('.skill:last-child span'),'药 ×'+v.meds);
-  const inDanger=b.zones.some(z=>Battle.contains(z,g)&&z.ttl>.08);
+  const fire=b.zones.find(z=>!z.src&&Battle.contains(z,g));
+  const inDanger=!!fire||b.zones.some(z=>Battle.contains(z,g)&&z.ttl>.08);
   const near=boss?.cast&&b.units.filter(u=>u.ally&&!u.fixed&&u.hp>0&&u.refuse<=0&&Math.hypot(u.x-boss.x,(u.y-boss.y)*1.15)<210).length>=3;
   bossBar.classList.toggle('charging',!!boss?.cast);
-  hint.classList.toggle('danger',inDanger&&!v.command&&!counter);
-  hint.classList.toggle('opening',!!(counter||other&&!inDanger||v.command&&near||boss?.broken>0));
+  hint.classList.toggle('danger',!v.command&&inDanger&&(!counter||!!fire));
+  hint.classList.toggle('opening',!!(v.command&&near||!fire&&(counter||other&&!inDanger||!inDanger&&boss?.broken>0)));
   skill[2].parentElement.classList.toggle('pulse',!!counter);
   $('.orders [data-a="focus"]').classList.toggle('pulse',!!near);
   const touch=navigator.maxTouchPoints>0;
-  write(hint,boss?.broken>0?'破招 · 伤害 +50%':counter?(touch?'点'+W.arts[g.skin].verb+'破招':'按 Q 破招'):v.command&&near?'集火破招':v.command?(v.rate===0?'暂停布阵 · 点击地面调兵':touch?'点击地面调兵':'点击地面调兵　·　空格暂停布阵'):
+  const dangerText=fire&&!v.command?(m.id===3?'火雨':'妖火')+' '+(Math.ceil(fire.ttl*10)/10).toFixed(1)+' 秒 · '+(g.dodge>0?'移出红圈':touch?'点闪避':'空格闪避'):'';
+  write(hint,dangerText||(!inDanger&&boss?.broken>0?'破招 · 伤害 +50%':counter?(touch?'点'+W.arts[g.skin].verb+'破招':'按 Q 破招'):v.command&&near?'集火破招':v.command?(v.rate===0?'暂停布阵 · 点击地面调兵':touch?'点击地面调兵':'点击地面调兵　·　空格暂停布阵'):
     inDanger?(g.dodge>0?'躲开红区':touch?'拖动方向，点闪避':'方向键 + 空格闪避'):
     other?(touch?'换'+other.name+' · '+W.arts[other.skin].verb+'破招':'按 '+(other.skin+1)+' 换将 · Q 破招'):
     boss?.cast&&g.cd<=0&&g.dash<=0?'靠近首领 · 绝技破招':
@@ -487,12 +490,13 @@ function fight(m=W.missions[selected]){
     g.ward>0?'护阵减伤三成 · '+Math.ceil(g.ward)+' 秒':
     v.war>0?'战鼓振奋 · '+Math.ceil(v.war)+' 秒':
     m.duel&&!b.report.breaks&&v.won===null?(touch?'长按普攻 · 亮起时点'+W.arts[g.skin].verb+'破甲':'按住 J 追击 · 绝技亮起时按 Q 破甲'):
-    touch&&v.time<7?'拖动移动 · 长按普攻追击':'');
+    touch&&v.time<7?'拖动移动 · 长按普攻追击':''));
   if(v.gate&&b.objective.hp>0&&b.units.every(u=>u.ally||u.fixed||u.hp===0)&&v.wave>0&&v.time-stalled>9){alert('城门未破 · 点击城门或命全军出击');stalled=v.time}
   if(m.duel&&v.won!==null){write(hint,'');write(tracker,v.won?'挑战成功':b.report.timeout?'时限已到':'挑战结束')}
   cue.hidden=now>cueUntil;
  }
  let last=performance.now(),frozen=null;
+ b.resize=()=>{render.resize();frozen=null};
  function loop(t){
   if(match!==b)return;
   const dt=Math.min(.1,(t-last)*.001);last=t;
@@ -677,6 +681,7 @@ document.addEventListener('keydown',e=>{
  }
 });
 document.addEventListener('keyup',e=>match?.keys.delete(e.code));
+window.addEventListener('resize',()=>match?.resize?.());
 window.addEventListener('blur',()=>{match?.resetInput?.();if(match&&!modal)pause()});
 document.addEventListener('visibilitychange',()=>{music();if(document.hidden&&match&&!modal)pause()});
 title()

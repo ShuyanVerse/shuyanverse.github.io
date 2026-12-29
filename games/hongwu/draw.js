@@ -1,8 +1,156 @@
 'use strict';
+// The masonry stays in the backdrop. Coordinates below are local to the lintel.
+const siegeStates=new WeakMap();
+function paintSiegeGate(c,u,t){
+ let state=siegeStates.get(u);
+ if(!state||t<state.time||u.hp>state.hp){
+  state={hp:u.hp,time:t,hit:-1,breach:Infinity};siegeStates.set(u,state)
+ }
+ if(u.hp<state.hp)state.hit=t;
+ state.hp=u.hp;state.time=t;
+ if(u.hp<=0&&state.breach===Infinity)state.breach=t;
+ const age=t-state.breach,hit=Math.max(0,1-(t-state.hit)*6),lost=1-u.hp/u.max;
+ const rect=(x,y,w,h,col)=>{c.fillStyle=col;c.fillRect(x,y,w,h)};
+ const shape=(col,...p)=>{c.beginPath();c.moveTo(p[0],p[1]);for(let i=2;i<p.length;i+=2)c.lineTo(p[i],p[i+1]);c.fillStyle=col;c.fill()};
+ const glow=(x,y,r,col)=>{
+  const g=c.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,col);g.addColorStop(1,'#ffaf5300');rect(x-r,y-r,r*2,r*2,g)
+ };
+ const grad=(y,h,a,b,d)=>{
+  const g=c.createLinearGradient(0,y,0,y+h);g.addColorStop(0,a);if(d)g.addColorStop(.6,b);g.addColorStop(1,d||b);return g
+ };
+ // A vanishing point at the far tower, with tiled roofs on both sides of the street.
+ function street(){
+  rect(-89,0,178,108,grad(0,78,'#1b2437','#ba7060','#ffcb79'));
+  glow(0,71,53,'#ffde95');
+  rect(-89,65,178,15,'#473236');
+  rect(-12,48,24,18,'#5b3330');
+  rect(-9,38,18,10,'#432c31');
+  for(let i=-8;i<=8;i+=4)rect(i-1,52,2,8,'#ffbf61');
+  for(const y of [38,49,65]){
+   const w=y===65?38:y===49?20:15;
+   shape('#201d29',-w,y-4,-w*.8,y-3,-w*.35,y-8,w*.35,y-8,w*.8,y-3,w,y-4,w-4,y+1,4-w,y+1);
+   rect(-w+4,y,w*2-8,1,'#ba623a')
+  }
+  rect(-6,69,12,9,'#211e29');
+  rect(-89,77,178,31,grad(77,31,'#c08653','#584044','#372e30'));
+  shape('#f9b46750',-2,77,3,77,35,108,-32,108);
+  for(let i=-4;i<=4;i++)shape('#2d222b6e',i*4,77,i*20,108,i*20+1,108);
+  for(const y of [79,82,87,95,106])rect(-88,y,176,1,'#251a2166');
+  for(const side of [-1,1]){
+   c.save();c.scale(side,1);
+   for(let i=0;i<3;i++){
+    const x=9*2**i,d=x*2.25,y=76+x*.38;
+    shape('#30202a',x,74-x,d,74-d,d,76+d*.4,x,y);
+    shape('#242332',x-2,74-x,d-2,74-d,d+4,62-d*1.8,x,66-x);
+    shape('#170f1d',x-3,74-x,d,73-d,d,77-d,x,76-x);
+    for(let j=0;j<4;j++){
+     const a=x+j*x*.3;
+     rect(a,78-a,a*.18,a*1.29,j%2?'#87402b':'#552728');
+     rect(a,78-a,a*.035,a*1.29,'#e69342')
+    }
+    glow(x+1,77-x,x*.58,'#ff8a2499');rect(x,77-x,x*.1,x*.2,'#ffdf86')
+   }
+   c.restore()
+  }
+  rect(-89,0,178,108,grad(0,72,'#080912ee','#130d1e00'));
+  rect(-89,102,178,6,grad(102,6,'#281e1e00','#2f2221bb'))
+ }
+ // A door swings around each outer jamb. The inner edge recedes towards the street.
+ function door(side,k){
+  const depth=24*Math.sin(k),w=89*Math.cos(k)+depth,top=depth*.7;
+  c.save();c.scale(side,1);c.translate(-89,0);
+  shape('#100e18',0,0,w+5,top,w+5,107-depth,0,107);
+  shape(grad(0,106,'#15131a','#3c2929','#1b171e'),0,0,w,top,w,107-depth,0,107);
+  for(let j=0;j<9;j++){
+   const f=j/9;
+   rect(f*w,top*f,.8,107-(depth+top)*f,'#130e177d')
+  }
+  for(const y of [10,34,70,97]){
+   const end=y+(top-(top+depth)*y/107);
+   shape('#17141a',0,y-3,w,end-2,w,end+2,0,y+3);
+   for(let j=1;j<=9;j++){
+    const f=j/10;rect(f*w,y+(end-y)*f,1.65,1.45,'#b58b52')
+   }
+  }
+  const y=53+(top-depth)*.45;
+  c.strokeStyle='#ac854c';c.lineWidth=2;c.beginPath();c.ellipse(w*.75,y,w*.069,7,0,0,2*Math.PI);c.stroke();
+  rect(w-1,top,1.4,107-top-depth,'#b67b42');c.restore()
+ }
+ function brace(side,p){
+  c.save();c.scale(side,1);
+  c.translate(4+p*58,94+p*39-66*p*(1-p));
+  c.rotate(.24*p+side*.14*p);
+  shape('#221713',-2,9,76,9,79,12,0,13);
+  rect(0,-3,77,13,grad(-3,13,'#a86937','#563222','#2e1c19'));
+  rect(0,-3,77,1,'#e2aa69');rect(1,3,76,.9,'#2a191b93');
+  for(const x of [17,61]){
+   rect(x,-4,8,15,'#292329');rect(x+1,-3,1,14,'#9f805d');rect(x+3,1,2,2,'#d1ab6b')
+  }
+  if(lost>.35)shape('#201821',-2,-3,12,-1,3,0,16,6,4,5,9,10,-2,10);
+  c.restore()
+ }
+ c.save();c.translate(704,54);
+ if(age<0){
+  if(lost>.18)for(let i=0;i<Math.floor(lost*7);i++){
+   c.save();c.translate(-1,84);c.rotate((i%2?-1:1)*(.28+i*.26));
+   const end=24+lost*39;
+   shape('#d49b59',0,0,-6,-15,1,-20,-4,-end,-2,-20,-8,-15);
+   shape('#0d0c13',0,2,-7,-15,0,-20,-4,-end,4,-19,-2,-15,4,0);
+   c.restore()
+  }
+  c.translate(Math.sin(t*92)*hit*2,0);
+  if(hit>0)glow(0,92,65,'rgba(255,158,66,'+hit*.8+')');
+  for(const side of [-1,1])brace(side,0);
+  rect(-19,90,38,15,'#382623');rect(-18,91,36,12,'#866438');
+  for(const x of [-14,11])rect(x,95,3,3,'#ffcf79');
+  if(lost>.55)shape('#160f16',-3,90,5,90,-1,96,4,98,-5,105,0,98,-6,96);
+  if(lost>.78)glow(0,97,14,'#ffb84ddd')
+ }else{
+  const open=Math.min(1,age/.82),swing=1-(1-open)**3;
+  if(!state.city&&typeof OffscreenCanvas==='function'){
+   const tile=new OffscreenCanvas(356,216),ctx=tile.getContext('2d');
+   if(ctx){
+    const parent=c;c=ctx;c.scale(2,2);c.translate(89,0);street();c=parent;state.city=tile
+   }
+  }
+  c.save();c.beginPath();c.rect(-89,0,178,108);c.clip();
+  if(state.city)c.drawImage(state.city,-89,0,178,108);else street();
+  for(const side of [-1,1])door(side,swing*(side===1?1.45:1.38));
+  c.restore();
+  c.save();c.globalAlpha=.6*swing;
+  shape(grad(105,74,'#ffc06885','#d4772800'),-51,105,51,105,110,179,-110,179);
+  c.translate(0,104);c.scale(1,.55);glow(0,0,72,'#ffb95c80');
+  c.restore();
+  const p=Math.min(1,age/.53);
+  for(const side of [-1,1])brace(side,p);
+  for(let i=0;i<22;i++){
+   const f=Math.min(1,age/(.4+i%7*.07)),x=Math.sin(i*2.4)*(33+i*4)*f,y=96+(19+i%5*10)*f-(109+i%4*38)*f*(1-f);
+   c.save();c.translate(x,y);c.rotate((i-11)*f);rect(0,0,4+i%5*2,3,'#422823');rect(0,0,4+i%5*2,1,'#b97a3f');c.restore()
+  }
+  if(age<1.35){
+   const a=age/1.35;c.globalAlpha=1-a;
+   if(age<.25)glow(0,87,78*(1-age/.25),'#fff6ba');
+   for(let i=0;i<11;i++)glow(Math.sin(i*2.6)*(44+a*87),109-i%3*12-a*(i%4)*22,23+46*a,'#d7ae7b9d')
+  }
+ }
+ c.restore()
+}
+
 function battlefield(canvas,battle,image){
  const c=canvas.getContext('2d',{alpha:false});
- const factor=Math.min(2,window.devicePixelRatio||1);
- canvas.width=Math.round(1280*factor);canvas.height=Math.round(720*factor);
+ // The simulation stays in 1280 × 720 world units regardless of CSS size.
+ let factor=1,compact=false,dirty=true;
+ function resize(){dirty=true}
+ function fit(){
+  const width=canvas.getBoundingClientRect().width||1280;
+  const steps=Math.max(60,Math.min(160,Math.ceil(width*(window.devicePixelRatio||1)/16)));
+  compact=width<660;
+  factor=steps/80;
+  if(canvas.width!==16*steps||canvas.height!==9*steps){
+   canvas.width=16*steps;canvas.height=9*steps
+  }
+  dirty=false
+ }
  const {clamp}=World;const cam={x:0,y:0,k:1};
  const particles=Array.from({length:42},()=>[Math.random()*1280,Math.random()*720,Math.random()*.8+.2,Math.random()*6]);
  function text(msg,x,y,size=16,color='#fff2c8',align='center'){
@@ -13,36 +161,79 @@ function battlefield(canvas,battle,image){
   if(fill){c.fillStyle=fill;c.fill()}if(stroke){c.strokeStyle=stroke;c.lineWidth=size;c.stroke()}
  }
  function target(x,y){
-  let r=canvas.getBoundingClientRect();return {x:clamp(((x-r.left)*1280/r.width-cam.x)/cam.k,43,1237),y:clamp(((y-r.top)*720/r.height-cam.y)/cam.k,197,604)}
+  const r=canvas.getBoundingClientRect();
+  const wx=((x-r.left)*1280/r.width-cam.x)/cam.k,wy=((y-r.top)*720/r.height-cam.y)/cam.k;
+  // The lintel is above the playable floor. Translate taps to the gate's hit point.
+  const v=battle.view,door=battle.objective;
+  if(v.gate&&!v.command&&door.hp>0&&wx>=615&&wx<=793&&wy>=54&&wy<=166)return {x:door.x,y:door.y-26};
+  return {x:clamp(wx,43,1237),y:clamp(wy,197,604)}
  }
  function box(x,y,w,h,color){c.fillStyle=color;c.fillRect(x,y,w,h)}
  function prop(u){
   c.save();c.translate(u.x,u.y);
-  if(u.kind==='gate'){
-   if(!u.hp){box(-76,-8,152,14,'#140c0980');for(let a=-65;a<=65;a+=17)box(a,-17+Math.sin(a*14)*8,10,12,'#201811bf')}
-   else{for(let i=-2;i<=2;i++){const x=i*26;box(x-5,-40,11,52,'#613920');box(x-4,-40,3,52,'#ad7344')}box(-76,-32,152,14,'#593219');box(-76,-32,152,4,'#b6834f');for(let i=-2;i<=2;i++)ellipse(i*26,-25,3,3,'#37221a')}
-  }else{
    ellipse(0,1,56,13,'#2817116a');box(-52,-19,126,6,'#633e22');box(-54,-21,116,3,'#c28f55');
    for(let j=0;j<2;j++)for(let i=0;i<3-j;i++){const x=-31+i*33+j*15,y=-31-j*17;ellipse(x,y,20,14,'#c39458','#503118',2);ellipse(x-4,y-6,13,5,'#e7c486');box(x-3,y-12,4,24,'#876039')}
    box(-53,-31,106,14,'#684627');box(-53,-31,106,3,'#b88646');
    for(const x of [-34,34]){ellipse(x,-10,15,16,'#492c19','#b78442',3);ellipse(x,-10,9,10,'#745031','#1c130e');ellipse(x,-10,4,4,'#d3a15d');}
-  }c.restore()
+  c.restore()
  }
  const placed=[];
+ const blocked=(x,w,top,bottom)=>placed.some(q=>
+  Math.abs(x-q.x)<(w+q.w)/2+3&&bottom>q.top-3&&top<q.bottom+3);
+ function reserve(x,w,top,bottom){placed.push({x,w,top,bottom})}
  function bar(u,g){
-  const current=u===g,sp=u.boss||u.hero||u.fixed;
-  if(!sp&&u.hp>=u.max)return;
-  const w=u.boss?108:u.fixed?125:current?76:u.hero?58:31,h=sp?6:4,x=clamp(u.x,w/2+2,1278-w/2);
-  let y=u.y-(u.boss?112:u.hero?91:u.fixed?70:61);
-  if(sp){
-   const initial=y;
-   while(placed.some(p=>Math.abs(p.x-x)<(w+p.w)/2+4&&Math.abs(p.y-y)<29))y-=30;
-   placed.push({x,y,w:Math.max(w,(u.name.length+(u.refuse>0||u.broken>0?4:0))*17)});
-   if(initial-y>12)box(x-1,y+7,2,initial-y-5,'#ffefb46e')
+  const current=u===g,sp=u.boss||u.hero||u.fixed,important=current||u.boss||u.fixed;
+  if(!sp&&(u.hp>=u.max||compact&&u.ally))return;
+  const w=u.boss?108:u.fixed?125:current?82:u.hero?55:30,h=sp?6:4;
+  const simple=compact&&!important&&!u.refuse;
+  const name=sp&&!simple?(u.refuse>0?'抗命 · ':u.broken>0?'破绽 · ':'')+u.name:'';
+  const size=compact?22:important?17:14;
+  const width=Math.max(w,name.length*size),top=name?size+8:0,bottom=h+(u.ward>0?6:1);
+  const x=clamp(u.x,width/2+4,1276-width/2);
+  // Lift the selected name just enough for the extra guard stripe.
+  const home=u.y-(u.boss?112:current?96+bottom:u.hero?89:u.fixed?70:61);
+  let y=home;
+  // Keep labels close to the actual fighter. Omit low-priority bars in a melee.
+  for(let i=0;i<=(important?3:sp?1:0);i++){
+   if(!blocked(x,width,y-top,y+bottom))break;
+   y-=top+bottom+5
   }
-  box(x-w/2-1,y-1,w+2,h+2,'#24150feb');box(x-w/2,y,w*u.hp/u.max,h,u.ally?current?'#fee396':'#81c9ae':'#fa6452');
+  if(home-y>(important?115:sp?45:0)||blocked(x,width,y-top,y+bottom))return;
+  if(cam.y+cam.k*(y-top)<(compact?7:83))return;
+  reserve(x,width,y-top,y+bottom);
+  if(home-y>12&&important)box(x-1,y+bottom,2,home-y-bottom,'#ffefb47a');
+  const life=clamp(u.hp/u.max,0,1);
+  box(x-w/2-1,y-1,w+2,h+2,'#24150feb');
+  box(x-w/2,y,w*life,h,u.ally?current?'#fee396':'#81c9ae':'#fa6452');
   if(u.ward>0&&sp)box(x-w/2,y+h+2,w*u.ward/4,3,'#88f7ee');
-  if(sp)text((u.refuse>0?'抗命 · ':u.broken>0?'破绽 · ':'')+u.name,x,y-5,sp&&u!==g&&!u.boss?14:17,current?'#fff2c2':u.ally?'#c0eacf':'#ffe3c1')
+  if(name)text(name,x,y-5,size,current?'#fff2c2':u.ally?'#c0eacf':'#ffe3c1')
+ }
+ function leader(g,danger){
+  const x=g.x,y=g.y;
+  c.save();c.translate(x,y);c.lineJoin='round';c.lineCap='round';
+  const color=danger?'#ff9366':'#ffda64';
+  c.beginPath();c.ellipse(0,0,39,16,0,.18,Math.PI-.18);
+  c.lineWidth=6;c.strokeStyle='#2c1b18e0';c.stroke();
+  c.lineWidth=3.5;c.strokeStyle=color;c.stroke();
+  const point=(offset,dir)=>{
+   c.save();c.translate(0,offset);c.scale(compact?1.35:1,dir*(compact?1.35:1));
+   c.beginPath();c.moveTo(-11,-11);c.lineTo(0,-8);c.lineTo(11,-11);c.lineTo(0,1);c.closePath();
+   c.strokeStyle='#27150d';c.lineWidth=3;c.stroke();c.fillStyle=color;c.fill();
+   c.beginPath();c.moveTo(-7,-9);c.lineTo(0,-7);c.lineTo(7,-9);c.strokeStyle='#fff4c1';c.lineWidth=1.7;c.stroke();c.restore()
+  };
+  point(-76,1);point(15,-1);c.restore()
+ }
+ function nameplates(list,g){
+  // No text over the controlled fighter, boss or the selected fighter's markers.
+  for(const u of list){
+   if(u.hp<=0)continue;
+   if(u===g)reserve(u.x,66,u.y-93,u.y+31);
+   else if(u.boss)reserve(u.x,76,u.y-94,u.y+4)
+  }
+  if(g.hp>0)bar(g,g);
+  for(const u of list)if(u.hp>0&&(u.boss||u.fixed))bar(u,g);
+  for(const u of list)if(u.hp>0&&u.hero&&u!==g)bar(u,g);
+  for(const u of list)if(u.hp>0&&!u.boss&&!u.hero&&!u.fixed)bar(u,g)
  }
  function warning(h,t,g){
   const k=clamp(1-h.ttl/h.max,0,1),danger=Battle.contains(h,g);
@@ -81,7 +272,36 @@ function battlefield(canvas,battle,image){
    const central=battle.zones.find(z=>z!==h&&z.src===h.src&&!z.inner&&Battle.contains(z,h));
    if(!central)text('内圈安全',h.x,h.y+Math.min(40,h.inner*.52),16,'#a9ffe5');
    else text(h.ttl<central.ttl?'先入内圈':'先到外圈',h.x,h.y+42,16,'#ffe5c6')
-  }else text(h.from?'突':'危',h.x,h.y,20,'#ffe5c6')
+  }else if(h.src)text(h.from?'突':'危',h.x,h.y,20,'#ffe5c6')
+ }
+ // Projectiles and their warning circles share the simulation clock, including
+ // slow motion and pause. They finish exactly at the advertised point of impact.
+ function fireRain(h,spirit){
+  const k=clamp(1-h.ttl/h.max,0,1);
+  const start=spirit?'#b28aff':'#ff9639',hot=spirit?'#f6eaff':'#fff5ac';
+  const progress=clamp((k-.28)/.72,0,1);
+  const direction=h.x>1020?-1:1;
+  c.save();c.translate(h.x,h.y);c.scale(direction,1);
+  c.globalAlpha=.45+.5*k;
+  ellipse(0,0,11+25*k,4+10*k,start+'44',hot,1.7);
+  if(progress>0){
+   const offset=1-progress,angle=Math.atan2(126,460*(.52+progress*.96));
+   c.translate(126*offset,-460*(1-progress*(.52+.48*progress)));
+   c.rotate(angle);c.globalAlpha=Math.min(1,progress*6);
+   const height=80+progress*92;
+   const trail=c.createLinearGradient(0,-height,0,9);
+   trail.addColorStop(0,start+'00');trail.addColorStop(.68,start+'a0');trail.addColorStop(1,hot);
+   c.beginPath();c.moveTo(0,-height);c.lineTo(13,-7);c.quadraticCurveTo(0,23,-13,-7);c.closePath();
+   c.fillStyle=trail;c.fill();
+   for(let j=0;j<8;j++){
+    const f=(progress*2.5+j*.217)%1;
+    c.globalAlpha=(1-f)*Math.min(1,progress*6);
+    ellipse(Math.sin(j*2.4+f*2)*(6+20*f),-height*f,1.8,3+3*f,j%2?hot:start)
+   }
+   c.globalAlpha=Math.min(1,progress*6);
+   ellipse(0,-3,18,23,start+'42');ellipse(0,-3,9,14,hot,start,2);ellipse(0,-2,4,7,'#fff')
+  }
+  c.restore()
  }
  // Marks are anchored at the cast position and age in simulation time.
  function paintArt(a){
@@ -130,6 +350,7 @@ function battlefield(canvas,battle,image){
   c.restore()
  }
  function draw(dt){
+  if(dirty)fit()
   const b=battle,v=b.view,g=v.general,t=v.time;
   if(b.m.duel){
    // Frame both fighters. Back off during a long charge or a ranged retreat.
@@ -144,13 +365,14 @@ function battlefield(canvas,battle,image){
    cam.set=true
   }else{
    cam.k=v.command&&v.rate===0?1:cam.k+((v.command?1:1.16)-cam.k)*.16;
-   cam.x=clamp(640-cam.k*g.x,1280*(1-cam.k),0);cam.y=clamp(360-cam.k*g.y,720*(1-cam.k),0)
+   cam.x=clamp(640-cam.k*g.x,1280*(1-cam.k),0);cam.y=clamp(360-cam.k*g.y,720*(1-cam.k),0);
+   if(v.gate)cam.y*=clamp((g.y-418)/120,0,1)
   }
   const z=cam.k;
   c.setTransform(factor,0,0,factor,0,0);const shake=dt>0&&v.won===null?v.shake:0;c.save();c.translate(cam.x+(Math.random()-.5)*shake,cam.y+(Math.random()-.5)*shake);c.scale(z,z);
   box(-8,-8,1296,736,'#836d50');
   if(image.complete&&image.naturalWidth)c.drawImage(image,-4,-4,1288,728);
-  if(v.gate&&b.objective.hp<=0){box(614,125,105,43,'#171614b8');prop(b.objective)}
+  if(v.gate)paintSiegeGate(c,b.objective,t)
   if(!v.command){
    const lock=v.manual?.target||b.player.pursuit;
    if(lock&&lock.hp>0){
@@ -168,6 +390,7 @@ function battlefield(canvas,battle,image){
    }
   }
   for(const h of b.zones)warning(h,t,g);
+  for(const h of b.zones)if(!h.src)fireRain(h,b.m.id===7);
   for(const l of b.loot){ellipse(l.x,l.y,20,8,'#8ac49066');let y=l.y-10-Math.sin(5*t)*4;ellipse(l.x,y,10,10,'#2b8661','#b7f7b2',2);box(l.x-5,y-1.5,10,3,'#f1fad7');box(l.x-1.5,y-5,3,10,'#f1fad7')}
   for(const a of b.strokes)if(a.kind==='guard')paintArt(a);
   for(const u of b.units)if(u.hp>0&&u.ward>0){
@@ -177,8 +400,16 @@ function battlefield(canvas,battle,image){
    c.globalAlpha=1
   }
   if(g.hp>0){ellipse(g.x,g.y,36,14,'#ffd57533','#ffecaa',2.3);ellipse(g.x,g.y,42,18,null,'#ffdfa78e',1)}
-  const list=b.units.filter(u=>u.dead<1).sort((a,d)=>a.y-d.y);
-  for(const u of list)if(u.fixed){if(u.hp>0)prop(u)}else paintFighter(c,u,t);
+  const list=b.units.filter(u=>u.dead<1&&u.kind!=='gate').sort((a,d)=>a.y-d.y);
+  for(const u of list){
+   if(u.fixed){if(u.hp>0)prop(u);continue}
+   const front=u!==g&&u.ally&&u.y>=g.y&&u.y-g.y<61&&g.hp>0;
+   if(front){
+    const d=Math.hypot(u.x-g.x,(u.y-g.y)*.72);
+    c.globalAlpha=clamp((d-19)/36,.36,1)
+   }
+   paintFighter(c,u,t);if(front)c.globalAlpha=1
+  }
   for(const a of b.strokes)if(a.kind!=='guard')paintArt(a);
   for(const a of b.bolts){
    const k=1-a.ttl/a.full;c.save();c.translate(a.x+(a.ex-a.x)*k,a.y+(a.ey-a.y)*k-28*Math.sin(Math.PI*k));c.rotate(Math.atan2(a.ey-a.y-87*Math.cos(k*Math.PI),a.ex-a.x));
@@ -186,7 +417,10 @@ function battlefield(canvas,battle,image){
   }
   Fx.draw(c,dt);
   placed.length=0;
-  if(!b.m.duel)for(let i=list.length-1;i>=0;i--)if(list[i].hp>0)bar(list[i],g);
+  if(!b.m.duel){
+   nameplates(list,g);
+   if(g.hp>0)leader(g,b.zones.some(h=>Battle.contains(h,g)))
+  }
   // Reserve space for names, ability callouts and then damage. Move a
   // number only upwards during its lifetime so it doesn't snap back down.
   for(const ability of [true,false])for(const a of b.labels){
@@ -194,14 +428,11 @@ function battlefield(canvas,battle,image){
    const w=ability?a.t.length*20:Math.max(42,a.t.length*13);
    const base=a.y+(b.m.duel?22:0)-(.78-a.ttl)*56;
    let y=base-(a.lift||0);
-   for(let n=0;n<5;n++){
-    const mark=placed.find(q=>Math.abs(q.x-a.x)<(q.w+w)/2+4&&y>q.y-29&&y<q.y+34);
-    if(!mark)break;
-    y=mark.y-30
-   }
-   if(base-y>115||cam.y+cam.k*y<(b.m.duel?129:70))continue;
+   const collides=()=>blocked(a.x,w,y-a.z,y+3);
+   while(collides()&&base-y<115)y-=30;
+   if(base-y>115||cam.y+cam.k*y<(b.m.duel?129:compact?34:106))continue;
    a.lift=base-y;
-   placed.push({x:a.x,y,w});
+   reserve(a.x,w,y-a.z,y+3);
    c.globalAlpha=Math.min(1,a.ttl*4);text(a.t,a.x,y,a.z,a.col)
   }
   c.globalAlpha=1;
@@ -212,5 +443,5 @@ function battlefield(canvas,battle,image){
   if(v.flash>0){c.globalAlpha=v.flash;box(0,0,1280,720,'#b52c15');c.globalAlpha=1}
   if(v.streak>1)text(v.streak+' 连斩',1225,167,26,'#ffd384','right')
  }
- return {target,draw}
+ return {target,draw,resize}
 }
