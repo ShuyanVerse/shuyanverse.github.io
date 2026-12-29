@@ -166,7 +166,7 @@ function settings(){
 function help(){
  dialog('help','征战指南',`<div class="guide"><div><h3>亲自出战</h3>${[
  ['WASD / 方向键','移动武将'],['J / 点敌人','按住追击连打，点敌锁定'],['空格','闪避，方向可自选'],['Q','横扫、突斩、箭雨或护阵'],['E','击鼓，振奋七秒并治疗将士'],['R','服药，每战两瓶，演武一瓶'],['1 – 4','切换在场武将'],['Esc','暂停或返回']].map(([k,v])=>`<div class="between"><kbd>${k}</kbd><span>${v}</span></div>`).join('')}</div>
- <div><h3>调兵遣将</h3><p>金疮药由上阵武将共用，每瓶最多回复当前武将气血上限的 45%。药键显示余量和可回复的点数，半血时亮起。演武想拿「疾战」星，需在时限内不服药取胜。</p><p>绝技就绪后，地面的虚线标出攻击范围。横扫、突斩和箭雨会显示可击中的目标数。没有目标时不耗绝技，也不会获得短暂无敌。护阵显示可保护的人数，包含自己，「护车」表示粮车也在范围内。截箭和破招优先显示。</p><p>头像左上角的数字是绝技冷却秒数，金菱表示已就绪。换将会保留各人的冷却。陆骁和柳青鸾可先点选敌人再出招，附近有首领正在蓄力时，优先破招。</p><p>触屏拖动战场即可移动，松手停步。长按普攻可自动追击，同时拖动能控制走位。脚下出现红区时，松开方向再闪避，会沿青色箭头脱险。长按普攻会等这招落下后再追击。想马上追击可松开再按。</p><p>亲战、指挥和暂停布阵时都能击鼓。绿色数字表示可治疗人数。七秒内我军普攻伤害提高 35%，所受伤害降低 22%。将士立即回复自身气血上限的 15%，实际回血者脚边亮起绿十字。粮车只减伤。战鼓冷却十八秒，主将习得「擂鼓」可缩短到十二秒。</p><p>按 <kbd>Tab</kbd> 拉远视角，战场放慢到一成速度。空格暂停布阵，切回亲战恢复常速。按住 J 或「普攻」切到指挥，切回后会继续连打。中途松开就会停止。触屏上可用另一根手指调速、换将或下令。点地面移师，青旗标出目的地，红旗提示该处有危险。遇到火雨或妖火，士兵会就近避火。指挥时，遇险的士兵脚下会出现金色折线。越早点队伍附近的圈外空地，越有时间绕开火圈。主将绕火时，青线和金箭标出路线。火圈封路时，主将会等火落再前进。落火后点「出击」恢复进攻。再点「固守」守住旗位，护粮时按 F 或点「追击弓手」，可锁定瞄准粮车的弓手。走位即可取消。下令「守粮」，士兵会在车旁列成环阵，弓手还击敌方射手，武将在外围接敌。车上方显示已到位的士兵人数。切回亲战后粮车仍减伤两成。断粮箭来袭时，车旁的主将可以用青色亮起的绝技截箭。截箭只保护粮车，你仍需避开红圈。</p><p>指挥时点「集火」或按 <kbd>G</kbd>，可锁定主将附近的敌人，首领出现后改攻首领。首领蓄力时，用绝技命中即可破招。切入慢速指挥时，武将会保留能命中首领的绝技，切回亲战可手动出招。若已有三名听令友军近身，也可直接下令「集火」破招。成功后有 1.6 秒反击时间，伤害增加五成。</p><p>将领抗命时，头像会显示剩余秒数。这时可以换将并切回亲战来接管。积案和误判可能导致抗命、扣兵。可在密报阁安抚将领或收回兵权。密报阁中三条线索有一条是假的，可交叉查证。</p>
+ <div><h3>调兵遣将</h3><p>金疮药由上阵武将共用，每瓶最多回复当前武将气血上限的 45%。药键显示余量和可回复的点数，半血时亮起。演武想拿「疾战」星，需在时限内不服药取胜。</p><p>绝技就绪后，地面的虚线标出攻击范围。横扫、突斩和箭雨会显示可击中的目标数。没有目标时不耗绝技，也不会获得短暂无敌。护阵显示可保护的人数，包含自己，「护车」表示粮车也在范围内。截箭和破招优先显示。</p><p>头像左上角的数字是绝技冷却秒数，金菱表示已就绪。换将会保留各人的冷却。陆骁和柳青鸾可先点选敌人再出招，附近有首领正在蓄力时，优先破招。</p><p>触屏拖动战场即可移动，松手停步。长按普攻可自动追击，同时拖动能控制走位。脚下出现红区时，松开方向再闪避，会沿青色箭头脱险。长按普攻会等这招落下后再追击。想马上追击可松开再按。</p><p>亲战、指挥和暂停布阵时都能击鼓。绿色数字表示可治疗人数。七秒内我军普攻伤害提高 35%，所受伤害降低 22%。将士立即回复自身气血上限的 15%，实际回血者脚边亮起绿十字。粮车只减伤。战鼓冷却十八秒，主将习得「擂鼓」可缩短到十二秒。</p><p>按 <kbd>Tab</kbd> 拉远视角，战场放慢到一成速度。空格暂停布阵，切回亲战恢复常速。按住 J 或「普攻」切到指挥，切回后会继续连打。中途松开就会停止。触屏上可用另一根手指调速、换将或下令。点地面移师，青旗标出目的地，红旗提示该处有危险。遇到火雨或妖火，士兵会就近避火。指挥时，遇险的士兵脚下会出现金色折线。越早点队伍附近的圈外空地，越有时间绕开火圈。主将绕火时，青线和金箭标出路线。火圈封路时，主将会等火落再前进。落火后点「出击」恢复进攻。再点「固守」守住旗位，护粮时按 F 或点「追击弓手」，可锁定瞄准粮车的弓手。走位即可取消。下令「守粮」，士兵会在车旁列成环阵，弓手还击敌方射手，武将在外围接敌。车上方显示已到位的士兵人数。切回亲战后粮车仍减伤两成。断粮箭来袭时，车旁的主将可以用青色亮起的绝技截箭。截箭只保护粮车，你仍需避开红圈。</p><p>指挥时点「集火」或按 <kbd>G</kbd>，可锁定主将附近的敌人，首领出现后改攻首领。</p><p>首领蓄力时，看上方的招式和倒计时。横屏时，顶端金线越短，下一击就越近。断粮箭分两次落下，第一箭过后还要留意粮车。用绝技命中正在蓄力的首领即可破招。切入慢速指挥时，武将会保留能命中首领的绝技，切回亲战可手动出招。若已有三名听令友军近身，也可直接下令「集火」破招。成功后有 1.6 秒反击时间，伤害增加五成。</p><p>将领抗命时，头像会显示剩余秒数。这时可以换将并切回亲战来接管。积案和误判可能导致抗命、扣兵。可在密报阁安抚将领或收回兵权。密报阁中三条线索有一条是假的，可交叉查证。</p>
  <h3>从乡勇到开国</h3><p>红印为下一场主线，青印通往志怪秘境。完成五场主线回到应天登基。败退保留历练，可重打，已克复的地点可再战。通关后可在「演武台」单挑首领，每名武将分别记录最高星级和最快时间。</p><p>军营里点「武将操练」可先择将查看收益。等级落后的武将多得 27 点历练。战报点「武将来投」可查看新将。出征时点画像更换主将，士兵气血和攻击随之更新。所有已招募武将都会随军。</p><p>战报和出征页可直接修习，主将优先。修习副将不换主将。进「武将」可预览各派及进阶，确认后才修习。二级可定流派，四级且胜两场可选进阶。首次免费，同派换招 15 两，换流派含重选进阶共 20 两。攻城要打破城门，护粮战要保住粮车。脚下见红圈请及时闪避，拾取绿色药包回血。</p><h3>审案与调兵</h3><p>战前点「查密报」直达扣兵案。查齐三路线索可辨伪，也可提前选判词，核对后再落印。明断任一案可让扣兵归队。急需兵力时可安抚或收回兵符，原案仍可查阅。</p></div></div>
  <div class="actions">${btn(view==='battle'?'pause':'close','我知道了','primary')}</div>`,false,view==='battle'?'pause':'close')
 }
@@ -568,7 +568,7 @@ function duelResult(m,r,c){
   <div class="actions">${btn('arena','选对手')}${btn('duelfight','再挑战',r.win&&next!==undefined?'':'primary')}${r.win&&next!==undefined?btn('nextduel:'+next,'下一位'+ic('right',16),'primary'):''}</div>`,true,'arena')
 }
 
-function clearBattle(){cancelAnimationFrame(frame);if(match){match.resetInput?.();Fx.clear()}match=null}
+function clearBattle(){cancelAnimationFrame(frame);if(match){match.resetInput?.();match.hudObserver?.disconnect();Fx.clear()}match=null}
 function finish(m,r){
  const conclusion=W.settle(s,m,r);over={m,r,conclusion};persist();clearBattle();view='report';music();showResult()
 }
@@ -772,6 +772,29 @@ function fight(m=W.missions[selected]){
  const chase=$('.chase-archer'),modeKey=$('.changemode');
  const medKey=$('[data-a="KeyR"]'),medCount=medKey.querySelector('span'),medText=medKey.querySelector('i');
  const medResult=$('#med-gain'),combatant=$('.combatant');
+ const aim=$('.aim'),heading=$('.aim b');
+ // Only read layout when a panel moves or changes size. Pass screen coordinates
+ // to the canvas so its camera can apply the current pan and zoom independently.
+ const panels=[aim,combatant,$('.btools'),$('.team'),$('.duel-track'),cue].filter(Boolean);
+ let bounds=null,layoutKey='';
+ if(typeof ResizeObserver!=='undefined'){
+  b.hudObserver=new ResizeObserver(()=>{bounds=null});
+  for(const el of panels)b.hudObserver.observe(el)
+ }
+ function panelBounds(){
+  const key=[prev,prevMode,bossBar.hidden,heading.textContent,cue.hidden?'':cue.textContent].join('|');
+  if(bounds&&key===layoutKey)return bounds;
+  const r=canvas.getBoundingClientRect();
+  bounds=[];layoutKey=key;
+  if(!r.width||!r.height)return bounds;
+  for(const el of panels){
+   const q=el.getBoundingClientRect();
+   if(!q.width||!q.height||q.bottom<=r.top||q.top>=r.bottom)continue;
+   bounds.push({left:(q.left-r.left)*1280/r.width,right:(q.right-r.left)*1280/r.width,
+    top:(q.top-r.top)*720/r.height,bottom:(q.bottom-r.top)*720/r.height})
+  }
+  return bounds
+ }
  medKey.classList.add('medicine');medKey.setAttribute('aria-keyshortcuts','R');
  let medNote=null,artNote=null;
  const drumKey=$('[data-a="KeyE"]'),drumText=drumKey?.querySelector('i'),wheel=$('.wheel'),orders=$('.orders');
@@ -865,6 +888,12 @@ function fight(m=W.missions[selected]){
   const progress=b.objective?.hp>0?b.objective.name+' '+Math.ceil(b.objective.hp/b.objective.max*100)+'%':foes?'余敌 '+foes:v.wave===m.waves?'战斗结束':v.wave?'重整阵脚':'迎敌准备';
   const next=boss?.cast?b.zones.filter(z=>z.src===boss).reduce((a,z)=>!a||z.ttl<a.ttl?z:a,null):null;
   const nextHit=Math.ceil((next?.ttl||0)*10)/10;
+  // Keep both parts of a volley identifiable through orders, slow motion and pauses.
+  write(heading,boss?.cast?boss.name+(v.cart?' · '+boss.cast:''):m.duel?m.boss:m.name);
+  if(next){
+   if(cue.textContent==='首领现身 · '+boss.name)cueUntil=0;
+   aim.style.setProperty('--windup',String(Math.max(0,next.ttl/next.max)))
+  }
   if(!lessonDone&&boss?.turn){
    lessonDone=!!(boss.turn!==1||!boss.cast||v.command||g.rolling>0||v.won!==null);
    teaching=!lessonDone
@@ -995,7 +1024,7 @@ function fight(m=W.missions[selected]){
   cue.hidden=now>cueUntil;
  }
  let last=performance.now(),frozen=null;
- b.resize=()=>{releaseMove();releaseAttack();render.resize();frozen=null};
+ b.resize=()=>{releaseMove();releaseAttack();render.resize();bounds=null;frozen=null};
  function loop(t){
   if(match!==b)return;
   const dt=Math.min(.1,(t-last)*.001);last=t;
@@ -1008,8 +1037,8 @@ function fight(m=W.missions[selected]){
   // A paused formation only needs a new frame after a command or an asset load.
   if(v.rate===0){
    if(frozen&&frozen.pos===b.player.pos&&frozen.order===v.order&&frozen.hero===v.general&&
-      frozen.time===cueUntil&&frozen.war===v.war&&frozen.ready===image.complete){
-    cue.hidden=t>cueUntil;frame=requestAnimationFrame(loop);return
+      frozen.time===cueUntil&&frozen.war===v.war&&frozen.ready===image.complete&&bounds&&cue.hidden===(t>cueUntil)){
+    frame=requestAnimationFrame(loop);return
    }
    frozen={pos:b.player.pos,order:v.order,hero:v.general,time:cueUntil,war:v.war,ready:image.complete}
   }else frozen=null;
@@ -1017,7 +1046,7 @@ function fight(m=W.missions[selected]){
   while(left>0&&match===b){const step=Math.min(1/60,left);b.tick(step);left-=step}
   if(match!==b)return;
   const preview=b.artPreview();
-  render.draw(delta,preview);hud(t,preview);frame=requestAnimationFrame(loop)
+  hud(t,preview);render.draw(delta,preview,panelBounds());frame=requestAnimationFrame(loop)
  }
  frame=requestAnimationFrame(loop)
 }

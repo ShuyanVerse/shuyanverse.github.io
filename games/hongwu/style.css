@@ -243,7 +243,7 @@ button.primary:not(:disabled):hover{filter:brightness(1.18);border-color:#f5d29b
 .bhelp span+span{display:none}
 @media(pointer:coarse){.bhelp span:first-child{display:none}.bhelp span+span{display:inline}.stage .bhelp{visibility:hidden}.stage .hintline{white-space:nowrap}}
 @media(orientation:portrait){.stage .hintline{top:calc(100% + 93px)}.stage.strategic .hintline{top:calc(100% + 136px)}}
-@media(max-width:640px) and (orientation:portrait){#bossLife{height:3px}.stage .aim:has(#bossLife:not([hidden])) b{display:none}.stage .aim small{white-space:normal}}
+@media(max-width:640px) and (orientation:portrait){#bossLife{height:3px}.stage .aim small{white-space:normal}}
 @media(pointer:coarse) and (orientation:landscape) and (max-height:560px){
  .stage .bottombar:not(:has(.orders:not([hidden]))){justify-content:flex-end}
  .stage .bottombar .wheel{align-items:flex-end}
@@ -262,6 +262,18 @@ button.primary:not(:disabled):hover{filter:brightness(1.18);border-color:#f5d29b
 .scout summary:hover{color:#fff0c8}
 .paperbody .scout p{font-size:14px;margin:3px 0 10px;line-height:1.7}
 #bossLife.charging i{background:linear-gradient(90deg,#ad7127,#ffdb77)}
+/* The gold hairline tracks time to the next impact. The lower bar remains HP. */
+.aim:has(#bossLife.charging){color:#ffdf9f;border-color:#edb16e;letter-spacing:.06em}
+.aim:has(#bossLife.charging) b{white-space:nowrap}
+.aim:has(#bossLife.charging) small{color:#fff3ce;font-weight:700;font-variant-numeric:tabular-nums}
+@media(orientation:landscape){
+ .aim:has(#bossLife.charging){background:linear-gradient(110deg,#32160ef5,#712914f5 50%,#32160ef5)}
+ .aim:has(#bossLife.charging)::before{content:"";position:absolute;inset:0 0 auto;height:clamp(2px,.24cqw,4px);background:linear-gradient(90deg,#ffa83e,#fff4b0,#ffa83e);transform:scaleX(var(--windup,1))}
+}
+@media(orientation:portrait) and (max-width:640px){
+ .stage .aim:has(#bossLife:not([hidden])) b{display:block;font-size:clamp(12px,3.6vw,16px);line-height:1.35;letter-spacing:0}
+ .stage .aim:has(#bossLife.charging){letter-spacing:0}
+}
 .stage .strip button.evade,.stage .strip button.intercept,.hintline.escaped{color:#d7fff4;background:#123f3bf5;border:1px solid #8effdc;box-shadow:0 0 12px #5cfac475}
 .hintline.escaped{border-radius:4px;padding:4px 10px}
 .hintline.opening{font-weight:800;background:#3d2514f5;color:#ffeb9a;border-radius:4px;box-shadow:inset 0 0 0 1px #ffcb71;padding:4px 12px}
@@ -271,7 +283,11 @@ button.primary:not(:disabled):hover{filter:brightness(1.18);border-color:#f5d29b
 .teammate.wounded:not([disabled]){border-color:#fa724f}
 .teammate small{bottom:4px}
 .teammate:disabled .face{filter:grayscale(100%)}
-@media(max-width:640px) and (orientation:portrait){.stage .aim:has(#bossLife:not([hidden])){top:calc(100% + 10px)}.stage .aim:has(#bossLife:not([hidden])) small{line-height:1.15}}
+@media(max-width:640px) and (orientation:portrait){.stage .aim:has(#bossLife:not([hidden])){top:calc(100% + 10px)}.stage .aim:has(#bossLife:not([hidden])) small{line-height:1.15;word-break:keep-all;text-wrap:balance}}
+/* A four-general roster can leave only two short lines for both life totals. */
+@media(max-width:375px) and (orientation:portrait){
+ .stage:has(.teammate:nth-child(4)) .aim:has(#bossLife:not([hidden])) small{min-height:2.3em;display:grid;align-items:center}
+}
 .artinfo{display:flex;align-items:baseline;flex-wrap:wrap;gap:3px 12px;margin-top:13px;padding:10px 12px;background:#0a151449;border-left:2px solid #cfaa69}
 .artinfo b{font-size:16px;color:#ffdfa3;letter-spacing:.07em}.artinfo span{margin-left:auto;color:#c9bb99;font-size:13px}
 .artinfo small{flex-basis:100%;color:#e6decb;font-size:14px;line-height:1.55}

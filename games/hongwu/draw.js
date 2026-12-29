@@ -183,7 +183,7 @@ function battlefield(canvas,battle,image){
  const placed=[];
  // Keep a streak in its current slot until the battle needs that space.
  // These anchors sit below the command buttons, away from the central cue.
- const streakSlots=[[1248,121],[1132,121],[1248,166],[1016,121],[1132,166],[1248,211],[1016,166],[900,121]];
+ const streakSlots=[[1248,121],[1132,121],[1248,166],[1016,121],[1132,166],[1248,211],[1016,166],[900,121],[1132,211],[1248,256],[1016,211]];
  let streakSlot=null;
  const blocked=(x,w,top,bottom)=>placed.some(q=>
   Math.abs(x-q.x)<(w+q.w)/2+3&&bottom>q.top-3&&top<q.bottom+3);
@@ -217,11 +217,28 @@ function battlefield(canvas,battle,image){
    if(!blocked(x,width,y-top,y+bottom))break;
    y-=top+bottom+5
   }
-  if(home-y>(important?115:sp?45:0)||blocked(x,width,y-top,y+bottom))return;
-  if(cam.y+cam.k*(y-top)<(compact?7:83))return;
+  if(home-y>(important?115:sp?45:0)||blocked(x,width,y-top,y+bottom)||cam.y+cam.k*(y-top)<(compact?7:83)){
+   // At the top edge, lifting a plate moves it farther under the HUD. Try
+   // the near shoulder instead, with a short leader back to its owner.
+   if(!important)return;
+   const first=u.x>=g.x?1:-1;
+   side=0;
+   for(const row of [home,u.y-74,u.y-48,u.y-22,u.y+9]){
+    if(cam.y+cam.k*(row-top)<7)continue;
+    for(const dir of [first,-first]){
+     const next=u.x+dir*((u.fixed?73:48)+width/2);
+     if(cam.x+cam.k*(next-width/2)<4||cam.x+cam.k*(next+width/2)>1276)continue;
+     if(tip&&Math.abs(tip.x-next)<(width+tip.w)/2+3&&row+bottom>tip.top&&row-top<tip.bottom)continue;
+     if(blocked(next,width,row-top,row+bottom))continue;
+     x=next;y=row;side=dir;break
+    }
+    if(side)break
+   }
+   if(!side)return
+  }
   reserve(x,width,y-top,y+bottom);
   if(side){
-   c.beginPath();c.moveTo(x-side*w/2,y+bottom);c.lineTo(u.x+side*11,u.y-86);
+   c.beginPath();c.moveTo(x-side*w/2,y+bottom);c.lineTo(u.x+side*(u.fixed?40:11),u.y-(u.fixed?42:86));
    c.strokeStyle='#2e1816';c.lineWidth=4;c.stroke();
    c.strokeStyle='#ffde9d';c.lineWidth=1.7;c.stroke()
   }
@@ -765,7 +782,7 @@ function battlefield(canvas,battle,image){
   c.lineWidth=9;c.strokeStyle='#12392e';c.stroke();
   c.lineWidth=5;c.strokeStyle='#95ffca';c.stroke();c.restore()
  }
- function draw(dt,preview){
+ function draw(dt,preview,panels=[]){
   if(dirty)fit()
   const b=battle,v=b.view,g=v.general,t=v.time;
   if(b.m.duel){
@@ -849,6 +866,9 @@ function battlefield(canvas,battle,image){
   if(selected)revealSelected(danger);
   const guide=b.escapeGuide();
   placed.length=0;
+  // DOM panels are fixed to the screen. Invert the same transform (including
+  // shake) used to paint units before claiming space for names and hit numbers.
+  for(const q of panels)reserve(((q.left+q.right)*.5-panX)/z,(q.right-q.left)/z,(q.top-panY)/z,(q.bottom-panY)/z);
   if(v.cart)cartCover(b,t,guide);
   const tip=windStep(g,guide,t);
   if(flag)banner(flag,t);
@@ -863,13 +883,33 @@ function battlefield(canvas,battle,image){
    if((a.z===20)!==ability)continue;
    const w=ability?a.t.length*20:Math.max(42,a.t.length*13);
    const base=a.y+(b.m.duel?22:0)-(.78-a.ttl)*56;
-   let y=base-(a.lift||0);
-   const collides=()=>blocked(a.x,w,y-a.z,y+3);
+   let x=a.x+(a.slide||0),y=base-(a.lift||0);
+   const collides=()=>blocked(x,w,y-a.z,y+3);
    while(collides()&&base-y<115)y-=30;
-   if(base-y>115||cam.y+cam.k*y<(b.m.duel?129:compact?34:106))continue;
+   if(base-y>115||panY+z*y<(b.m.duel?129:compact?34:106)){
+    // Start beside a crowded nameplate, then rise in one lane for the rest
+    // of the animation. Don't move a number to a different fighter mid-hit.
+    // In a barrage, don't spread incidental hits across the entire fight.
+    if(a.lift!==undefined||(!ability&&b.labels.length>6&&a.unit!==g.id))continue;
+    const first=a.x>g.x?1:-1;
+    let found=false;
+    for(const offset of ability?[68,106,148]:[45,73]){
+     for(const dir of [first,-first]){
+      x=a.x+dir*offset;
+      if(panX+z*(x-w/2)<5||panX+z*(x+w/2)>1275)continue;
+      for(y=base;y<=base+(ability?105:70);y+=24){
+       if(panY+z*y<(b.m.duel?129:34)||collides())continue;
+       a.slide=x-a.x;found=true;break
+      }
+      if(found)break
+     }
+     if(found)break
+    }
+    if(!found)continue
+   }
    a.lift=base-y;
-   reserve(a.x,w,y-a.z,y+3);
-   c.globalAlpha=Math.min(1,a.ttl*4);text(a.t,a.x,y,a.z,a.col)
+   reserve(x,w,y-a.z,y+3);
+   c.globalAlpha=Math.min(1,a.ttl*4);text(a.t,x,y,a.z,a.col)
   }
   c.globalAlpha=1;
   const warm=b.m.scene!=='temple';

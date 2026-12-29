@@ -340,7 +340,8 @@ function create(s,m,finish,notify,difficulty=1){
   if(m.id===5)line(C(Math.hypot(p.x-u.x,p.y-u.y)+55,130,450),82,0,true);
   if(m.id===6)circle(start,320,1.18,0,102);
   if(m.id===7){circle(start,143);circle(start,315,1.08,.7,143);u.hold+=.7}
-  event(u.name+' · '+u.cast);Fx.sound('warn')
+  // The HUD follows the active zones. A timed announcement would expire in slow motion.
+  Fx.sound('warn')
  }
  function impact(z,ours){
   const boss=z.src;
