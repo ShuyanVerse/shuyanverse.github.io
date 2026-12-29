@@ -322,7 +322,7 @@
     // duration, minimum retrigger interval, gain
     slash:[.25,.064,.47],spin:[.53,.16,.55],dash:[.28,.095,.45],
     hit:[.21,.047,.42],crit:[.43,.095,.63],arrowhit:[.17,.05,.36],
-    level:[.74,.34,.45],heal:[.52,.22,.34],order:[.31,.11,.45],
+    drum:[.94,.35,.64],level:[.74,.34,.45],heal:[.52,.22,.34],order:[.31,.11,.45],
     burst:[.73,.23,.68],death:[.4,.14,.43],breach:[1.16,.8,.63],
     click:[.085,.04,.27],open:[.28,.082,.36],win:[1.28,.72,.5],
     lose:[1.34,.72,.48],coin:[.3,.094,.32],start:[.71,.29,.52],
@@ -457,6 +457,17 @@
         air(0,.339,70,770,1.5,.14,-1.3);
         thump(.076,.52,.048);
         grit(.092,.23,13,.31);break;
+      case 'drum':
+        // Leather head, wooden rim and a second heavier stroke. Keep some
+        // of the drum's upper modes audible on smaller speakers.
+        for(const [at,power,decay] of [[0,.68,.075],[.165,1,.148]]){
+          air(at,.055,290,3700,power*.73,.012,-1.5);
+          knock(at,690,308,.024,power*.38,.0007);
+          knock(at+.002,146,79,decay,power);
+          knock(at+.003,211,134,decay*.8,power*.51);
+          knock(at+.005,293,206,decay*.63,power*.33);
+        }
+        break;
       case 'level':
         air(.001,.43,370,3490,.69,.57,1.68);
         metal(.195,1713,.099,.125);
@@ -530,7 +541,7 @@
     resumeAudio();
     if(ac.state!=='running')return;
     const now=ac.currentTime, spec=cues[type];
-    const important=type==='breach'||type==='win'||type==='lose'||type==='level'||type==='start';
+    const important=type==='drum'||type==='breach'||type==='win'||type==='lose'||type==='level'||type==='start';
     if(voices>=(important?18:14) || (last[type]!==undefined && now-last[type]<spec[1]))return;
     last[type]=now;
     const sample=cache[type] || (cache[type]=synth(type));

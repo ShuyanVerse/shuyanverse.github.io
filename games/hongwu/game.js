@@ -9,6 +9,7 @@ const sprite={
   user:'M16 8a4 4 0 1 1-8 0 4 4 0 1 1 8 0M4 21a8 8 0 0 1 16 0H4M9 4l1-2h4l1 2',
   coin:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M9 9h6v6H9z',
   food:'M10 6Q6 3 8 2l4 1 4-1q2 1-2 4m-6 1h8m-7 1Q-5 22 12 22T15 8m-4 4h2m-3 3h4m-2-3v6',
+  drum:'M2 2l8 6m12-6-8 6M7 6Q2 7 2 10c0 5 20 5 20 0q0-3-5-4M2 10v8c0 5 20 5 20 0v-8M3 12l4 8 5-6 5 6 4-8',
   flag:'M5 22V3m0 2q3-4 8-1t8 0l-3 5 3 4q-3 3-8 0t-8 1',camp:'M12 2v5m0-4h6l-1 2h-5M2 19 12 7l10 12M5 16v5h14v-5M9 21l3-7 3 7',
   team:'M7 5l3-2h4l3 2m-1 1a4 4 0 1 1-8 0m-3 3a3 3 0 0 0 1 6m13-6a3 3 0 0 1-1 6M1 21q0-6 6-5m10 0q6-1 6 5M5 21q0-8 7-8t7 8z',
   sword:'M4 3l4 1 12 13-3 3L4 7zM14 20l6-6M3 3l2 5m16 13-2-2M4 21l6-6m-6 0 6 6M14 9l5-5 2-1-1 4-4 4',
@@ -160,8 +161,8 @@ function settings(){
 }
 function help(){
  dialog('help','征战指南',`<div class="guide"><div><h3>亲自出战</h3>${[
- ['WASD / 方向键','移动武将'],['J / 点敌人','按住追击连打，点敌锁定'],['空格','闪避，方向可自选'],['Q','横扫、突斩、箭雨或护阵'],['E','击鼓提振，恢复全军'],['R','服药，每战两次'],['1 – 4','切换在场武将'],['Esc','暂停或返回']].map(([k,v])=>`<div class="between"><kbd>${k}</kbd><span>${v}</span></div>`).join('')}</div>
- <div><h3>调兵遣将</h3><p>头像上的金菱表示绝技已就绪。换将会保留各人的冷却。陆骁和柳青鸾可先点选敌人再出招，附近有首领正在蓄力时，优先破招。</p><p>触屏拖动战场即可移动，松手停步。长按普攻可自动追击，同时拖动能控制走位。脚下出现红区时，松开方向再闪避，会沿青色箭头脱险。长按普攻会等这招落下后再追击。想马上追击可松开再按。</p><p>按 <kbd>Tab</kbd> 拉远视角，战场放慢到一成速度。空格暂停布阵，切回亲战恢复常速。点地面移师，青旗标出目的地，红旗提示该处有危险。再点「固守」守住旗位，护粮时按 F 或点「追击弓手」，可锁定瞄准粮车的弓手。走位即可取消。「守粮」让部队回防粮车，粮车减伤两成。断粮箭来袭时，车旁的主将可以用青色亮起的绝技截箭。截箭只保护粮车，你仍需避开红圈。</p><p>「集火」会锁定主将附近的敌人，首领出现后改攻首领。首领蓄力时，用绝技命中或趁三名听令友军近身时再次下令「集火」破招。成功后有 1.6 秒反击时间，伤害增加五成。</p><p>将领抗命时，头像会显示剩余秒数。这时可以换将并切回亲战来接管。积案和误判可能导致抗命、扣兵。可在密报阁安抚将领或收回兵权。密报阁中三条线索有一条是假的，可交叉查证。</p>
+ ['WASD / 方向键','移动武将'],['J / 点敌人','按住追击连打，点敌锁定'],['空格','闪避，方向可自选'],['Q','横扫、突斩、箭雨或护阵'],['E','击鼓，振奋七秒并治疗将士'],['R','服药，每战两次'],['1 – 4','切换在场武将'],['Esc','暂停或返回']].map(([k,v])=>`<div class="between"><kbd>${k}</kbd><span>${v}</span></div>`).join('')}</div>
+ <div><h3>调兵遣将</h3><p>头像上的金菱表示绝技已就绪。换将会保留各人的冷却。陆骁和柳青鸾可先点选敌人再出招，附近有首领正在蓄力时，优先破招。</p><p>触屏拖动战场即可移动，松手停步。长按普攻可自动追击，同时拖动能控制走位。脚下出现红区时，松开方向再闪避，会沿青色箭头脱险。长按普攻会等这招落下后再追击。想马上追击可松开再按。</p><p>亲战、指挥和暂停布阵时都能击鼓。绿色数字表示可治疗人数。七秒内我军普攻伤害提高 35%，所受伤害降低 22%。将士立即回复自身气血上限的 15%，实际回血者脚边亮起绿十字。粮车只减伤。战鼓冷却十八秒，主将习得「擂鼓」可缩短到十二秒。</p><p>按 <kbd>Tab</kbd> 拉远视角，战场放慢到一成速度。空格暂停布阵，切回亲战恢复常速。点地面移师，青旗标出目的地，红旗提示该处有危险。再点「固守」守住旗位，护粮时按 F 或点「追击弓手」，可锁定瞄准粮车的弓手。走位即可取消。「守粮」让部队回防粮车，粮车减伤两成。断粮箭来袭时，车旁的主将可以用青色亮起的绝技截箭。截箭只保护粮车，你仍需避开红圈。</p><p>「集火」会锁定主将附近的敌人，首领出现后改攻首领。首领蓄力时，用绝技命中或趁三名听令友军近身时再次下令「集火」破招。成功后有 1.6 秒反击时间，伤害增加五成。</p><p>将领抗命时，头像会显示剩余秒数。这时可以换将并切回亲战来接管。积案和误判可能导致抗命、扣兵。可在密报阁安抚将领或收回兵权。密报阁中三条线索有一条是假的，可交叉查证。</p>
  <h3>从乡勇到开国</h3><p>红印为下一场主线，青印通往志怪秘境。完成五场主线回到应天登基。败退保留历练，可重打，已克复的地点可再战。通关后可在「演武台」单挑首领，每名武将分别记录最高星级和最快时间。</p><p>军营里点「武将操练」可先择将查看收益。等级落后的武将多得 27 点历练。查看列传、训练和修习都保留原主将。二级后进「武将」选流派，四级且胜两场可选进阶。攻城要打破城门，护粮战要保住粮车。脚下见红圈请及时闪避，拾取绿色药包回血。</p></div></div>
  <div class="actions">${btn(view==='battle'?'pause':'close','我知道了','primary')}</div>`,false,view==='battle'?'pause':'close')
 }
@@ -447,7 +448,7 @@ function fight(m=W.missions[selected]){
  <div class="bottombar">
  <div class="speed strip" hidden>${speedButtons}</div>
  <div class="bhelp"><span>WASD 移动　·　按住 J 追击　·　空格闪避</span><span>拖动移动　·　长按普攻追击</span></div>
- <div class="wheel strip">${[['KeyJ','J','普攻','sword'],['Space','空格','闪避','arrow'],['KeyQ','Q','绝技','burst'],['KeyE','E','击鼓','flag'],['KeyR','R','药','food']].filter(([a])=>!m.duel||a!=='KeyE').map(([a,k,t,n])=>btn(a,`<small>${k}</small>${ic(n,22)}<span>${t}</span><i></i>`,'skill')).join('')}</div>
+ <div class="wheel strip">${[['KeyJ','J','普攻','sword'],['Space','空格','闪避','arrow'],['KeyQ','Q','绝技','burst'],['KeyE','E','击鼓','drum'],['KeyR','R','药','food']].filter(([a])=>!m.duel||a!=='KeyE').map(([a,k,t,n])=>btn(a,`<small>${k}</small>${ic(n,22)}<span>${t}</span><i></i>`,'skill')).join('')}</div>
  <div class="orders strip" hidden>${commandButtons}</div>
  </div><div class="hintline"></div>
  ${m.id===1&&!m.duel?btn('KeyF',ic('bow')+'追击弓手<kbd>F</kbd>','chase-archer','hidden aria-keyshortcuts="F" title="追击瞄准粮车的弓手，移动可取消"'):''}
@@ -506,6 +507,12 @@ function fight(m=W.missions[selected]){
  let prev=-1,prevMode=null;
  const bossBar=$('#bossLife'),hp=$('#hpfill'),info=$('#bhealth'),goal=$('#goal'),cue=$('#cue'),hint=$('.hintline');
  const chase=$('.chase-archer');
+ const drumKey=$('[data-a="KeyE"]'),drumText=drumKey?.querySelector('i'),wheel=$('.wheel'),orders=$('.orders');
+ const drumHelp='振奋七秒 · 普攻伤害提高 35%，受到的伤害降低 22%，将士回复至多 15% 气血';
+ if(drumKey){
+  drumKey.classList.add('drum');drumKey.title=drumHelp;
+  drumKey.setAttribute('aria-keyshortcuts','E')
+ }
  const artKey=$('[data-a="KeyQ"]'),artLabel=artKey.querySelector('span');
  const clock=$('.duel-clock b'),tracker=$('.duel-track');
  const team=[...document.querySelectorAll('.teammate')],skill=[...document.querySelectorAll('.skill i')],opts=[...document.querySelectorAll('.speed button,.orders button')];
@@ -562,7 +569,13 @@ function fight(m=W.missions[selected]){
   bossBar.hidden=!gauge;
   if(gauge)bossBar.firstChild.style.width=(100*gauge.hp/gauge.max)+'%';
   if(prevMode!==v.command){
-   prevMode=v.command;$('.speed').hidden=$('.orders').hidden=!v.command;$('.wheel').hidden=$('.bhelp').hidden=v.command;
+   prevMode=v.command;$('.speed').hidden=orders.hidden=!v.command;wheel.hidden=$('.bhelp').hidden=v.command;
+   if(drumKey){
+    // Move the same control, keeping its pointer handler and both timers.
+    drumKey.classList.toggle('skill',!v.command);
+    if(v.command)orders.append(drumKey);
+    else wheel.insertBefore(drumKey,wheel.lastElementChild)
+   }
    if(!m.duel)$('.changemode').textContent=(v.command?'亲战':'指挥')+'　Tab';$('.stage').classList.toggle('strategic',v.command)
   }
   const counter=b.canCounter(boss);
@@ -583,7 +596,24 @@ function fight(m=W.missions[selected]){
    }
   });
   if(v.command)opts.forEach(el=>{el.classList.toggle('selected',[v.order,'speed'+v.rate].includes(el.dataset.a))});
-  else (m.duel?[0,g.dodge,g.cd,0]:[0,g.dodge,g.cd,v.drum,0]).forEach((cd,i)=>write(skill[i],cd>0?Math.max(.1,cd).toFixed(1):''));
+  else [g.dodge,g.cd].forEach((cd,i)=>write(skill[i+1],cd>0?Math.max(.1,cd).toFixed(1):''));
+  if(drumKey){
+   const active=v.war>0,seconds=Math.ceil(active?v.war:v.drum);
+   let wounded=0;
+   if(!seconds)for(const u of b.units)if(Battle.canHeal(u))wounded++;
+   const label=seconds?(active?'振奋':'冷却')+'\n'+seconds+'秒':wounded?'击鼓\n治'+wounded+'人':'';
+   if(drumText.textContent!==label||!drumKey.hasAttribute('aria-disabled')){
+    write(drumText,label);
+    drumKey.classList.toggle('rallying',active);
+    drumKey.classList.toggle('can-heal',wounded>0);
+    drumKey.setAttribute('aria-disabled',String(v.drum>0));
+    drumKey.setAttribute('aria-label','E 击鼓 · '+(seconds?label.replace('\n','剩余'):(wounded?'可治疗 '+wounded+' 人 · ':'')+drumHelp))
+   }
+   if(active){
+    const pct=Math.ceil(v.war*100/7)+'%';
+    if(drumKey.style.getPropertyValue('--remaining')!==pct)drumKey.style.setProperty('--remaining',pct)
+   }
+  }
   write($('.skill:last-child span'),'药 ×'+v.meds);
   const fire=b.zones.find(z=>!z.src&&Battle.contains(z,g));
   const inDanger=!!fire||b.zones.some(z=>Battle.contains(z,g));
@@ -617,7 +647,7 @@ function fight(m=W.missions[selected]){
     boss?.cast&&!v.cart&&g.cd<=0&&g.dash<=0?'靠近首领 · 绝技破招':
     g.hp/g.max<.32&&v.meds?(touch?'气血告急 · 点击药包':'气血告急 · R 服药'):
     g.ward>0?'护阵减伤三成 · '+Math.ceil(g.ward)+' 秒':
-    v.war>0?'战鼓振奋 · '+Math.ceil(v.war)+' 秒':
+    v.war>0?'普攻 +35% · 承伤 −22%':
     m.duel&&!b.report.breaks&&v.won===null?(touch?'长按普攻 · 亮起时点'+W.arts[g.skin].verb+'破甲':'按住 J 追击 · 绝技亮起时按 Q 破甲'):
     touch&&v.time<7&&!v.cart?'拖动移动 · 长按普攻追击':''));
   if(chase){
@@ -839,7 +869,7 @@ document.addEventListener('click',e=>{
  const el=e.target.closest('button');if(!el){if(e.target===layer)dismiss();return}
  if(el.dataset.a!=='sound')unlock();if(el.disabled)return;
  if(el.dataset.intel){if(outdated()){conflict();return}const msg=Intel.act(s,el.dataset.intel);sound('coin');W.norm(s);if(msg){tip(msg);if(!el.dataset.intel.startsWith('spy'))W.log(s,msg)}persist();intel();return}
- if(e.detail>0&&el.matches('.wheel .skill,.teammate,.chase-archer'))return;
+ if(e.detail>0&&el.matches('.wheel .skill,.orders .drum,.teammate,.chase-archer'))return;
  if(el.dataset.a)send(el.dataset.a)
 });
 document.addEventListener('keydown',e=>{

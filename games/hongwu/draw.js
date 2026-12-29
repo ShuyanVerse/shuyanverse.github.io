@@ -181,6 +181,10 @@ function battlefield(canvas,battle,image){
   c.restore()
  }
  const placed=[];
+ // Keep a streak in its current slot until the battle needs that space.
+ // These anchors sit below the command buttons, away from the central cue.
+ const streakSlots=[[1248,121],[1132,121],[1248,166],[1016,121],[1132,166],[1248,211],[1016,166],[900,121]];
+ let streakSlot=null;
  const blocked=(x,w,top,bottom)=>placed.some(q=>
   Math.abs(x-q.x)<(w+q.w)/2+3&&bottom>q.top-3&&top<q.bottom+3);
  function reserve(x,w,top,bottom){placed.push({x,w,top,bottom})}
@@ -641,6 +645,40 @@ function battlefield(canvas,battle,image){
   c.beginPath();c.moveTo(-5,23+pulse);c.lineTo(0,28+pulse);c.lineTo(5,23+pulse);c.stroke();
   c.restore()
  }
+ // The two drum strokes spread along the ground, below enemy warnings.
+ // Batch each pass so a full squad costs the same number of paints.
+ function rally(beat,age,units){
+  c.save();c.translate(beat.x,beat.y);c.scale(1,.44);
+  for(let i=0;i<2;i++){
+   const k=(age-i*.165)/.55;
+   if(k<0||k>=1)continue;
+   const r=46+(i?226:145)*k*(2-k);
+   c.globalAlpha=(1-k*k)*(i?.94:.76);
+   c.beginPath();
+   for(let j=0;j<8;j++){
+    const a=(j+.5)*Math.PI/4,lo=a-.32,hi=a+.32;
+    c.moveTo(r*Math.cos(lo),r*Math.sin(lo));c.arc(0,0,r,lo,hi);
+    c.arc(0,0,r-5*(1-k),hi,lo,true);c.closePath();
+    const x=Math.cos(a),y=Math.sin(a);
+    c.moveTo(x*(r+17),y*(r+17));
+    c.lineTo(x*(r+4)-y*6,y*(r+4)+x*6);
+    c.lineTo(x*(r+4)+y*6,y*(r+4)-x*6);c.closePath()
+   }
+   c.strokeStyle='#a35618';c.lineWidth=3;c.stroke();
+   c.fillStyle=i?'#fff4b7':'#ffca67';c.fill();
+   ellipse(0,0,r-9,r-9,null,'#ffe7a4aa',2)
+  }
+  c.restore();
+  if(!beat.count)return;
+  c.save();c.globalAlpha=Math.min(1,(.8-age)*4);
+  c.beginPath();
+  for(const u of units)if(u.drumGain>0&&u.hp>0){
+   const x=u.x+(u.hero?33:20),y=u.y-7-18*age;
+   c.moveTo(x-7,y);c.lineTo(x+7,y);c.moveTo(x,y-7);c.lineTo(x,y+7)
+  }
+  c.lineWidth=9;c.strokeStyle='#12392e';c.stroke();
+  c.lineWidth=5;c.strokeStyle='#95ffca';c.stroke();c.restore()
+ }
  function draw(dt){
   if(dirty)fit()
   const b=battle,v=b.view,g=v.general,t=v.time;
@@ -661,10 +699,13 @@ function battlefield(canvas,battle,image){
    if(v.gate)cam.y*=clamp((g.y-418)/120,0,1)
   }
   const z=cam.k;
-  c.setTransform(factor,0,0,factor,0,0);const shake=dt>0&&v.won===null?v.shake:0;c.save();c.translate(cam.x+(Math.random()-.5)*shake,cam.y+(Math.random()-.5)*shake);c.scale(z,z);
+  const shake=dt>0&&v.won===null?v.shake:0;
+  const panX=cam.x+(Math.random()-.5)*shake,panY=cam.y+(Math.random()-.5)*shake;
+  c.setTransform(factor,0,0,factor,0,0);c.save();c.translate(panX,panY);c.scale(z,z);
   box(-8,-8,1296,736,'#836d50');
   if(image.complete&&image.naturalWidth)c.drawImage(image,-4,-4,1288,728);
   if(v.gate)paintSiegeGate(c,b.objective,t)
+  if(v.beat&&t-v.beat.at<.8)rally(v.beat,t-v.beat.at,b.units);
   if(!v.command){
    const lock=v.manual?.target||b.player.pursuit;
    if(lock&&lock.hp>0){
@@ -748,7 +789,12 @@ function battlefield(canvas,battle,image){
   c.globalAlpha=1;c.restore();
   const shade=c.createLinearGradient(0,0,0,720);shade.addColorStop(0,'#100e0cb0');shade.addColorStop(.20,'#05070100');shade.addColorStop(.8,'#05070100');shade.addColorStop(1,'#0d0d09bf');box(0,0,1280,720,shade);
   if(v.flash>0){c.globalAlpha=v.flash;box(0,0,1280,720,'#b52c15');c.globalAlpha=1}
-  if(v.streak>1)text(v.streak+' 连斩',1225,167,26,'#ffd384','right')
+  if(v.streak>1){
+   // Transform the HUD bounds into world space, including camera shake.
+   const free=([x,y])=>!blocked((x-47-panX)/z,104/z,(y-29-panY)/z,(y+8-panY)/z);
+   if(!streakSlot||!free(streakSlot))streakSlot=streakSlots.find(free);
+   if(streakSlot)text(v.streak+' 连斩',streakSlot[0],streakSlot[1],26,'#ffd384','right')
+  }else streakSlot=null
  }
  return {target,draw,resize}
 }

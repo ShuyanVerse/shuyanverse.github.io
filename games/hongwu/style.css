@@ -654,3 +654,29 @@ button.primary:not(:disabled):hover{filter:brightness(1.18);border-color:#f5d29b
  .panel-drill>.actions .drill-short{font-size:13px}
  .panel-drill>.actions button:not(.primary){letter-spacing:0;padding-inline:10px}
 }
+
+/* One drum follows the player between combat and the command strip. */
+.stage .strip .drum{position:relative;letter-spacing:0}
+.stage .orders .drum svg,.stage .orders .drum small{display:none}
+.stage .orders .drum{border-color:#c29a58;background:#59412545}
+.stage .drum i:not(:empty){position:absolute;inset:0;display:grid;place-items:center;white-space:pre-line;text-align:center;font:700 1.18cqw/1.21 var(--serif);color:#d3d8d6;background:#101e1f;pointer-events:none}
+.stage .strip .drum.can-heal{border-color:#77cbab}
+.stage .drum.can-heal i{color:#adffda;background:#143b32}
+@media(orientation:landscape) and (min-width:1001px) and (min-height:531px){
+ .stage .wheel .drum.can-heal small{position:relative;z-index:1}
+ .stage .wheel .drum.can-heal i{padding-left:2.1cqw}
+}
+.stage .strip .drum.rallying{border-color:#ffd779}
+.stage .drum.rallying i{color:#fff2c3;background:linear-gradient(120deg,#905621,#5d3613);text-shadow:0 1px 2px #53270b}
+.stage .drum.rallying i:after{content:"";position:absolute;left:0;bottom:0;width:var(--remaining);height:2px;background:#ffdf80}
+@media(orientation:landscape) and (max-width:1000px),(orientation:landscape) and (max-height:530px){
+ .stage .drum i:not(:empty){font-size:clamp(11px,1.82cqw,16px)}
+ .stage .orders .drum i:not(:empty){font-size:clamp(10px,1.68cqw,15px)}
+ .stage .orders .drum.can-heal i{letter-spacing:-.02em}
+ .stage.strategic .strip button{min-height:max(38px,5.2cqw)}
+ .stage.strategic .hintline:not(:empty){left:46.3%}
+}
+@media(orientation:portrait){
+ .stage .drum i:not(:empty){font-size:14px}
+ .stage .orders .drum i:not(:empty){font-size:13px}
+}
