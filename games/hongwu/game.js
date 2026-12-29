@@ -131,7 +131,7 @@ function dialog(id,heading,content,narrow=false,close='close'){
  const focused=old&&document.activeElement.dataset?.a;
  modal=id;app.inert=true;layer.hidden=false;match?.resetInput?.();
  layer.innerHTML=`<div role="dialog" aria-modal="true" aria-label="${heading}" class="paper ${narrow?'narrow':''} panel-${id}"><header><h2>${heading}</h2>${close?icon('cross','关闭',close):''}</header><div class="paperbody">${content}</div></div>`;
- if(['mission','arena','result','load','conflict','start'].includes(id)||layer.querySelector('.duel-actions')){
+ if(['mission','arena','result','load','conflict','start','drill','heroes'].includes(id)||layer.querySelector('.duel-actions')){
   const panel=layer.firstElementChild,footer=panel.querySelector('.actions');
   if(id!=='mission'&&id!=='arena')panel.classList.add('fixed-panel');
   panel.append(footer)
@@ -162,13 +162,13 @@ function help(){
  dialog('help','征战指南',`<div class="guide"><div><h3>亲自出战</h3>${[
  ['WASD / 方向键','移动武将'],['J / 点敌人','按住追击连打，点敌锁定'],['空格','闪避，方向可自选'],['Q','横扫、突斩、箭雨或护阵'],['E','击鼓提振，恢复全军'],['R','服药，每战两次'],['1 – 4','切换在场武将'],['Esc','暂停或返回']].map(([k,v])=>`<div class="between"><kbd>${k}</kbd><span>${v}</span></div>`).join('')}</div>
  <div><h3>调兵遣将</h3><p>头像上的金菱表示绝技已就绪。换将会保留各人的冷却。陆骁和柳青鸾可先点选敌人再出招，附近有首领正在蓄力时，优先破招。</p><p>触屏拖动战场即可移动，松手停步。长按普攻可自动追击，同时拖动能控制走位。脚下出现红区时，松开方向再闪避，会沿青色箭头脱险。长按普攻会等这招落下后再追击。想马上追击可松开再按。</p><p>按 <kbd>Tab</kbd> 拉远视角，战场放慢到一成速度。空格暂停布阵，切回亲战恢复常速。点地面移师，青旗标出目的地，红旗提示该处有危险。再点「固守」守住旗位，护粮时按 F 或点「追击弓手」，可锁定瞄准粮车的弓手。走位即可取消。「守粮」让部队回防粮车，粮车减伤两成。断粮箭来袭时，车旁的主将可以用青色亮起的绝技截箭。截箭只保护粮车，你仍需避开红圈。</p><p>「集火」会锁定主将附近的敌人，首领出现后改攻首领。首领蓄力时，用绝技命中或趁三名听令友军近身时再次下令「集火」破招。成功后有 1.6 秒反击时间，伤害增加五成。</p><p>将领抗命时，头像会显示剩余秒数。这时可以换将并切回亲战来接管。积案和误判可能导致抗命、扣兵。可在密报阁安抚将领或收回兵权。密报阁中三条线索有一条是假的，可交叉查证。</p>
- <h3>从乡勇到开国</h3><p>红印为下一场主线，青印通往志怪秘境。完成五场主线回到应天登基。败退保留历练，可重打，已克复的地点可再战。通关后可在「演武台」单挑首领，每名武将分别记录最高星级和最快时间。</p><p>训练或立功可提升武将等级。二级后进「武将」选流派，四级且胜两场可选进阶。攻城要打破城门，护粮战要保住粮车。脚下见红圈请及时闪避，拾取绿色药包回血。</p></div></div>
+ <h3>从乡勇到开国</h3><p>红印为下一场主线，青印通往志怪秘境。完成五场主线回到应天登基。败退保留历练，可重打，已克复的地点可再战。通关后可在「演武台」单挑首领，每名武将分别记录最高星级和最快时间。</p><p>军营里点「武将操练」可先择将查看收益。等级落后的武将多得 27 点历练。查看列传、训练和修习都保留原主将。二级后进「武将」选流派，四级且胜两场可选进阶。攻城要打破城门，护粮战要保住粮车。脚下见红圈请及时闪避，拾取绿色药包回血。</p></div></div>
  <div class="actions">${btn(view==='battle'?'pause':'close','我知道了','primary')}</div>`,false,view==='battle'?'pause':'close')
 }
 const coords=[[13.7,57],[30,29],[52,45],[71,29],[87,48],[19,20],[38,68],[73,70]];
 const nav=[['user','主公','lord'],['team','武将','heroes'],['camp','军营','camp'],['eye','密报阁','intel'],['scroll','纪事','logs']];
 function map(){
- returnToBattlePlan=null;clearBattle();hide();view='map';music();const end=s.chapter===5;
+ returnToBattlePlan=null;drillState=null;clearBattle();hide();view='map';music();const end=s.chapter===5;
  const nodes=W.missions.map((m,i)=>{
   const off=s.chapter<W.unlocks[i],won=!!s.wins[i],cur=i===s.chapter&&!end;
   return `<button data-a="mission:${i}" class="pin ${cur?'now':won?'conquered':off?'locked':m.side?'myth':''}" style="left:${coords[i][0]}%;top:${coords[i][1]}%" aria-label="${m.place} · ${m.name}"><span>${ic(off?'lock':won?'check':m.side?'moon':'flag',cur?26:20)}</span><b>${m.place}</b></button>`
@@ -210,7 +210,7 @@ function mission(i){
  ${artInfo(s.active)}
  <div class="actions">${studyButton()+btn('camp','整备')+btn('fight',ic('sword')+(s.wins[i]?'再战':'出战')+' · '+modes[prefs.diff],'primary')}</div>`,true)
 }
-function res(){return `<div class="balance">${ic('coin',17)} 银两 ${s.silver}　${ic('food',17)} 粮草 ${s.food}　${ic('flag',17)} 军心 ${s.morale}</div>`}
+function res(){return `<div class="balance"><span>${ic('coin',17)} 银两 ${s.silver}</span><span>${ic('food',17)} 粮草 ${s.food}</span><span>${ic('flag',17)} 军心 ${s.morale}</span></div>`}
 function decree(){
  const d=W.decrees[s.decrees.length];
  dialog('decree','军帐议事',`<div class="eyebrow">主公决断　·　${W.ranks[s.chapter]}</div><h3>${d[0]}</h3><p>${d[1]}</p><div class="decree-stock">${res()}<span>兵员 ${s.troops} / 18</span></div><div class="decisions">${W.decreeOptions(s).map(({title,desc,disabled},i)=>btn('choose:'+i,`<b>${title}</b><small>${desc}</small>`,'',disabled?'disabled':'')).join('')}</div>`,true,'')
@@ -222,12 +222,15 @@ function lord(){
  <div class="ladder">${W.ranks.map((n,i)=>`<span class="${s.chapter===i?'on':''}">${n}</span>`).join('')}</div><p class="dim">演义中的身份进阶。${s.chapter<5?'下一战 · '+W.missions[s.chapter].name:'已平定江南，可返回应天登基。'}</p>
 `,true)
 }
-function heroes(){
- const i=s.active,h=s.heroes[i],stats=W.stats(s,i),lv=stats.lv;
+// Browsing or training a hero must not change which general leads the next fight.
+let profile=0,drillState=null;
+function heroes(i=s.active){
+ profile=i;
+ const h=s.heroes[i],stats=W.stats(s,i),lv=stats.lv;
  const perks={'破阵':'单场斩敌七人，攻击 +8%','踏风':'一战闪避三次，闪避冷却缩短','护粮':'粮车过关剩六成以上，减伤 7%'};
- dialog('heroes',returnToBattlePlan?h.name+' · 武将列传':'武将列传',`<div class="roster tabs">${s.heroes.map((a,j)=>btn('hero:'+j,face(j)+a.name+(a.open?'':ic('lock',14)),i===j?'selected':'',!a.open?'disabled title="主线第'+cn[j]+'战后加入"':'')).join('')}</div>
+ dialog('heroes',h.name+' · 武将列传',`<div class="roster tabs">${s.heroes.map((a,j)=>btn('hero:'+j,face(j)+a.name+(a.open?'':ic('lock',14)),i===j?'selected':'',!a.open?'disabled title="主线第'+cn[j]+'战后加入"':'')).join('')}</div>
  <div class="hero-layout"><div><div class="idpic">${face(i)}<div><b>${h.name}</b><small>${h.trait} · ${W.weapons[i]}　${lv} 级</small></div></div>
- <div class="stats"><span>气血<b>${Math.round(stats.hp)}</b></span><span>攻击<b>${Math.round(stats.power)}</b></span><span>胜绩<b>${h.wins}</b></span></div>
+ <div class="stats"><span>气血<b>${Math.ceil(stats.hp)}</b></span><span>攻击<b>${Math.round(stats.power)}</b></span><span>胜绩<b>${h.wins}</b></span></div>
  <div class="dim">武艺 ${h.art}　守御 ${h.guard}　统军 ${h.lead}</div>
  <div class="xp"><i style="width:${(h.art+h.lead+h.guard)%90/90*100}%"></i></div>
  <small>距下一级还需 ${90-(h.art+h.lead+h.guard)%90} 历练</small>
@@ -240,14 +243,77 @@ function heroes(){
  <h4>志怪奇珍</h4>
  <div class="choices">${W.gear.map(([title,n,d],j)=>{
  const owner=s.heroes.find(a=>a.gear===j);return btn('equip:'+j,`<span>${title}</span><small>${s.wins[5+j]?d:'通关「'+W.missions[5+j].name+'」获得'}</small><em>${!s.wins[5+j]?ic('lock',15):owner?owner===h?'卸下':'转赠':'装备'}</em>`,owner===h?'selected':'',!s.wins[5+j]?'disabled':'')}).join('')}</div></div></div>
- <div class="between footnote"><small>已设为出战主将 · 余银 ${s.silver} 两</small>${btn('camp','前往军营训练')}</div>`)
+ <div class="actions"><small>主将 ${s.heroes[s.active].name} · 余银 ${s.silver} 两</small>
+ ${i===s.active?'':btn('appoint:'+i,'设为主将')}${drillState?btn('close','返回操练'):btn('drill','前往军营训练')}</div>`)
+}
+function drillMeter(title,lv,toLv,xp,toXP,max,delta,detail,bonus=0){
+ const up=toLv>lv;
+ return `<section class="drill-meter${up?' rising':''}">
+ <div><b>${title} <em>+${delta}</em>${bonus?` <small class="drill-bonus">含追赶 +${bonus}</small>`:''}</b><strong>${lv} 级${up?' → '+toLv+' 级':''}</strong></div>
+ <div class="drill-bar" aria-hidden="true"><i style="width:${100*xp/max}%"></i><i style="width:${100*Math.min(max-xp,delta)/max}%"></i></div>
+ <div><small>当前 ${xp}/${max} · 差 ${max-xp} 点</small><small>${up?'升级':'练'}后 ${toXP}/${max}</small></div>
+ <div class="drill-detail">${detail}</div></section>`
+}
+function drillGoal(h,after,study){
+ if(study)return '现可免费'+study;
+ if(h.path<0)return after.level>=2?'练后可选流派':'升至 2 级可选流派';
+ if(h.branch>=0)return '已修习进阶';
+ if(after.level<4)return '进阶需 4 级、2 胜';
+ return h.wins<2?'进阶还需 '+(2-h.wins)+' 胜':'练后可选进阶'
+}
+function drill(){
+ const {index:i,report}=drillState,h=s.heroes[i],plan=W.trainingPlan(s,i);
+ const {before:b,after:a,cost,gain,affordable,bonus}=plan;
+ const study=studyLabel(h),hint=drillGoal(h,a,study);
+ const leveled=report&&report.after.level>report.before.level;
+ const armyUp=report&&report.after.armyLevel>report.before.armyLevel;
+ const heading=h.name+' · '+(leveled?'升至 '+b.level+' 级':armyUp?'军伍升至 '+b.armyLevel+' 级':report?'操练完成':'武将操练');
+ const lack=[s.silver<cost.silver?(cost.silver-s.silver)+' 银':'',s.food<cost.food?(cost.food-s.food)+' 粮':''].filter(Boolean).join('、');
+ const diff=(label,x,y)=>`<span>${label} ${x}${x===y?'':' → <em>'+y+'</em>'}</span>`;
+ const roster=s.heroes.map((hero,j)=>{
+  if(!hero.open)return '';
+  const p=j===i?plan:W.trainingPlan(s,j),up=p.after.level>p.before.level;
+  return btn('trainee:'+j,face(j)+`<span>${hero.name}<small>${p.before.level} 级${up&&affordable?' <em>可升级</em>':''}</small></span>`,i===j?'selected':'','aria-pressed="'+(i===j)+'"')
+ }).join('');
+ dialog('drill',heading,`
+ <div class="between drill-stock">${res()}<small>主将 ${s.heroes[s.active].name} · 操练不换将</small></div>
+ <div class="drill-list" role="group" aria-label="选择操练武将">${roster}</div>
+ <div class="drill-view">
+ <div class="idpic">${face(i)}<div><b>${h.name}</b><small>${W.weapons[i]} · ${W.arts[i].name}</small></div></div>
+ <div class="drill-values">
+ <div class="between drill-head"><b>${report?'下次预览':'操练预览'}</b><span>${hint}</span></div>
+ ${drillMeter('武将历练',b.level,a.level,b.xp,a.xp,90,gain.art+gain.guard,
+    diff('气血',b.hp,a.hp)+diff('攻击',b.power,a.power),bonus)}
+ ${drillMeter('军伍历练',b.armyLevel,a.armyLevel,b.armyXP,a.armyXP,100,gain.practice,
+    diff('士兵气血',Math.ceil(b.troopHp),Math.ceil(a.troopHp))+diff('军心',s.morale,s.morale+gain.morale))}
+ </div></div>
+ <div class="drill-calc">武艺 +${gain.art} ${bonus?' <em>含追赶 +'+bonus+'</em>':''}　守御 +${gain.guard}${s.morale===100?'　军心已满':''}</div>
+ <div class="actions">
+ <div class="drill-receipt" role="status">${report?
+  `<b>已得</b> <span>历练 +${report.gain.art+report.gain.guard}</span> · <span>军伍 ${armyUp?'升至 '+b.armyLevel+' 级':'+'+report.gain.practice}</span>${report.gain.morale?' · <span>军心 +'+report.gain.morale+'</span>':''}`:
+  affordable?'练后余 '+(s.silver-cost.silver)+' 银 · '+(s.food-cost.food)+' 粮':''}
+ ${lack?`<small class="drill-short">还差 ${lack}，可重访旧战场补给</small>`:''}</div>
+ ${btn('inspect',study||'武将列传',study?'learn':'')}
+ ${btn('train',(report?'再练':'操练')+' · '+cost.silver+' 银 '+cost.food+' 粮','primary',affordable?'':'disabled')}
+ </div>`);
+ if(report)layer.firstElementChild.classList.add('trained')
+}
+function openStudy(i){
+ const target=s.heroes[i].path<0?'.choices button':'.advanced button';
+ heroes(i);
+ const choice=layer.querySelector(target);
+ if(choice){
+  choice.focus({preventScroll:true});
+  const group=choice.parentNode;
+  group.scrollIntoView({block:group.offsetHeight+18>$('.paperbody').clientHeight?'start':'center'})
+ }
 }
 function camp(){
  const buildings=[['屯田','每次胜利多得 16 粮草'],['商铺','每次胜利多得 18 两银'],['校场','出战士兵气血 +10']];
  dialog('camp','军营 · '+W.campNames[s.chapter],`${res()}<div class="stats"><span>部众<b>${s.troops} / 18</b></span><span>军伍<b>${W.armyLevel(s)} 级</b></span><span>攻坚<b>${s.army.attack}</b></span><span>守备<b>${s.army.hold}</b></span></div>
- <h4>整军备战</h4><div class="service">${[['recruit','招募乡勇',s.troops===18?'兵员已满':'增加 '+Math.min(3,18-s.troops)+' 名士兵',s.troops===18?'无需招募':'26 银 · 10 粮'],['train','武将操练',s.heroes[s.active].name+' 与全军历练','20 银 · 8 粮'],['feast','犒赏将士',s.morale===100?'军心已满':'军心 +'+Math.min(20,100-s.morale)+(s.renown<100?'，威望 +'+Math.min(2,100-s.renown):''),s.morale===100?'无需犒赏':'18 粮'],['trade','购入军粮','获得 35 粮草','20 银']].map(([k,t,d,p],j)=>btn(k,ic(['team','sword','flag','food'][j],25)+`<b>${t}</b><small>${d}</small><em>${p}</em>`,'',(k==='recruit'&&s.troops===18||k==='feast'&&s.morale===100)?'disabled':'')).join('')}</div>
+ <h4>整军备战</h4><div class="service">${[['recruit','招募乡勇',s.troops===18?'兵员已满':'增加 '+Math.min(3,18-s.troops)+' 名士兵',s.troops===18?'无需招募':'26 银 · 10 粮'],['drill','武将操练','择将查看升级收益','20 银 · 8 粮'],['feast','犒赏将士',s.morale===100?'军心已满':'军心 +'+Math.min(20,100-s.morale)+(s.renown<100?'，威望 +'+Math.min(2,100-s.renown):''),s.morale===100?'无需犒赏':'18 粮'],['trade','购入军粮','获得 35 粮草','20 银']].map(([k,t,d,p],j)=>btn(k,ic(['team','sword','flag','food'][j],25)+`<b>${t}</b><small>${d}</small><em>${p}</em>`,'',(k==='recruit'&&s.troops===18||k==='feast'&&s.morale===100)?'disabled':'')).join('')}</div>
  <h4>营地建设</h4><div class="service buildings">${buildings.map(([t,d],j)=>btn('build:'+j,`<b>${t} · ${s.holdings[j]} 级</b><small>${d}</small><em>${s.holdings[j]<3?'升建 '+(35+s.holdings[j]*25)+' 银':'已满级'}</em>`,'',s.holdings[j]>=3?'disabled':'')).join('')}</div>
- <div class="between footnote"><small>操练熟练度 ${s.army.practice} · 落后主力的武将操练时有额外加成</small>${btn('heroes','武将培养')}</div>`)
+ <div class="between footnote"><small>军伍历练 ${W.trainingPlan(s).before.armyXP} / 100 · 落后最高等级的武将多得 27 历练</small>${btn('heroes','武将培养')}</div>`)
 }
 function intel(){dialog('intel','密报阁',Intel.render(s))}
 function logs(){dialog('logs','征战纪事',`<p>出战 ${s.wins.reduce((a,b)=>a+b,0)+s.defeats} 次　·　军令 ${s.orders} 道　·　平定 ${s.chapter} 地</p><div class="chronicle">${s.logs.map(t=>`<div>${esc(t)}</div>`).join('')}</div>`,true)}
@@ -595,6 +661,14 @@ function dismiss(){
  if(['decree','result','conflict'].includes(modal))return;
  if(modal==='load'){pending=null;if(pendingSource==='new')start(newDifficulty);else settings();return}
  if(modal==='ending'){map();return}
+ if(modal==='heroes'&&drillState){
+  drill();layer.querySelector('[data-a="inspect"]')?.focus({preventScroll:true});return
+ }
+ if(modal==='drill'){
+  const {from,origin,top}=drillState;drillState=null;
+  if(from==='heroes')heroes(origin);else camp();
+  $('.paperbody').scrollTop=top;layer.querySelector('[data-a="drill"]')?.focus({preventScroll:true});return
+ }
  if(match&&modal!=='pause'){pause();return}
  if(view==='report'&&returnToBattlePlan?.result&&['intel','camp','heroes'].includes(modal)){
   returnToBattlePlan=null;showResult();
@@ -612,8 +686,8 @@ function dismiss(){
 function send(action){
  const [a,val]=action.split(':'),n=Number(val);
  if(match&&!modal&&!['pause','sound','full'].includes(a)){if(a==='Tab')match.resetInput();match.action(a);return}
- if(['new','load','map','hero','lead','choose','fight','duelfight','duels','path','branch','equip','recruit','train','feast','build','trade'].includes(a)&&outdated()){conflict();return}
- if(!['fight','close','sound','opt'].includes(a))sound('click');
+ if(['new','load','map','hero','appoint','drill','lead','choose','fight','duelfight','duels','path','branch','equip','recruit','train','feast','build','trade'].includes(a)&&outdated()){conflict();return}
+ if(!['fight','close','sound','opt','train'].includes(a))sound('click');
  if(modal==='mission'&&['camp','intel','study'].includes(a))returnToBattlePlan={scout:$('.scout').open,top:$('.paperbody').scrollTop};
  switch(a){
  case 'title':title();break;
@@ -640,7 +714,26 @@ function send(action){
  case 'duelfight':fight(W.duel(s,rival,challenger));break;
  case 'nextduel':map();arena(n);break;
  case 'mission':mission(n);break;
- case 'hero':W.manage(s,'select',n);persist();heroes();break;
+ case 'hero':if(s.heroes[n]?.open)heroes(n);break;
+ case 'appoint':
+  if(modal==='heroes'&&profile===n&&s.heroes[n]?.open){W.manage(s,'select',n);persist();heroes(n)}
+  break;
+ case 'drill':{
+  const origin=modal==='heroes'?profile:s.active;
+  drillState={from:modal,origin,index:origin,top:$('.paperbody').scrollTop,report:''};
+  drill();break
+ }
+ case 'trainee':
+  if(modal==='drill'&&s.heroes[n]?.open&&n!==drillState.index){
+   drillState.index=n;drillState.report='';drill()
+  }
+  break;
+ case 'inspect':
+  if(modal==='drill'){
+   const i=drillState.index;
+   if(studyLabel(s.heroes[i]))openStudy(i);else heroes(i)
+  }
+  break;
  case 'lead':{
   W.manage(s,'select',n);persist();
   for(const el of layer.querySelectorAll('.roster button'))el.classList.toggle('selected',el.dataset.a===action);
@@ -658,9 +751,7 @@ function send(action){
  case 'heroes':heroes();break;
  case 'study':{
   if(modal==='result')returnToBattlePlan={result:true};
-  const target=s.heroes[s.active].path<0?'.choices button':'.advanced button';
-  heroes();const choice=layer.querySelector(target);
-  choice?.focus({preventScroll:true});choice?.parentNode.scrollIntoView({block:'center'});break
+  openStudy(s.active);break
  }
  case 'logs':logs();break;
  case 'lord':lord();break;
@@ -668,7 +759,15 @@ function send(action){
  case 'intel':intel();break;
  default:
   if(['path','branch','equip','recruit','train','feast','build','trade'].includes(a)){
-   const msg=W.manage(s,a,n);tip(msg);persist();if(modal==='heroes')heroes();else camp()
+   if(a==='train'&&modal==='drill'){
+    const plan=W.trainingPlan(s,drillState.index);
+    if(!plan?.affordable)break;
+    drillState.report=plan;
+    W.manage(s,a,drillState.index);persist();drill();
+    sound(plan.after.level>plan.before.level||plan.after.armyLevel>plan.before.armyLevel?'level':'coin');break
+   }
+   const msg=W.manage(s,a,n,modal==='heroes'?profile:s.active);
+   tip(msg);persist();if(modal==='heroes')heroes(profile);else camp()
   }
  }
 }
@@ -747,6 +846,7 @@ document.addEventListener('keydown',e=>{
  if(e.metaKey||e.ctrlKey||e.altKey)return;
  unlock();const k=e.code;
  if(modal){
+  if(e.repeat&&k==='Enter'){e.preventDefault();return}
   if(k==='Escape'){e.preventDefault();dismiss()}
   if(k==='Tab'){const tabbable=[...layer.querySelectorAll('button:not(:disabled)')];const first=tabbable[0],last=tabbable.at(-1);
    if(e.shiftKey&&document.activeElement===first){e.preventDefault();last?.focus()}else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first?.focus()}}

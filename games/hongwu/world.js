@@ -48,9 +48,11 @@ const missions=[
  ['玄潭蛟影','玄潭','志怪 · 叁','temple','伏渊兽','beast','渔人打捞出半方残印。潭底传来鼓声，许久没有回音的号角竟也响了。','避开妖火，击退伏渊兽','妖兽震地前会蓄力。冲出红圈再召集部众。',3,4]
 ].map(([name,place,age,scene,boss,type,story,goal,hint,waves,tier],id)=>({id,name,place,age,scene,boss,type,story,goal,hint,waves,tier,side:id>=5}));
 const unlocks=[0,1,2,3,4,0,2,3];
-const level=h=>1+Math.floor((h.art+h.guard+h.lead)/90);
+const practiceTotal=h=>h.art+h.guard+h.lead;
+const level=h=>1+Math.floor(practiceTotal(h)/90);
 const lordLevel=s=>1+Math.floor((s.lord.rule+s.lord.wit+s.lord.command)/55);
-const armyLevel=s=>1+Math.floor((s.army.practice+s.army.attack+s.army.hold)/100);
+const armyTotal=s=>s.army.practice+s.army.attack+s.army.hold;
+const armyLevel=s=>1+Math.floor(armyTotal(s)/100);
 function init(){
  let s={version:1,chapter:0,active:0,food:120,silver:180,renown:12,troops:6,morale:72,army:{practice:0,attack:0,hold:0},lord:{rule:0,wit:0,command:0},heroes:heroNames.map((name,i)=>({name,trait:traits[i],open:i===0,kind:kinds[i],art:0,guard:0,lead:0,path:-1,branch:-1,gear:-1,feats:[],wins:0})),wins:Array(8).fill(0),defeats:0,logs:['濠州风急。沈砚提枪入伍，愿为主公守乡。'],decrees:[],arrived:[],holdings:[0,0,0],orders:0,time:0};
  Intel.init(s);return s
@@ -94,15 +96,44 @@ function choose(s,i){
  Object.assign(s,option.after);s.army.practice+=option.practice;
  s.decrees.push(i);s.lord.rule+=20;log(s,event[0]+' · '+option.title);return option.title
 }
-function manage(s,k,n){
- const h=s.heroes[s.active];let msg='';
+const drillCost=Object.freeze({silver:20,food:8});
+function drillStats(s,i){
+ const h=s.heroes[i],hero=stats(s,i),unit=i===s.active?hero:stats(s,s.active);
+ return {level:hero.lv,xp:practiceTotal(h)%90,armyLevel:armyLevel(s),armyXP:armyTotal(s)%100,
+  hp:Math.ceil(hero.hp),power:Math.round(hero.power),troopHp:unit.troopHp,troopDmg:unit.troopDmg}
+}
+function applyDrill(s,i,gain){
+ const h=s.heroes[i];
+ h.art+=gain.art;h.guard+=gain.guard;
+ s.army.practice+=gain.practice;s.morale+=gain.morale
+}
+function trainingPlan(s,i=s.active){
+ if(!Number.isInteger(i)||!s.heroes[i]?.open)return null;
+ const h=s.heroes[i],catchUp=s.heroes.some(other=>other.open&&level(other)>level(h));
+ const bonus=catchUp?27:0,gain={art:38+bonus,guard:8,practice:55,morale:Math.min(3,100-s.morale)};
+ const next={...s,heroes:s.heroes.slice(),army:{...s.army}};
+ next.heroes[i]={...h};applyDrill(next,i,gain);
+ return {index:i,catchUp,bonus,cost:drillCost,gain,affordable:s.silver>=drillCost.silver&&s.food>=drillCost.food,
+  before:drillStats(s,i),after:drillStats(next,i)}
+}
+function manage(s,k,n,who=s.active){
+ const h=s.heroes[who];let msg='';
+ if(!Number.isInteger(who)||!h?.open)return '这名武将尚未加入';
  switch(k){
- case 'select':if(!s.heroes[n]?.open)return '这名武将尚未加入';s.active=n;return '';
- case 'path':if(level(h)<2)return '二级可选流派。参加战斗或在军营训练。';if(h.path===n)return '';if(h.path>=0&&!pay(s,20))return '改修需 20 两银';h.path=n;h.branch=-1;msg=h.name+' · 修习'+styles[s.active][n][0];break;
+ case 'select':if(!Number.isInteger(n)||!s.heroes[n]?.open)return '这名武将尚未加入';s.active=n;return '';
+ case 'path':if(level(h)<2)return '二级可选流派。参加战斗或在军营训练。';if(h.path===n)return '';if(h.path>=0&&!pay(s,20))return '改修需 20 两银';h.path=n;h.branch=-1;msg=h.name+' · 修习'+styles[who][n][0];break;
  case 'branch':if(h.path<0||!canStudy(h))return '四级且得胜两场后可选进阶';if(h.branch===n)return '';if(h.branch>=0&&!pay(s,15))return '改修需 15 两银';h.branch=n;msg=h.name+' · 领悟'+branches[h.path][n][0];break;
  case 'equip':if(!s.wins[5+n])return '请先通关相应志怪支线';const equipped=h.gear===n;s.heroes.forEach(z=>{if(z.gear===n)z.gear=-1});h.gear=equipped?-1:n;msg=h.name+(equipped?'卸下':'装备')+gear[n][0];break;
  case 'recruit':if(s.troops>=18)return '军伍已满';if(!pay(s,26,10))return '招募需 26 两银、10 粮草';s.troops+=3;s.lord.command+=5;msg='乡勇前来投军，兵员补充';break;
- case 'train':if(!pay(s,20,8))return '训练需 20 两银、8 粮草';s.army.practice+=55;h.art+=level(h)<Math.max(...s.heroes.map(level))?65:38;h.guard+=8;s.morale+=3;msg=h.name+'带军操练，武艺与军阵熟练度提升';break;
+ case 'train':{
+  const plan=trainingPlan(s,Number.isNaN(n)?s.active:n);
+  if(!plan)return '这名武将尚未加入';
+  const {index,cost,gain,before,after}=plan;
+  if(!pay(s,cost.silver,cost.food))return '训练需 20 两银、8 粮草';
+  applyDrill(s,index,gain);
+  msg=s.heroes[index].name+'操练 · 历练 +'+(gain.art+gain.guard)+(after.level>before.level?'，升至 '+after.level+' 级':'')+
+   ' · 军伍 +'+gain.practice+(after.armyLevel>before.armyLevel?'，升至 '+after.armyLevel+' 级':'')+(gain.morale?' · 军心 +'+gain.morale:'');break
+ }
  case 'feast':if(s.morale>=100)return '军心已满';if(!pay(s,0,18))return '犒赏需 18 粮草';s.morale+=20;s.renown+=2;s.lord.rule+=4;msg='全军饱食，军心振奋';break;
  case 'build':if(s.holdings[n]>=3)return '此处已升至最高等级';if(!pay(s,35+s.holdings[n]*25))return '银两不足，重访已通关地点可获得银两';s.holdings[n]++;s.lord.rule+=12;msg=['新垦良田','开设商铺','扩建校场'][n];break;
  case 'trade':if(!pay(s,20))return '购粮需 20 两银';s.food+=35;msg='购入 35 份粮草';break;
@@ -205,5 +236,5 @@ function settle(s,m,r){
  if(r.losses||advanced)report('归营兵员',beforeTroops+' → '+s.troops+' 人'+(recruits?'　新募 '+recruits+' 人':advanced?'　已满编':''));
  return {rows,advanced,newcomers}
 }
-return {duel,duelStats,duelOrder,validDuels,arts,tactics,branches,canStudy,deploy,missions,heroNames,traits,kinds,weapons,ranks,campNames,deeds,styles,gear,level,lordLevel,armyLevel,init,log,norm,manage,stats,settle,unlocks,decrees,decreeOptions,choose,clamp};
+return {duel,duelStats,duelOrder,validDuels,arts,tactics,branches,canStudy,deploy,missions,heroNames,traits,kinds,weapons,ranks,campNames,deeds,styles,gear,level,lordLevel,armyLevel,init,log,norm,manage,trainingPlan,stats,settle,unlocks,decrees,decreeOptions,choose,clamp};
 })();
