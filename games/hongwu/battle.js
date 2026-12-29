@@ -475,7 +475,13 @@ function create(s,m,finish,notify,difficulty=1){
   if(d>u.range*.89)stride(u,v.x,v.y,speed*(u.attack>.42?.32:1),dt,u.range*.57);
   if(d<=u.range+5)swing(u,v,enemies,false);
  }
- function switchTo(i){const v=party[i];if(v&&life(v)){general=v;manual=null;player.waitFor=player.pursuit=null;event(command?v.name+' · 切回亲战接管':'接管 · '+v.name);Fx.emit('level',v.x,v.y);Fx.sound('click')}}
+ // Only the current fighter owns the takeover cue, including in paused orders.
+ let takeoverAt=-1;
+ function switchTo(i){
+  const v=party[i];if(!v||!life(v))return;
+  general=v;takeoverAt=time;manual=null;player.waitFor=player.pursuit=null;
+  event(command?v.name+' · 切回亲战接管':'接管 · '+v.name);Fx.sound('click')
+ }
  function dispatch(o,p){
   if(!command||!['hold','group','point','push','focus'].includes(o))return;
   const pin=o==='hold'&&(order==='point'||order==='hold')&&player.pos;
@@ -602,7 +608,7 @@ function create(s,m,finish,notify,difficulty=1){
   else if(duel&&time>=m.limit-1e-8){report.timeout=true;resolve(false)}
  }
  Fx.clear();return {s,m,units,party,bolts,strokes,zones,loot,labels,keys,player,report,canCounter,canIntercept,cartThreat,cartGuarded,escortCount,raider,nearby,focusTarget,formation,escapeGuide,waiting,action,point,dispatch,tick,objective,
-  get view(){return {time,flash,shake,ready,fire,wave,next,won,done,command,rate,order,manual,meds,drum,war,streak,general,gate,cart}}}
+  get view(){return {time,takeoverAt,flash,shake,ready,fire,wave,next,won,done,command,rate,order,manual,meds,drum,war,streak,general,gate,cart}}}
 }
 return {create,contains}
 })();

@@ -184,7 +184,7 @@ function battlefield(canvas,battle,image){
  const blocked=(x,w,top,bottom)=>placed.some(q=>
   Math.abs(x-q.x)<(w+q.w)/2+3&&bottom>q.top-3&&top<q.bottom+3);
  function reserve(x,w,top,bottom){placed.push({x,w,top,bottom})}
- function bar(u,g){
+ function bar(u,g,tip){
   const current=u===g,sp=u.boss||u.hero||u.fixed,important=current||u.boss||u.fixed;
   if(!sp&&(u.hp>=u.max||compact&&u.ally))return;
   const w=u.boss?108:u.fixed?125:current?82:u.hero?55:30,h=sp?6:4;
@@ -192,10 +192,20 @@ function battlefield(canvas,battle,image){
   const name=sp&&!simple?(u.refuse>0?'抗命 · ':u.broken>0?'破绽 · ':'')+u.name:'';
   const size=compact?22:important?17:14;
   const width=Math.max(w,name.length*size),top=name?size+8:0,bottom=h+(u.ward>0?6:1);
-  const x=clamp(u.x,width/2+4,1276-width/2);
+  let x=clamp(u.x,width/2+4,1276-width/2);
   // Lift the selected name just enough for the extra guard stripe.
   const home=u.y-(u.boss?112:current?96+bottom:u.hero?89:u.fixed?70:61);
-  let y=home;
+  let y=home,side=0;
+  // An upward landing can be directly behind the name. Move just this
+  // plate to the clear side, leaving the landing and camera untouched.
+  if(current&&tip&&Math.abs(tip.x-x)<(width+tip.w)/2+3&&home+bottom>tip.top&&home-top<tip.bottom){
+   const first=tip.x<u.x-1?1:-1;
+   for(const dir of [first,-first]){
+    const next=dir<0?Math.min(u.x-20,tip.x-tip.w/2-6)-width/2:Math.max(u.x+20,tip.x+tip.w/2+6)+width/2;
+    if(next-width/2<4||next+width/2>1276||blocked(next,width,home-top,home+bottom))continue;
+    x=next;side=dir;break
+   }
+  }
   // Keep labels close to the actual fighter. Omit low-priority bars in a melee.
   for(let i=0;i<=(important?3:sp?1:0);i++){
    if(!blocked(x,width,y-top,y+bottom))break;
@@ -204,6 +214,11 @@ function battlefield(canvas,battle,image){
   if(home-y>(important?115:sp?45:0)||blocked(x,width,y-top,y+bottom))return;
   if(cam.y+cam.k*(y-top)<(compact?7:83))return;
   reserve(x,width,y-top,y+bottom);
+  if(side){
+   c.beginPath();c.moveTo(x-side*w/2,y+bottom);c.lineTo(u.x+side*11,u.y-86);
+   c.strokeStyle='#2e1816';c.lineWidth=4;c.stroke();
+   c.strokeStyle='#ffde9d';c.lineWidth=1.7;c.stroke()
+  }
   if(home-y>12&&important)box(x-1,y+bottom,2,home-y-bottom,'#ffefb47a');
   const life=clamp(u.hp/u.max,0,1);
   box(x-w/2-1,y-1,w+2,h+2,'#24150feb');
@@ -211,10 +226,73 @@ function battlefield(canvas,battle,image){
   if(u.ward>0&&sp)box(x-w/2,y+h+2,w*u.ward/4,3,'#88f7ee');
   if(name)text(name,x,y-5,size,current?'#fff2c2':u.ally?'#c0eacf':'#ffe3c1')
  }
- function leader(g,danger){
+ // Rasterize the controlled pose once at the same pixel phase as the scene.
+ // Keep its normal place in the depth sort. After foreground units and sparks,
+ // bring back just the head and torso, fading into the cape and long weapons.
+ let focusLayer;
+ function surface(w,h){
+  let tile;
+  if(typeof OffscreenCanvas==='function')tile=new OffscreenCanvas(w,h);
+  else if(typeof document!=='undefined'){
+   tile=document.createElement('canvas');tile.width=w;tile.height=h
+  }
+  return tile?.getContext('2d')
+ }
+ function paintSelected(u,t){
+  const {a:k,e,f}=c.getTransform();
+  if(!focusLayer||focusLayer.factor!==factor){
+   const size=Math.ceil(factor*1.16*208);
+   const pose=surface(size,Math.ceil(size*.66)),rim=surface(size,Math.ceil(size*.66));
+   focusLayer={factor,pose,rim}
+  }
+  const {pose,rim}=focusLayer;
+  if(!pose||!rim)return false;
+  const {width:w,height:h}=pose.canvas;
+  const x=Math.floor(e+k*u.x-w/2),y=Math.floor(f+k*u.y-h*.85);
+  pose.setTransform(1,0,0,1,0,0);pose.clearRect(0,0,w,h);
+  pose.setTransform(k,0,0,k,e-x,f-y);
+  paintFighter(pose,u,t);
+  c.save();c.setTransform(1,0,0,1,0,0);c.drawImage(pose.canvas,x,y);c.restore();
+  focusLayer.x=x;focusLayer.y=y;focusLayer.k=k;
+  focusLayer.cx=e-x+k*(u.x+u.face*3);focusLayer.cy=f-y+k*(u.y-45);
+  return true
+ }
+ function revealSelected(danger){
+  const {pose,rim,x,y,k,cx,cy}=focusLayer,{width:w,height:h}=pose.canvas;
+  const d=Math.max(1,Math.round(factor*(compact?3:1.8)));
+  rim.clearRect(0,0,w,h);rim.save();
+  // Outline the complete silhouette first. Feathering each stamp separately
+  // would leave bright seams across the cape, legs and shaft.
+  rim.drawImage(pose.canvas,-d,0);rim.drawImage(pose.canvas,d,0);
+  rim.drawImage(pose.canvas,0,-d);rim.drawImage(pose.canvas,0,d);
+  rim.globalCompositeOperation='source-in';
+  rim.fillStyle=danger?'#ff9947dd':'#ffe585d0';rim.fillRect(0,0,w,h);
+  rim.globalCompositeOperation='source-over';rim.drawImage(pose.canvas,0,0);
+  rim.translate(cx,cy);rim.scale(k,k*1.14);
+  const mask=rim.createRadialGradient(0,0,19,0,0,43);
+  mask.addColorStop(0,'#fff');mask.addColorStop(.38,'#ffffffda');mask.addColorStop(1,'#fff0');
+  rim.globalCompositeOperation='destination-in';rim.fillStyle=mask;rim.fillRect(-150,-150,300,300);
+  rim.restore();
+  c.save();c.setTransform(1,0,0,1,0,0);
+  c.globalAlpha=.94;c.drawImage(rim.canvas,x,y);
+  c.restore()
+ }
+ function leader(g,danger,age){
   const x=g.x,y=g.y;
   c.save();c.translate(x,y);c.lineJoin='round';c.lineCap='round';
   const color=danger?'#ff9366':'#ffda64';
+  if(age>=0&&age<.42){
+   // Twin arcs collapse onto the foot marker. No leftover pillars on the map.
+   const f=1-age/.42,r=39+32*f*f,arc=.31+.52*f;
+   c.save();c.globalAlpha=Math.min(1,f*2.5);
+   for(const a of [0,Math.PI]){
+    c.beginPath();c.ellipse(0,0,r,r*.43,0,a-arc,a+arc);
+    c.strokeStyle='#3c241aea';c.lineWidth=7;c.stroke();
+    c.strokeStyle=color;c.lineWidth=4;c.stroke();
+    c.strokeStyle='#fff9cf';c.lineWidth=1.5;c.stroke()
+   }
+   c.restore()
+  }
   c.beginPath();c.ellipse(0,0,39,16,0,.18,Math.PI-.18);
   c.lineWidth=6;c.strokeStyle='#2c1b18e0';c.stroke();
   c.lineWidth=3.5;c.strokeStyle=color;c.stroke();
@@ -226,14 +304,15 @@ function battlefield(canvas,battle,image){
   };
   point(-76,1);point(15,-1);c.restore()
  }
- function nameplates(list,g){
+ function nameplates(list,g,tip){
   // No text over the controlled fighter, boss or the selected fighter's markers.
   for(const u of list){
    if(u.hp<=0)continue;
    if(u===g)reserve(u.x,66,u.y-93,u.y+31);
    else if(u.boss)reserve(u.x,76,u.y-94,u.y+4)
   }
-  if(g.hp>0)bar(g,g);
+  if(g.hp>0)bar(g,g,tip);
+  if(tip)reserve(tip.x,tip.w,tip.top,tip.bottom);
   for(const u of list)if(u.hp>0&&(u.boss||u.fixed))bar(u,g);
   for(const u of list)if(u.hp>0&&u.hero&&u!==g)bar(u,g);
   for(const u of list)if(u.hp>0&&!u.boss&&!u.hero&&!u.fixed)bar(u,g)
@@ -422,7 +501,7 @@ function battlefield(canvas,battle,image){
   };
   c.beginPath();c.ellipse(0,0,17+pulse*5,21+pulse*6,0,-1.07,1.07);
   c.globalAlpha=.82-.6*pulse;stroke(jade,2);
-  const length=(d-34)/k;
+  const length=(d-34-54*Math.pow(Math.max(0,-dy/d),4))/k;
   if(length>48){
    c.globalAlpha=.82;c.beginPath();
    for(const side of [-1,1]){
@@ -437,7 +516,9 @@ function battlefield(canvas,battle,image){
   c.lineTo(-23,0);c.lineTo(-33,13);c.closePath();
   c.fillStyle='#137968';c.fill();stroke(gold,2.4);
   c.beginPath();c.moveTo(-3,0);c.lineTo(-28,-9);c.lineTo(-21,0);
-  c.fillStyle='#fff5c2';c.fill();c.restore()
+  c.fillStyle='#fff5c2';c.fill();c.restore();
+  const mx=guide.x-16*k*dx/d,my=guide.y-16*k*dy/d,r=23*k;
+  return {x:mx,w:r*2,top:my-r,bottom:my+r}
  }
  // Stagger the two flights by their impact times. Each feathered shaft
  // follows the tangent of its own arc all the way to the marked ground.
@@ -609,9 +690,14 @@ function battlefield(canvas,battle,image){
    c.globalAlpha=1
   }
   if(g.hp>0){ellipse(g.x,g.y,36,14,'#ffd57533','#ffecaa',2.3);ellipse(g.x,g.y,42,18,null,'#ffdfa78e',1)}
+  const danger=g.hp>0&&b.zones.some(h=>Battle.contains(h,g));
+  let selected=false;
   const list=b.units.filter(u=>u.dead<1&&u.kind!=='gate').sort((a,d)=>a.y-d.y);
   for(const u of list){
    if(u.fixed){if(u.hp>0)prop(u);continue}
+   if(u===g&&g.hp>0&&!v.command&&!b.m.duel&&paintSelected(u,t)){
+    selected=true;continue
+   }
    const front=u!==g&&u.ally&&u.y>=g.y&&u.y-g.y<61&&g.hp>0;
    if(front){
     const d=Math.hypot(u.x-g.x,(u.y-g.y)*.72);
@@ -631,16 +717,17 @@ function battlefield(canvas,battle,image){
   }
   if(v.cart)for(const h of b.zones)if(h.src?.boss)volley(h,t);
   Fx.draw(c,dt);
+  if(selected)revealSelected(danger);
   const guide=b.escapeGuide();
   placed.length=0;
   if(v.cart)cartCover(b,t,guide);
-  windStep(g,guide,t);
+  const tip=windStep(g,guide,t);
   if(flag)banner(flag,t);
   if(v.cart)markArcher(b.raider(),v.manual?.target,t);
   if(!b.m.duel){
-   nameplates(list,g);
-   if(g.hp>0)leader(g,b.zones.some(h=>Battle.contains(h,g)))
-  }
+   nameplates(list,g,tip);
+   if(g.hp>0)leader(g,danger,t-v.takeoverAt)
+  }else if(tip)reserve(tip.x,tip.w,tip.top,tip.bottom);
   // Reserve space for names, ability callouts and then damage. Move a
   // number only upwards during its lifetime so it doesn't snap back down.
   for(const ability of [true,false])for(const a of b.labels){
