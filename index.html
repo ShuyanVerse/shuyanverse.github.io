@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#10101e">
+<title>ShuyanVerse · 舒颜宇宙小游戏大厅</title>
+<meta name="description" content="在舒颜宇宙，开飞船收星星，拼一条花园小径，或陪月兔跳上云端。打开即玩，收藏你喜欢的小游戏。">
+<meta property="og:title" content="ShuyanVerse · 舒颜宇宙">
+<meta property="og:description" content="来舒颜宇宙，挑一款小游戏，点亮一颗星。">
+<meta property="og:image" content="https://shuyanverse.github.io/assets/flight.webp">
+<link rel="icon" href="assets/planet.svg" type="image/svg+xml">
+<link rel="preload" href="assets/hero.webp" as="image" fetchpriority="high">
+<link rel="stylesheet" href="style.css">
+<script type="module" src="app.js"></script>
+</head>
+<body>
+<svg xmlns="http://www.w3.org/2000/svg" style="display:none" aria-hidden="true">
+ <symbol id="game" viewBox="0 0 24 24"><path d="M7.3 5.2h9.4c3 0 4.1 2.6 4.8 6.1 1 5.2 1.1 8-1.4 8.2-1.8.1-3.8-3.1-5.1-3.1H9c-1.3 0-3.3 3.2-5.1 3.1-2.5-.2-2.4-3-1.4-8.2.7-3.5 1.8-6.1 4.8-6.1Z"/><path d="M6 10.8h4M8 8.8v4M15.2 11.9h.1M18 9.6h.1" stroke-width="2.2"/></symbol>
+ <symbol id="heart" viewBox="0 0 24 24"><path d="M12 20.8C10 19 2.1 14.4 2.1 8.3 2 3 8.5 1.1 12 6 15.5 1.1 22 3 21.9 8.3 21.9 14.4 14 19 12 20.8Z"/></symbol>
+ <symbol id="history" viewBox="0 0 24 24"><path d="M2.5 4.6v5h5M2.8 9.3a9.5 9.5 0 1 1 .6 6M12 7v5l3.3 2.1"/></symbol>
+ <symbol id="search" viewBox="0 0 24 24"><circle cx="10.4" cy="10.4" r="7.5"/><path d="m16 16 5 5"/></symbol>
+ <symbol id="sound" viewBox="0 0 24 24"><path d="M3 8.4h4l5-4.2v15.6l-5-4.2H3Zm13-.2a5.4 5.4 0 0 1 0 7.6m3-10.6a9.7 9.7 0 0 1 0 13.6"/></symbol>
+ <symbol id="mute" viewBox="0 0 24 24"><path d="M3 8.4h4l5-4.2v15.6l-5-4.2H3ZM16 9l6 6m0-6-6 6"/></symbol>
+ <symbol id="play" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M5 4.3C5 2.6 6.6 1.8 8 2.6l13.1 7.7c1.3.8 1.3 2.6 0 3.4L8 21.4c-1.4.8-3 0-3-1.7Z"/></symbol>
+ <symbol id="arrow" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
+ <symbol id="x" viewBox="0 0 24 24"><path d="m6 6 12 12m0-12L6 18"/></symbol>
+ <symbol id="grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></symbol>
+ <symbol id="spark" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M9.2 4C10.7 11 11.9 12.4 18.3 14 11.9 15.3 10.8 16.8 9.2 23 8 16.8 6.5 15.3.4 14 6.5 12.4 8 11 9.2 4M18 0C18.9 4 20 5 24 6 20 7 18.9 8 18 12 17 8 16 7 12 6 16 5 17 4 18 0"/></symbol>
+ <symbol id="time" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.3"/><path d="M12 6.7v5.5l3.5 2"/></symbol>
+ <symbol id="trophy" viewBox="0 0 24 24"><path d="M6 3h12v5c0 8-12 8-12 0Zm0 2H2c0 5 2 6.5 5 6.5M18 5h4q0 6.5-5 6.5M12 14v6M7 21h10"/></symbol>
+</svg>
+<header class="top"><div class="wrap bar">
+  <a class="brand" href="#home" aria-label="ShuyanVerse 舒颜宇宙首页"><img src="assets/planet.svg" alt=""><span>Shuyan<b>Verse</b></span></a>
+  <nav class="views" aria-label="浏览游戏">
+   <a href="#home" data-page="home" aria-current="page"><svg class="icon"><use href="#game"/></svg>游戏大厅</a>
+   <a href="#favorites" data-page="favorites"><svg class="icon"><use href="#heart"/></svg>我的收藏</a>
+   <a href="#recent" data-page="recent"><svg class="icon"><use href="#history"/></svg>最近玩过</a>
+  </nav>
+  <div class="tools">
+   <label class="searchbox"><svg class="icon"><use href="#search"/></svg><input type="search" maxlength="60" id="query" placeholder="搜索游戏" aria-label="搜索游戏" autocomplete="off"><kbd>/</kbd></label>
+   <button class="circle mobile-search" aria-expanded="false" aria-label="打开搜索"><svg class="icon"><use href="#search"/></svg></button>
+   <button class="circle audio" aria-label="关闭音效"><svg class="icon"><use href="#sound"/></svg></button>
+  </div>
+</div></header>
+<main class="wrap">
+  <section class="hero" aria-label="精选游戏" aria-roledescription="轮播">
+    <img id="hero-image" class="hero-art" src="assets/hero.webp" alt="" fetchpriority="high">
+    <div class="intro">
+      <span class="featured"><svg class="icon"><use href="#spark"/></svg>精选游戏</span>
+      <div aria-live="polite"><h1 id="hero-name">星际喵航员</h1><p id="hero-copy">驾驶喵喵号，躲开陨石，收集沿途的星星！</p></div>
+      <div class="actions"><button id="start"><svg class="icon"><use href="#play"/></svg>开始游戏</button><button id="like" class="circle fav"><svg class="icon"><use href="#heart"/></svg></button></div>
+    </div>
+    <div class="dots" aria-label="选择精选游戏"></div>
+    <div class="arrows"><button class="circle prev" aria-label="上一款"><svg class="icon"><use href="#arrow"/></svg></button><button class="circle next" aria-label="下一款"><svg class="icon"><use href="#arrow"/></svg></button></div>
+  </section>
+  <section class="shelf" aria-labelledby="shelf-title">
+    <div class="shelf-heading"><h2 id="shelf-title"><svg class="icon"><use href="#grid"/></svg><span>全部游戏</span></h2>
+      <div class="filters" role="group" aria-label="游戏分类"></div>
+    </div>
+    <div class="cards"></div>
+    <div class="blank" hidden><img src="assets/planet.svg" alt=""><h3></h3><p></p><button class="plain" id="reset">查看全部游戏</button></div>
+    <p class="sr" role="status" id="count"></p>
+  </section>
+</main>
+<footer class="wrap foot"><span>© ShuyanVerse · 舒颜宇宙</span><button id="to-top">回到顶部 <svg class="icon"><use href="#arrow"/></svg></button></footer>
+<dialog id="gameplay" aria-labelledby="game-title">
+ <div class="game-bar"><button id="close" class="circle" aria-label="退出游戏"><svg class="icon"><use href="#x"/></svg></button><h2 id="game-title"></h2><span id="best" title="本机最高分"><svg class="icon"><use href="#trophy"/></svg><span></span></span><button class="circle audio" aria-label="关闭音效"><svg class="icon"><use href="#sound"/></svg></button></div>
+ <div id="arena"></div>
+</dialog>
+<div class="toast" role="status" aria-live="polite"></div>
+<noscript>请开启 JavaScript 来玩小游戏。</noscript>
+</body>
+</html>
