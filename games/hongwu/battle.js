@@ -20,7 +20,7 @@ function create(s,m,finish,notify,difficulty=1){
  const units=[],bolts=[],strokes=[],zones=[],loot=[],labels=[],party=[],keys=new Set(),player={};
  const duel=!!m.duel,gate=!duel&&m.scene==='wall',cart=!duel&&m.id===1;
  if(duel)difficulty=1;
- const report={warded:0,breaks:0,time:0,orders:0,refusals:[],saved:0,kills:0,losses:0,dodges:0,cart:0,performance:s.heroes.map(()=>({used:false,taken:0,damage:0,dodges:0,kills:0,lead:0}))};
+ const report={warded:0,breaks:0,intercepts:0,time:0,orders:0,refusals:[],saved:0,kills:0,losses:0,dodges:0,cart:0,performance:s.heroes.map(()=>({used:false,taken:0,damage:0,dodges:0,kills:0,lead:0}))};
  let time=0,flash=0,shake=0,ready=1,fire=4,wave=0,next=-1,won=null,done=false,command=false,rate=1,order='push',manual=null,meds=duel?1:2,drum=0,war=0,parry=0,zoom=1,streak=0,streakCD=0,holding=0,unitId=1,hover=null;
  const resistance=s.heroes.map((h,i)=>h.open&&!duel?Intel.refuse(s,i):0);
  const active=duel?m.hero:s.active,stats=duel?World.duelStats(active):World.stats(s,active);
@@ -158,11 +158,43 @@ function create(s,m,finish,notify,difficulty=1){
   const z=aimArt(u,rivals(true));
   return !!z&&contains(z,boss)
  }
+ // Both impacts can cover the cart. Show the next damaging hit, including
+ // the first arrow if the boss targeted someone standing beside the cart.
+ const repeated=(u,boss,when)=>boss&&u.struckBy===boss.id&&when-u.struckAt<.48;
+ const coverRadius=180;
+ function cartThreat(){
+  if(!cart||!life(objective)||won!==null)return null;
+  let first=null;
+  for(const z of zones){
+   if(!z.src?.boss||!life(z.src)||z.intercepted||!contains(z,objective))continue;
+   if(repeated(objective,z.src,time+z.ttl))continue;
+   if(!first||z.ttl<first.ttl)first=z
+  }
+  return first
+ }
+ function canIntercept(u=general){
+  if(!cart||command||!life(u)||u!==general||u.cd>0||u.dash>0||D(u,objective)>coverRadius)return false;
+  const z=cartThreat();
+  return !!z&&!canCounter(z.src,u)
+ }
+ function cartGuarded(){
+  return cart&&life(objective)&&zones.some(z=>z.intercepted)
+ }
+ function escortCount(){
+  return cart?units.filter(u=>u.ally&&u.group===0&&life(u)).length:0
+ }
+ // Mark the archer actually pursuing the cart. Don't pull the player away
+ // from an active boss, or override movement or a command.
+ function raider(){
+  if(!cart||command||won!==null||!life(objective)||units.some(u=>u.boss&&life(u)))return null;
+  return closest(objective,units.filter(u=>u.kind==='archer'&&u.focus&&!u.ally&&life(u)))||null
+ }
  function art(u,enemies=rivals(true),ai=false){
   if(!life(u)||u.cd>0||u.dash>0)return;
   const z=aimArt(u,enemies);
-  if(!z){if(!ai)event(enemies.length?'目标太远 · 靠近后再出招':'尚无目标 · 等待接敌');return}
-  const hits=enemies.filter(v=>contains(z,v));
+  const cover=!ai&&canIntercept(u);
+  if(!z&&!cover){if(!ai)event(enemies.length?'目标太远 · 靠近后再出招':'尚无目标 · 等待接敌');return}
+  const hits=z?enemies.filter(v=>contains(z,v)):[];
   if(ai){
    // Keep this opening available to a player swapping heroes.
    if(!command&&hits.some(v=>v.cast))return;
@@ -170,6 +202,13 @@ function create(s,m,finish,notify,difficulty=1){
   }
   const spec=World.arts[u.skin],bow=u.kind==='bow',guard=u.kind==='guard',blade=u.kind==='blade';
   u.cd=u.st.cd;u.attack=1;u.immune=Math.max(u.immune,.34);
+  if(cover){
+   const threat=cartThreat();
+   // Cover applies to the wagon alone and only to this particular volley.
+   for(const h of zones)if(h.src===threat.src&&contains(h,objective))h.intercepted=true;
+   Fx.sound('order');
+   if(!z)return
+  }
   shake=Math.max(shake,ai?1:bow?2:5);
   if(z.x!==u.x)u.face=Math.sign(z.x-u.x);
   say(u,spec.name,guard?'#9feedd':bow?'#c8ecff':'#ffd489',20);
@@ -237,7 +276,7 @@ function create(s,m,finish,notify,difficulty=1){
   if(m.id===1){
    circle(p,107);
    const target=life(objective)?objective:start;
-   circle(target,92,.62,.4);u.hold+=.4
+   zone(u,target,92,damage*.62,delay+.4,{wagon:cart});u.hold+=.4
   }
   if(m.id===2)line(525,83);
   if(m.id===3){
@@ -273,8 +312,13 @@ function create(s,m,finish,notify,difficulty=1){
     if(u.hero&&life(u)&&u.evadeFrom?.includes(z))creditDodge(u);
     continue
    }
-   if(boss&&u.struckBy===boss.id&&time-u.struckAt<.48)continue;
+   if(repeated(u,boss,time))continue;
    if(boss){u.struckBy=boss.id;u.struckAt=time}
+   if(z.intercepted&&u===objective&&life(u)){
+    report.intercepts++;u.blockedAt=time;
+    Fx.emit('arrowhit',u.x,u.y-62,1,'#91fff2');Fx.sound('order');
+    event('截下断粮箭');continue
+   }
    receive(boss,u,z.dmg,true)
   }
  }
@@ -410,6 +454,12 @@ function create(s,m,finish,notify,difficulty=1){
      if(cart&&u.group===0&&life(objective)){
       goal=objective;
       v=closest(u,enemies.filter(e=>D(e,objective)<265));
+      // Enemy archers can fire from outside the melee escort's perimeter.
+      // Return fire from the wagon, without pulling its defenders away.
+      if(!v&&u.kind==='bow'&&D(u,goal)<=158){
+       const archer=closest(u,enemies.filter(e=>e.kind==='archer'&&e.focus&&D(e,goal)<=e.range+7&&D(u,e)<=u.range+7));
+       if(archer){swing(u,archer,enemies,false);return}
+      }
       shouldFollow=D(u,goal)>158||!v
      }else v=life(player.focus)?player.focus:focusTarget()||v
     }
@@ -450,7 +500,8 @@ function create(s,m,finish,notify,difficulty=1){
    return
   }
   const focus=!target?'等待接敌':target.boss?'集火首领':target.fixed?'集火城门':'集火近敌';
-  event(prefix+({hold:cart?'固守粮车':pin?'固守旗位':'就地固守',group:'向主将集结',point:'移师旗位',push:'全军出击',focus:focus+(cart?' · 留队护粮':'')}[o]))
+  const escort=cart&&o==='focus'?(escortCount()?' · 留队护粮':' · 无兵护粮'):'';
+  event(prefix+({hold:cart?'固守粮车':pin?'固守旗位':'就地固守',group:'向主将集结',point:'移师旗位',push:'全军出击',focus:focus+escort}[o]))
  }
  function action(k){
   if(won!==null||done||duel&&report.kills)return;
@@ -460,6 +511,14 @@ function create(s,m,finish,notify,difficulty=1){
   if(k.startsWith('speed')&&command){rate=Number(k.slice(5));return}
   if(k==='KeyE'&&drum<=0){drum=stats.skill===5?12:18;war=7;Fx.sound('level');for(const u of units)if(u.ally&&life(u)&&!u.fixed){u.hp=Math.min(u.max,u.hp+u.max*.15);Fx.emit('heal',u.x,u.y)}event('战鼓 · 全军攻守提升七秒');return}
   if(command){if(k==='Space')rate=rate===0?.1:0;else dispatch(k);return}
+  if(k==='KeyF'){
+   const target=raider(),dir=moveInput();
+   if(target&&!dir.x&&!dir.y&&manual?.target!==target){
+    player.waitFor=player.pursuit=null;manual={target};
+    event('追击弓手 · 走位可取消');Fx.sound('click')
+   }
+   return
+  }
   if(k==='Space'&&general.dodge<=0&&general.dash<=0){
    const {dx,dy}=rollPlan();
    manual=null;player.pursuit=null;dodge(general,dx,dy)
@@ -475,7 +534,8 @@ function create(s,m,finish,notify,difficulty=1){
  function point(x,y){
   if(won!==null)return;
   if(command){dispatch('point',{x,y});return}
-  const hits=rivals(true).filter(u=>Math.abs(x-u.x)<(u.fixed?96:48)&&y>=u.y-(u.fixed?99:u.boss?114:83)&&y<u.y+33);
+  const mark=raider();
+  const hits=rivals(true).filter(u=>Math.abs(x-u.x)<(u.fixed?96:48)&&y>=u.y-(u.fixed?99:u.boss||u===mark?114:83)&&y<u.y+33);
   player.waitFor=player.pursuit=null;manual=hits.length?{target:closest({x,y:y+26},hits)}:{x,y};
  }
  function resolve(ok){won=ok;ready=.75;rate=1;report.win=ok;report.cart=cart?100*objective.hp/objective.max:0;report.time=duel?Math.min(m.limit,time):time;report.medsUsed=(duel?1:2)-meds;report.saved=Math.floor(Math.min(30,holding));keys.clear();Fx.sound(ok?'win':'lose')}
@@ -541,7 +601,7 @@ function create(s,m,finish,notify,difficulty=1){
   else if(!party.some(life)||cart&&!life(objective))resolve(false);
   else if(duel&&time>=m.limit-1e-8){report.timeout=true;resolve(false)}
  }
- Fx.clear();return {s,m,units,party,bolts,strokes,zones,loot,labels,keys,player,report,canCounter,nearby,focusTarget,formation,escapeGuide,waiting,action,point,dispatch,tick,objective,
+ Fx.clear();return {s,m,units,party,bolts,strokes,zones,loot,labels,keys,player,report,canCounter,canIntercept,cartThreat,cartGuarded,escortCount,raider,nearby,focusTarget,formation,escapeGuide,waiting,action,point,dispatch,tick,objective,
   get view(){return {time,flash,shake,ready,fire,wave,next,won,done,command,rate,order,manual,meds,drum,war,streak,general,gate,cart}}}
 }
 return {create,contains}

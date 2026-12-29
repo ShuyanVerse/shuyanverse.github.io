@@ -256,7 +256,7 @@ button.primary:not(:disabled):hover{filter:brightness(1.18);border-color:#f5d29b
 .scout summary:hover{color:#fff0c8}
 .paperbody .scout p{font-size:14px;margin:3px 0 10px;line-height:1.7}
 #bossLife.charging i{background:linear-gradient(90deg,#ad7127,#ffdb77)}
-.stage .strip button.evade,.hintline.escaped{color:#d7fff4;background:#123f3bf5;border:1px solid #8effdc;box-shadow:0 0 12px #5cfac475}
+.stage .strip button.evade,.stage .strip button.intercept,.hintline.escaped{color:#d7fff4;background:#123f3bf5;border:1px solid #8effdc;box-shadow:0 0 12px #5cfac475}
 .hintline.escaped{border-radius:4px;padding:4px 10px}
 .hintline.opening{font-weight:800;background:#3d2514f5;color:#ffeb9a;border-radius:4px;box-shadow:inset 0 0 0 1px #ffcb71;padding:4px 12px}
 .stage .strip button.pulse{box-shadow:0 0 12px #ffb532c9,inset 0 0 10px #ffc15e5c;border-color:#ffdc80;color:#fff6c9;background-color:#714719}
@@ -513,3 +513,10 @@ button.primary:not(:disabled):hover{filter:brightness(1.18);border-color:#f5d29b
  .stage.strategic .cue{width:max-content;max-width:91%;white-space:normal;line-height:1.35;letter-spacing:.05em}
  .siege .stage.strategic .cue{left:50%}
 }
+
+/* A short-lived shortcut leaves the regular ability wheel in place. */
+.stage .chase-archer{position:absolute;z-index:2;left:1.7%;bottom:3%;min-height:44px;padding:7px 14px;gap:9px;touch-action:none;white-space:nowrap;font-size:clamp(14px,1.4cqw,19px);font-weight:700;letter-spacing:.06em;color:#ffe5ab;background:linear-gradient(120deg,#702717f5,#401c13f5);border:1px solid #f8b975;box-shadow:inset 0 0 0 3px #411c14,inset 0 0 0 4px #b375427d,0 2px 8px #29140370}
+.stage .chase-archer:hover{background-color:#873c1f;filter:brightness(1.15)}
+.stage:has(.chase-archer:not([hidden])) .bhelp{visibility:hidden}
+@media(pointer:coarse){.stage .chase-archer kbd{display:none}}
+@media(orientation:portrait){.stage .chase-archer{top:calc(100% + 88px);bottom:auto;left:50%;transform:translateX(-50%);min-width:154px;font-size:16px}}
