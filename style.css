@@ -169,3 +169,29 @@ a,button,input{-webkit-tap-highlight-color:transparent}
  .game-bar h2{font-size:15px}.game-bar .circle{width:33px;height:33px}.card-name{font-size:15px}
 }
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.001ms!important;transition-duration:.001ms!important;scroll-behavior:auto!important}}
+
+/* Landscape phones keep the board and controls in view together. */
+@media(max-height:540px) and (min-width:540px){
+ #gameplay{max-height:calc(100dvh - 8px);width:min(98%,780px);border-radius:17px}
+ .game-bar{padding:5px 10px;gap:10px}.game-bar h2{font-size:16px}.game-bar .circle{width:35px;height:35px}
+ #arena{width:calc(100% - 16px);margin-bottom:7px;--room:calc(100dvh - 88px)}
+ #arena :is(.sv-tower,.sv-hop,.sv-flight,.sv-glow){height:calc(100dvh - 68px)}
+ #arena :is(.sv-bloom,.sv-stars,.sv-reef,.sv-sugar){padding:9px 12px}
+ #arena :is(.sv-bloom,.sv-stars,.sv-reef,.sg-wrap){
+  display:grid;width:100%;grid-template-columns:minmax(0,1.38fr) minmax(0,1fr);align-items:center;align-content:center;gap:10px 14px;
+  min-height:calc(100dvh - 86px)
+ }
+ #arena :is(.b-pad,.st-field,.r-board,.sg-shell){width:min(100%,calc(var(--room) * 1.23));margin:auto;grid-area:1/1/4/2}
+ #arena .r-board{width:min(100%,calc(var(--room) * 1.18));gap:7px}
+ #arena .sg-shell{width:min(100%,var(--room))}
+ #arena :is(.st-tools,.b-actions,.b-note,.st-note,.sg-note,.r-hint){margin:0}
+ #arena :is(.b-top,.st-top,.r-head){flex-wrap:wrap;gap:5px 14px}
+ #arena :is(.b-actions,.st-tools){gap:7px}
+ #arena :is(.b-actions,.st-tools) button{padding-inline:10px}
+ #arena .sg-line{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+ #arena .sg-wrap{min-height:var(--room)}
+ #arena :is(.r-board,.sg-shell){grid-row:1/3}
+ #arena :is(.sg-note,.sg-line){background:#fff4f6bd;padding:9px;border-radius:14px;margin:0}
+ #arena .sg-end section{gap:5px;padding:10px 6px}
+ #arena .sg-end strong{font-size:19px}
+}
