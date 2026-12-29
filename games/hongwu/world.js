@@ -38,7 +38,7 @@ const tactics=[
  ['叠浪','先震地再掀巨浪。第一击后立刻回到安全内圈。']
 ];
 const missions=[
- ['淮右烽烟','濠州','至正十二年 · 1352','yard','黑风寨主','general','狼群趁着流民逃荒，扑向了村口。朱重八托你守住这最后一车粮。山匪已经闻风而来。','扫清村口，击败黑风寨主','按住 J 或普攻自动追击。用方向键或拖动走位，红圈亮起时闪避。',3,1],
+ ['淮右烽烟','濠州','至正十二年 · 1352','yard','黑风寨主','general','狼群趁着流民逃荒，扑向了村口。朱重八托你守住这最后一车粮。山匪已经闻风而来。','扫清村口，击败黑风寨主','按住 J 追击，方向键走位。首领蓄力时按 Q 破招，或按空格闪出红圈。',3,1],
  ['粮道伏兵','滁州','至正十三年 · 1353','yard','拦江校尉','general','滁州城外，运粮的车辙一路延伸到林子里，忽然断了。伏兵图的正是军粮。','守住粮车，击退三波伏兵','按 Tab 下令守粮。集火首领时，会留一队士兵护粮。',3,2],
  ['渡江取城','应天','至正十六年 · 1356','wall','守门都尉','general','江南春汛刚退。趁守军尚未增援，打开城门，应天就能成为立足江南的根基。','摧毁城门，击败守门都尉','靠近城门攻击。城门倒下后守将将率亲兵迎战。',3,3],
  ['鄱阳烈焰','鄱阳湖','至正二十三年 · 1363','water','连舟统领','general','湖上敌舟首尾相连。风向忽变，火借风势，烧上了甲板。一寸船板也不能退。','避开火雨，击败连舟统领','火雨落点会提前显现。用闪避穿过火场，弓手可以远射。',4,4],
@@ -168,6 +168,7 @@ function settle(s,m,r){
  const advanced=r.win&&!m.side&&m.id===s.chapter,first=!s.wins[m.id],rows=[],newcomers=[];
  const report=(k,v)=>rows.push([k,v]);
  if(r.breaks){const bonus=5*Math.min(3,r.breaks);s.lord.wit+=bonus;report('破招 '+r.breaks+' 次','谋略 +'+bonus)}
+ if(r.dodges)report('闪避 '+r.dodges+' 次','谋略 +'+r.dodges);
  if(r.warded)report('震山河 · 护阵','为我方抵挡 '+Math.round(r.warded)+' 点伤害');
  s.time+=Math.round(r.time);s.orders+=r.orders;
  s.lord.command+=r.orders*3+Math.min(20,r.saved)+ (r.win?9:2);s.lord.wit+=(r.win?12:3)+r.dodges;

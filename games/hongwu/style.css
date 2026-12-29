@@ -256,6 +256,8 @@ button.primary:not(:disabled):hover{filter:brightness(1.18);border-color:#f5d29b
 .scout summary:hover{color:#fff0c8}
 .paperbody .scout p{font-size:14px;margin:3px 0 10px;line-height:1.7}
 #bossLife.charging i{background:linear-gradient(90deg,#ad7127,#ffdb77)}
+.stage .strip button.evade,.hintline.escaped{color:#d7fff4;background:#123f3bf5;border:1px solid #8effdc;box-shadow:0 0 12px #5cfac475}
+.hintline.escaped{border-radius:4px;padding:4px 10px}
 .hintline.opening{font-weight:800;background:#3d2514f5;color:#ffeb9a;border-radius:4px;box-shadow:inset 0 0 0 1px #ffcb71;padding:4px 12px}
 .stage .strip button.pulse{box-shadow:0 0 12px #ffb532c9,inset 0 0 10px #ffc15e5c;border-color:#ffdc80;color:#fff6c9;background-color:#714719}
 .teammate .squad-vital{position:absolute;left:4%;right:4%;height:clamp(3px,.3cqw,5px);bottom:0;background:linear-gradient(to right,#9ee7bf var(--life),#160e0c var(--life));box-shadow:0 0 2px #0d0c0b}
@@ -418,14 +420,16 @@ button.primary:not(:disabled):hover{filter:brightness(1.18);border-color:#f5d29b
 .panel-load:has(.save-card:only-of-type) .save-card,.panel-conflict:has(.save-card:only-of-type) .save-card{grid-column:1/-1}
 .panel-result .study-tip{display:flex;gap:9px;align-items:center;line-height:1.6;padding:8px 10px;font-size:14px;color:#f7cf8e;border-left:2px solid #daac64;background:#d6a65b10}
 .study-tip svg{flex:none}
-.panel-mission>.actions button.study-now:not(.primary){margin-right:auto;color:#ffda94;border-color:#a27a45}
+.panel-result .study-tip span{text-wrap:balance}
+.panel-mission>.actions button.study-now{margin-right:auto}
+:is(.panel-mission,.panel-result)>.actions button.study-now:not(.primary){color:#ffda94;border-color:#a27a45}
 @media(max-width:480px){
- .panel-mission>.actions:has(.study-now:not([hidden])){padding-inline:8px;gap:6px}
- .panel-mission>.actions:has(.study-now:not([hidden])) button{min-height:44px;font-size:15px;letter-spacing:0}
- .panel-mission>.actions:has(.study-now:not([hidden])) button:not(.primary){padding-inline:9px}
- .panel-mission>.actions:has(.study-now:not([hidden])) button.primary{padding-inline:10px;gap:5px}
+ :is(.panel-mission,.panel-result)>.actions:has(.study-now:not([hidden])){padding-inline:8px;gap:6px}
+ :is(.panel-mission,.panel-result)>.actions:has(.study-now:not([hidden])) button{min-height:44px;font-size:15px;letter-spacing:0}
+ :is(.panel-mission,.panel-result)>.actions:has(.study-now:not([hidden])) button:not(.primary){padding-inline:9px}
+ :is(.panel-mission,.panel-result)>.actions:has(.study-now:not([hidden])) button.primary{padding-inline:10px;gap:5px}
 }
-@media(max-width:375px){.panel-mission>.actions:has(.study-now:not([hidden])) button.primary svg{display:none}}
+@media(max-width:375px){:is(.panel-mission,.panel-result)>.actions:has(.study-now:not([hidden])) button.primary svg{display:none}}
 .save-detail .face{width:43px;height:43px}
 .decree-stock{flex-wrap:wrap;gap:4px 18px;color:#edce9a;font-size:15px;justify-content:space-between}
 .decree-stock .balance{margin:0}
