@@ -67,6 +67,15 @@
   box-shadow:inset 0 0 0 2px #79291f,inset 0 0 0 3px rgba(255,218,175,.56);
 }
 .ig-sheet .ig-dispatch h3 {font:600 clamp(19px,3.2cqw,24px)/1.4 "Songti SC","STSong","Noto Serif SC","SimSun",serif; letter-spacing:.07em;color:#fff2d4; margin:.2em 0 .35em}
+.ig-sheet .ig-budget {
+  display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;
+  gap:2px 12px;padding:8px 13px;border-bottom:1px solid var(--ig-line);
+  background:#07191480;color:var(--ig-gold);font-size:14px;font-variant-numeric:tabular-nums;
+}
+.ig-budget span {color:#bce2c6}
+.ig-budget strong {color:#ffb19b}
+.ig-budget small {flex-basis:100%;color:#f3d7ab;font-size:13px;text-wrap:pretty}
+.ig-sheet .ig-budget+.ig-evidence {margin-top:10px}
 .ig-sheet :is(.ig-dispatch,.ig-clue,.ig-judgement) p {font-size:15px;line-height:1.75;letter-spacing:.025em;color:#e7e3d4}
 .ig-sheet .ig-evidence {display:grid;grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px;margin-block:16px}
 .ig-sheet .ig-clue {
@@ -167,9 +176,21 @@
 .ruling-note{font-size:15px;line-height:1.6;color:#e4d7bb}
 .ruling-note p{line-height:1.6;font-size:15px;color:#e4d7bb;margin:0}
 .ruling-title{display:flex;align-items:center;gap:14px}
+.ruling-title>div{min-width:0;overflow-wrap:anywhere}
+.ruling-title p{text-wrap:pretty}
+.ruling-title p:has(span+span){display:flex;flex-wrap:wrap;gap:0 13px}
+.ruling-title p span+span{color:#f4d49b}
 .ruling-title .face{width:61px;height:61px;border:1px solid var(--gold)}
 .ruling-title svg,.ruling-caution svg{color:var(--gold);flex:none}
 .ruling-title h3{font:600 24px/1.4 var(--serif);letter-spacing:.06em;color:#ffdf9a;margin:0 0 3px}
+.ruling-impact{width:100%;margin:15px 0 12px;border-collapse:collapse;line-height:1.45;font-variant-numeric:tabular-nums;background:#0c1d19a6}
+.ruling-impact :is(th,td){text-align:center;padding:7px 4px;border-bottom:1px solid var(--edge);font-weight:400}
+.ruling-impact th:first-child{text-align:left;padding-left:14px}
+.ruling-impact thead{background:#c9903e17;color:#f4d49b}
+.ruling-impact td{color:#fff0d7}
+.ruling-impact .gain{color:#a9ebc1;font-weight:600}
+.ruling-impact .loss{color:#ffb19b;font-weight:600}
+.ruling-impact+.ruling-lines{margin-top:0}
 .ruling-lines{margin:16px 0 12px;padding:1px 15px;background:#09181466;border-block:1px solid var(--edge)}
 .ruling-lines>div{display:flex;align-items:baseline;gap:17px;padding:12px 0}
 .ruling-lines>div+div{border-top:1px solid var(--edge)}
@@ -195,12 +216,14 @@
  .ruling-title .face{width:49px;height:49px}
  .ruling-title h3{font-size:20px}
  .ruling-note p{font-size:14px}
+ .ruling-impact{font-size:14px;margin:12px 0}
+ .ruling-impact th:first-child{padding-left:8px}
  .ruling-lines{padding-inline:10px}
  .ruling-lines>div{gap:8px;font-size:14px;padding:9px 0}
  .ruling-lines span{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:8px}
  .ruling-lines em:only-child{grid-column:1/-1;text-align:right}
 }
-@media(max-height:470px) and (min-width:520px){
+@media(max-height:520px) and (min-width:520px){
  .panel-ruling>header{padding-block:4px}
  .panel-ruling>header h2{font-size:19px}
  .panel-ruling .paperbody{padding-block:8px}
@@ -209,8 +232,40 @@
  .ruling-lines{margin:7px 0;padding-inline:10px}
  .ruling-lines>div{padding-block:5px}
  .ruling-title p,.ruling-lines{font-size:14px}
+ .ruling-impact{font-size:14px;margin:7px 0}
+ .ruling-impact :is(th,td){padding-block:3px}
  .ruling-lines span{display:flex;column-gap:12px}
  .panel-ruling>.actions{padding-block:5px}
+ /* Keep the possible losses in view beside the seal on short screens. */
+ .panel-ruling.narrow:has(.ruling-impact){width:min(96vw,752px)}
+ .panel-ruling:has(.ruling-impact) .paperbody{padding-inline:12px}
+ .ruling-note:has(.ruling-impact){
+   display:grid;grid-template-columns:minmax(0,1fr) max(288px,58%);
+   gap:8px 14px;align-items:center
+ }
+ .ruling-note:has(.ruling-impact) .ruling-title{gap:8px}
+ .ruling-note:has(.ruling-impact) .ruling-caution{grid-area:2/1;align-self:start}
+ .ruling-impact{grid-area:1/2;margin:0;width:100%}
+ .ruling-note:has(.ruling-impact):not(:has(.ruling-lines)){grid-template-columns:minmax(0,1fr) 51%}
+ .ruling-impact:not(:has(+.ruling-lines)){grid-row:1/3;overflow-wrap:anywhere}
+ .ruling-impact+.ruling-lines{grid-area:2/2;margin:0;padding:0 6px}
+ .ruling-impact+.ruling-lines>div{gap:7px}
+ .ruling-impact+.ruling-lines span{gap:3px;justify-content:space-between}
+}
+@media (max-height:520px) and (min-width:520px) and (max-width:660px) {
+ .panel-ruling .paperbody{padding-block:5px}
+ .ruling-note:has(.ruling-impact){row-gap:5px}
+ .ruling-note:has(.ruling-impact) .ruling-title{display:grid;grid-template-columns:auto minmax(0,1fr);row-gap:3px}
+ .ruling-note:has(.ruling-impact) .ruling-title>div{display:contents}
+ .ruling-note:has(.ruling-impact) .ruling-title p{grid-column:1/-1}
+ .ruling-note:has(.ruling-impact) .ruling-caution{line-height:1.45}
+}
+@media (max-height:625px) and (max-width:519px) {
+ .panel-ruling .paperbody{padding-block:8px}
+ .ruling-impact{margin-block:8px}
+ .ruling-impact :is(th,td){padding-block:4px}
+ .ruling-lines>div{padding-block:6px}
+ .ruling-note .ruling-caution{line-height:1.45}
 }
 .ig-sheet :is(.ig-guide,.ig-verdict,.ig-next,.ig-foot){scroll-margin-bottom:8px}
 .ig-sheet .ig-judgement strong{display:flex;flex-wrap:wrap;column-gap:14px;row-gap:2px}

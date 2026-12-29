@@ -59,13 +59,15 @@
     }
   ];
   const num='一二三四五六';
-  const costs=[6,8,10];
+  const costs=[6,8,10],easeCost=18;
   const clamp=(n,lo,hi)=>Math.max(lo,Math.min(hi,n));
   const escape=x=>String(x).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
   const fill=(c,str)=>escape(str.replace(/@/g,()=>c.name));
   const hero=(s,i)=>s.heroes && s.heroes[i];
   const known=(c,i)=>Boolean(c.seen & (1<<i));
   const count=c=>costs.filter((_,i)=>known(c,i)).length;
+  const remaining=c=>costs.reduce((sum,cost,i)=>known(c,i)?sum:sum+cost,0);
+  const peace=s=>s.chapter<5?'本章及下一章不再扣兵':'本章不再扣兵';
   const options=(s)=>s.intel.cases.filter(c=>!c.verdict);
   function nextRandom(d){
     // 一份存档中的案情固定，重新打开面板不会改变证人说法。
@@ -133,10 +135,10 @@
     const p=s.intel.officers[i];
     let spent;
     if(op==='ease'){
-      if(!(s.silver>=18))return '需银 18 两，可改收兵符';
-      s.silver-=18;
+      if(!(s.silver>=easeCost))return '需银 '+easeCost+' 两，可改收兵符';
+      s.silver-=easeCost;
       p.loyal=Math.min(100,p.loyal+8);
-      spent='安抚 · 银两 −18';
+      spent='安抚 · 银两 −'+easeCost;
     }else{
       const cost=sealCost(s);
       s.renown-=cost;
@@ -180,30 +182,47 @@
     return {values,changes};
   }
   const sealCost=s=>Math.min(5,Math.max(0,s.renown||0));
+  // Only the selected file, officers and lord can change during settlement.
+  // Construct the hypothetical culprit from the choice, never the hidden answer.
+  function previewOrder(s,op,officer,c,right){
+    const d=s.intel;
+    const intel={...d,cases:d.cases.slice(),officers:d.officers.map(p=>p&&{...p})};
+    const copy={...s,lord:{...s.lord},intel};
+    if(c){
+      const trial={id:c.id,seen:c.seen,officer,verdict:'',truth:Number((op==='punish')===right)};
+      intel.cases[c.id]=trial;
+      settle(copy,trial,op);
+    }else release(copy,op,officer);
+    return {before:s.troops-penalty(s),after:s.troops-penalty(copy),officer,
+      risk:refuse(s,officer),nextRisk:refuse(copy,officer)};
+  }
   function review(s,choice,visible){
     const m=/^(trust|punish|ease|seal)-([0-5])$/.exec(choice);
     if(!m)return null;
     const op=m[1],id=Number(m[2]),u=standOff(s);
     if(op==='ease'||op==='seal'){
-      const ease=op==='ease',cost=ease?18:sealCost(s);
+      const ease=op==='ease',cost=ease?easeCost:sealCost(s);
       if(!u||u.i!==id||(ease&&s.silver<cost))return null;
       const amount=ease?s.silver:s.renown;
       return {release:true,officer:u.i,title:scrolls[u.id].title+'案 · 调兵',
         order:ease?'安抚'+u.name:'收回'+u.name+'的兵符',button:ease?'确认安抚':'确认收符',
         summary:u.name+'部 '+u.held+' 人即刻归队'+(u.late?'，案卷仍待裁决。':'，原判保持不变。'),
         lines:[['出战兵员',(s.troops-u.held)+' → '+s.troops+' 人'],[ease?'余银':'威望',amount+' → '+(amount-cost)+(ease?' 两':'')]],
-        caution:ease?'拨银安抚将士，提升忠心。':'削弱兵权，也会降低该将的忠心。'};
+        preview:[previewOrder(s,op,u.i)],expense:{heading:ease?'安抚后':'收符后',label:ease?'余银':'威望',amount,cost,unit:ease?' 两':''},
+        caution:(ease?'安抚提升忠心。':'收符削弱兵权，也会降低忠心。')+peace(s)+'。'};
     }
     const c=s.intel.cases[id];
     if(!c||id!==visible||c.verdict)return null;
     const a=scrolls[id],n=count(c),name=escape(c.name);
+    const gap=remaining(c)-s.silver;
     const summary=n===3?'已查 3 / 3 · 「'+a.paths[c.falseLead]+'」为伪证':
-      '已查 '+n+' / 3 · '+['尚未查证','孤证难凭','还可再查一路'][n];
+      '已查 '+n+' / 3 · '+(gap>0?'查齐还差 '+gap+' 两':'查齐还需 '+remaining(c)+' 两');
     const forecast=right=>changesFor(s,c,right).changes.concat('谋略 +'+(right?8:2)).join('　');
     return {release:false,officer:c.officer,title:a.title+'案 · 核对判词',
       order:(op==='trust'?'信任':'问罪')+name,button:'确认落印',summary,
       lines:[['明断',forecast(true)],['误判',forecast(false)]],
-      caution:(u?'明断可让'+u.name+'部 '+u.held+' 人归队，误判可能加重扣兵。':'')+'落印后无法改判。'};
+      preview:[true,false].map(right=>previewOrder(s,op,c.officer,c,right)),
+      caution:(u?'明断后'+u.name+'部归队，'+peace(s)+'。':'')+'落印后无法改判。'};
   }
   function settle(s,c,decision){
     const u=standOff(s);
@@ -278,15 +297,24 @@
   function alertBar(s,waiting,u,receipt){
     if(!u){
       const quiet=s.chapter>=2&&s.chapter<=s.intel.quietThrough;
-      if(receipt?.release)return '<div class="ig-return" role="status" tabindex="-1"><b>'+escape(receipt.message)+'</b><p>可出战 '+receipt.before+' → '+s.troops+' 人 · 本章及下一章不再扣兵</p></div>';
+      if(receipt?.release)return '<div class="ig-return" role="status" tabindex="-1"><b>'+escape(receipt.message)+'</b><p>可出战 '+receipt.before+' → '+s.troops+' 人 · '+peace(s)+'</p></div>';
       return '<p class="ig-watch">'+(quiet?'兵符已合，部众归队。下一战可全军出动。':'若将领的案子久拖不决或判错，将领可能扣兵不发。')+'</p>';
     }
     const why=scrolls[u.id].title+'案'+(u.late?'积压':'误判');
     const cost=sealCost(s);
     return '<div class="ig-hold" tabindex="-1"><div><b>'+escape(u.name)+'扣兵 '+u.held+' 人 · 可出战 '+(s.troops-u.held)+' / '+s.troops+' 人</b>'+
       '<p>'+why+'。'+(waiting.length?'明断任一案，扣兵即归队。':'收回兵符会招致怨言。')+'</p></div>'+
-      '<button type="button" data-intel="ease-'+u.i+'" '+(s.silver<18?'disabled':'')+'>'+(s.silver<18?'安抚 · 差 '+(18-s.silver)+' 两':'安抚 · 18 两')+'</button>'+
+      '<button type="button" data-intel="ease-'+u.i+'" '+(s.silver<easeCost?'disabled':'')+'>'+(s.silver<easeCost?'安抚 · 差 '+(easeCost-s.silver)+' 两':'安抚 · '+easeCost+' 两')+'</button>'+
       '<button type="button" data-intel="seal-'+u.i+'">收符 · '+(cost?'威望 −'+cost:'威望已尽')+'</button></div>';
+  }
+  function budget(s,c,u){
+    const due=remaining(c),left=s.silver-due;
+    if(c.verdict||!due)return '';
+    const reserve=u&&s.silver>=easeCost&&left<easeCost;
+    return '<div class="ig-budget" role="status"><b>查齐还需 '+due+' 两</b>'+
+      (left<0?'<strong>还差 '+(-left)+' 两</strong>':'<span>查齐后余 '+left+' 两</span>')+
+      (reserve?'<small>若留 '+easeCost+' 两安抚'+escape(u.name)+'，查证可用 '+(s.silver-easeCost)+' 两。</small>':
+       left<0?'<small>已查线索会保留，可先出征赚取银两。</small>':'')+'</div>';
   }
   function render(s,visible,receipt=null){
     const d=init(s),c=(Number.isInteger(visible)&&d.cases[visible])||d.cases[d.focus];
@@ -317,7 +345,7 @@
         '<button type="button" data-intel="trust-'+c.id+'">信任'+escape(c.name)+'</button><button class="ig-punish" type="button" data-intel="punish-'+c.id+'">问罪'+escape(c.name)+'</button></div>';
     return '<section class="ig-sheet" aria-label="密报案卷">'+alertBar(s,waiting,u,receipt)+'<nav class="ig-tabs" aria-label="调阅卷宗">'+buttons+'</nav>'+
       '<div class="ig-dispatch"><div class="ig-seal">'+(done?'已结':'密呈')+'</div><div><div class="ig-kicker"><span>卷'+num[c.id]+'　涉案人 · '+escape(c.name)+'</span><span>现银 '+Math.floor(s.silver)+' 两</span></div><h3>'+a.headline+'</h3><p>'+fill(c,a.report)+'</p></div></div>'+
-      '<div class="ig-evidence">'+clues+'</div>'+result+'</section>';
+      budget(s,c,u)+'<div class="ig-evidence">'+clues+'</div>'+result+'</section>';
   }
   window.Intel={init,onWin,render,act,brief,refuse,penalty,standOff,review};
 })();
