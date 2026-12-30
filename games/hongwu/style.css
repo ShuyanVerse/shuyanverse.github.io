@@ -1071,7 +1071,11 @@ button.primary:not(:disabled):hover{filter:brightness(1.18);border-color:#f5d29b
    }
   }
   @media (pointer:fine){
-   .stage:not(.strategic) .hintline:is(.drum-aid,.arrow-count):not(:empty){bottom:max(48px,16%)}
+   /* Compact keys retain their minimum height after the battlefield shrinks. */
+   .stage:not(.strategic) .hintline:not(:empty){
+    bottom:max(48px,16%);font-size:clamp(11px,2.1cqw,14px);
+    width:max-content;max-width:95%;white-space:normal;text-wrap:balance
+   }
   }
  }
 }

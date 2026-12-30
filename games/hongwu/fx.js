@@ -10,11 +10,12 @@
     slash: [0.25, '#ffbc51'], spin: [0.57, '#ffb43b'], dash: [0.33, '#99ecd5'],
     hit: [0.18, '#ffc257'], crit: [0.32, '#ff7142'], arrowhit: [0.15, '#fff3bc'],
     level: [1.15, '#ffcd4c'], heal: [0.85, '#66efb8'],
-    burst: [0.68, '#fb6538'], death: [0.74, '#ce6740'], wheel: [0.31, '#ff6932']
+    burst: [0.68, '#fb6538'], death: [0.74, '#ce6740'], wheel: [0.31, '#ff6932'],
+    lantern: [0.42, '#ff6a2c']
   };
   const effects = [], motes = [];
   const cap = { hit:24, arrowhit:15, slash:16, spin:6, crit:11, dash:8, death:20,
-                level:6, heal:12, burst:6, wheel:2 };
+                level:6, heal:12, burst:6, wheel:2, lantern:2 };
   const live = Object.create(null);
   let seq=0;
   // All variation is local to the effect. Pausing or repainting cannot change it.
@@ -25,6 +26,7 @@
   function emit(type, x, y, direction=1, color, radius, inner=0) {
     const spec = Object.hasOwn(palette, type) ? palette[type] : null;
     if (!spec || !Number.isFinite(x) || !Number.isFinite(y)) return;
+    if(type==='lantern'&&!(Number.isFinite(radius)&&Number.isFinite(inner)&&radius>inner&&inner>0))return;
     const c = (typeof color === 'string' && /^#(?:[\da-f]{3,4}|[\da-f]{6}|[\da-f]{8})$/i.test(color)) ? color : spec[1];
     const d = direction < 0 ? -1 : 1;
     const rnd = randomSource(++seq*719317);
@@ -34,7 +36,7 @@
     } else live[type] = (live[type]||0)+1;
     const e = {type, x, y, d, c, age:0, duration:spec[0], seed:rnd()*TAU};
     if(type==='spin')e.radius=radius||176;
-    if(type==='wheel'){e.radius=radius;e.inner=inner}
+    if(type==='wheel'||type==='lantern'){e.radius=radius;e.inner=inner}
     effects.push(e);
     // Emit precomputed ballistic paths. Ink flecks, sparks, leaves and dust use
     // the same simulation but have distinct silhouettes and end-of-life curves.
@@ -290,7 +292,63 @@
       flare(g,cos(u)*r,sin(u)*r,17,11,e.c,.94*f)
     }
   }
-  const brushes={slash:blade,spin:blade,hit:impact,crit:impact,arrowhit:impact,dash,level:rise,heal:rise,burst,death,wheel};
+  // The entire band ignites on contact. The outward ripple is the afterglow,
+  // not a travelling hit. Clip even the sparks to the original footprint.
+  function lantern(g,e,t) {
+    const lo=e.inner,hi=e.radius,band=hi-lo,f=1-t,k=ease(t);
+    g.lineJoin='round';g.lineCap='round';
+    g.scale(1,1/1.15);
+    g.beginPath();g.arc(0,0,hi,0,TAU);g.moveTo(lo,0);g.arc(0,0,lo,0,TAU);
+    g.clip('evenodd');
+    const glow=g.createRadialGradient(0,0,lo,0,0,hi);
+    glow.addColorStop(0,'#ffdd8a');glow.addColorStop(.09,e.c);
+    glow.addColorStop(.45,'#b22e16');glow.addColorStop(.94,e.c);glow.addColorStop(1,gold);
+    g.fillStyle=glow;g.globalAlpha=.63*f*f;g.fillRect(-hi,-hi,2*hi,2*hi);
+    for(const r of [lo+2,hi-2])oval(g,0,0,r,r,gold,f,4);
+    const wave=lo+band*(.12+.85*k);
+    oval(g,0,0,wave,wave,e.c,.54*f,band*.18*f);
+    oval(g,0,0,wave,wave,ivory,.84*f,3);
+    for(let i=0;i<5;i++){
+      const start=e.seed+i*TAU/5+k*1.7;
+      arc(g,wave,wave,start,1.05,18*f,gold,.8*f,e.seed+i,.46);
+      arc(g,wave+8,wave+8,start+.31,.68,4*f,ivory,.94*f,e.seed,.24)
+    }
+    // Two offset wreaths of windblown flames with separate golden wicks.
+    const halo=g.createRadialGradient(0,-7,2,0,-7,38);
+    halo.addColorStop(0,'#ffd870');halo.addColorStop(.42,'#ff651f85');halo.addColorStop(1,'#ff401500');
+    for(let i=0;i<32;i++){
+      const a=e.seed+i*TAU/32+.15*k,phase=5.32*i+e.seed;
+      const r=lo+band*((i%2?.66:.23)+.09*sin(phase)+.16*k);
+      const x=cos(a)*r,y=sin(a)*r-8*k;
+      const h=(38+9*sin(phase+13*t)+10*sin(phase*2))*sqrt(f);
+      const bend=10*sin(phase+9*t)+6*k,w=6+5*f;
+      arc(g,r,r,a-.2,.22,w*.76,e.c,.9*f,phase,.32);
+      g.save();g.translate(x,y);
+      g.fillStyle=halo;g.globalAlpha=f;g.fillRect(-38,-45,76,76);
+      oval(g,0,0,w*1.55,4,gold,.72*f);
+      g.globalAlpha=clamp(f*1.7);g.fillStyle=e.c;
+      g.beginPath();g.moveTo(0,2);
+      g.bezierCurveTo(-2*w,-h*.12,bend,-h*.56,bend-w*.5,-h);
+      g.bezierCurveTo(bend+2*w,-h*.43,-w*.4,-h*.46,w,-h*.37);
+      g.quadraticCurveTo(w*1.4,-h*.04,0,2);g.fill();
+      g.fillStyle=gold;g.beginPath();g.moveTo(0,1);
+      g.quadraticCurveTo(-w,-h*.19,bend*.53,-h*.63);
+      g.quadraticCurveTo(w,-h*.14,0,1);g.fill();
+      oval(g,0,-h*.11,3,4,ivory,f);
+      star(g,bend+sin(phase)*7,-h-3-29*k,3*f,6*f,ivory,f);
+      oval(g,-bend,-h*.65-34*k,2*f,3*f,gold,f);
+      g.restore()
+    }
+  }
+  const brushes={slash:blade,spin:blade,hit:impact,crit:impact,arrowhit:impact,dash,level:rise,heal:rise,burst,death,wheel,lantern};
+  // Layer the fire below fighters. Only draw() advances the effect clock.
+  function ground(g) {
+    if(!live.lantern)return;
+    for(const e of effects)if(e.type==='lantern'&&e.age<e.duration){
+      g.save();g.translate(e.x,e.y);g.scale(e.d,1);lantern(g,e,e.age/e.duration);g.restore();
+      e.onGround=true
+    }
+  }
   function draw(g,dt) {
     if (!effects.length && !motes.length) return;
     dt=Number.isFinite(dt)?max(0,dt):0;
@@ -299,7 +357,8 @@
     for(const e of effects) {
       const t=e.age/e.duration;
       if(t>=1){live[e.type]--;continue;}
-      g.save();g.translate(e.x,e.y);g.scale(e.d,1);brushes[e.type](g,e,t);g.restore();
+      if(e.onGround)e.onGround=false;
+      else {g.save();g.translate(e.x,e.y);g.scale(e.d,1);brushes[e.type](g,e,t);g.restore()}
       e.age+=dt;effects[count++]=e;
     }
     effects.length=count;count=0;
@@ -584,5 +643,5 @@
     };
     source.start();
   }
-  root.Fx={audio,sound,emit,draw,focus,clear};
+  root.Fx={audio,sound,emit,ground,draw,focus,clear};
 })(window);

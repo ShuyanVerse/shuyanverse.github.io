@@ -507,7 +507,7 @@ function ghostHand(x,y,angle){
  p('M-8-11L-2-9L-1 9L-10 12Z',gold,ink,1.5);
  s('M7 0L15-1L19-4M6 5L12 7L17 5',bone,1.4);done()
 }
-function wraith(phase,m,lunge,wind,hit){
+function wraith(phase,m,lunge,wind,hit,lamp){
  const wave=sin(phase),sway=cos(phase);
  put(12*lunge-7*wind-6*hit,-5+wave*5,.06*wave+.1*m+.09*lunge);
  orb(-5,-43,68,'#419f9688');
@@ -517,15 +517,19 @@ function wraith(phase,m,lunge,wind,hit){
     wash(0,-5,0,33,'#2c3652','#33556a','#5ad3c0ad'),ink,1.4);
   s('M-6 1Q-3 10 3 15L3 12Q9 20 3 25','#4aaba4',1.8);done()
  }
- const lift=-.32-.17*sway+.45*lunge;
+ // Lift the light for the cast, then let the arm drop while the flame
+ // goes out. The lantern hangs vertically as its carrying arm rotates.
+ const charge=lamp?.charge||0,rest=lamp?.rest||0;
+ const lift=-.32-.17*sway+.45*lunge-.79*charge+.66*rest;
  put(14,-54,lift,1+lunge*.28,1);
  p('M-7-7Q8-17 24-11L33-17L30 12L18 10L17 16L-3 10Z','#24233b',ink,1.9);
  ghostHand(32,-3,-.3);
  put(41,-4,-lift+.18*wave-.34*lunge);
  s('M-7 14L0 0L7 14',ink,3);s('M-7 14L0 0L7 14',gold,1.2);
- orb(0,24,30,'#47cebdc8');
- p('M-8 12L7 12L11 24L7 35L-7 35L-11 23Z',wash(-1,12,1,36,'#0d5155','#8efdd2','#259093'),ink,2.2);
- p('M-8 27L-5 16L-5 27L1 13L4 23L7 19L6 28L1 31L-4 31Z','#ecffbe',null);
+ if(charge)orb(0,24,30+charge*26,'#ff8e2aef');
+ else if(rest<.5)orb(0,24,30,'#47cebdc8');
+ p('M-8 12L7 12L11 24L7 35L-7 35L-11 23Z',charge?wash(-1,12,1,36,'#b73814','#ffe08a','#fe591f'):rest>.35?'#324c4a':wash(-1,12,1,36,'#0d5155','#8efdd2','#259093'),ink,2.2);
+ if(rest<.6)p('M-8 27L-5 16L-5 27L1 13L4 23L7 19L6 28L1 31L-4 31Z',charge?'#fffad0':'#ecffbe',null);
  s('M-4 13L-6 24L-4 33M4 13L6 24L4 33M0 34L1 44',ink,1.5);
  p('M-11 15L-5 10L5 10L11 15ZM-9 33L9 33L6 37L-6 37Z',gold,ink,1.4);
  p('M0 39L-3 46L2 49L4 44Z','#66dfc7',ink,1);
@@ -556,7 +560,7 @@ function wraith(phase,m,lunge,wind,hit){
  }
  done()
 }
-function draw(kind,champ,skinId,a,phase,m,attack,hit,dash){
+function draw(kind,champ,skinId,a,phase,m,attack,hit,dash,lamp){
  const v=1-attack;
  const wind=v<.21?sin(pi*v/.21):0;
  const drive=clip((v-.12)/.26),retract=clip((1-v)/.54);
@@ -564,7 +568,7 @@ function draw(kind,champ,skinId,a,phase,m,attack,hit,dash){
  const slash=sin(clip((v-.11)/.43)*pi*.5)*sin(clip((1-v)/.4)*pi*.5);
  c.lineJoin='round';c.lineCap='round';
  if(kind==='wolf'||kind==='beast'||kind==='tiger')animal(kind,phase,m,lunge,wind,hit,dash);
- else if(kind==='wraith')wraith(phase,m,lunge,wind,hit);
+ else if(kind==='wraith')wraith(phase,m,lunge,wind,hit,lamp);
  else soldier(kind,champ,skinId,a,phase,m,lunge,wind,slash,hit,dash)
 }
 // Rank-and-file share pre-rasterised poses. The main cast uses continuous motion.
@@ -640,7 +644,14 @@ window.paintFighter=function paintFighter(ctx,u,t=0){
  put(-hit*3,-lift,-dead*1.4-hit*.095+pitch,1,1-dead*.3-crouch*.18);
  const pose=!champ&&sprite(kind,ally,m,phase,attack);
  if(pose)c.drawImage(pose.tile,-pose.ox,-pose.oy);
- else draw(kind,champ,id,a,phase,m,attack,hit,dash);
+ else{
+  let lamp;
+  if(kind==='wraith'&&boss&&u.hold>0&&!u.broken){
+   if(u.cast)lamp={charge:clip((1.39-u.hold)/.78)};
+   else if(u.lampRest)lamp={rest:sin(pi*clip(u.hold/u.lampRest))}
+  }
+  draw(kind,champ,id,a,phase,m,attack,hit,dash,lamp)
+ }
  if(hit>.05){
   c.globalAlpha*=hit*.84;
   orb(1,animalKind?-37:-50,47,'rgba(255,173,91,.83)')

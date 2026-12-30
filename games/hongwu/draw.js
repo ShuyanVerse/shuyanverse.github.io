@@ -370,6 +370,32 @@ function battlefield(canvas,battle,image){
   for(const u of list)if(u.hp>0&&u.hero&&u!==g)bar(u,g);
   for(const u of list)if(u.hp>0&&!u.boss&&!u.hero&&!u.fixed)bar(u,g)
  }
+ // Two fixed edges bound the entire strike. The advancing fire is a
+ // countdown, not a second, moving damage collider.
+ function lanternRing(h,k,t,bright){
+  const gold=bright?'#fff9cf':'#ffdd8b';
+  c.save();
+  ellipse(0,0,h.inner-2,h.inner-2,'#127b6aa3','#acffe5',4);
+  c.setLineDash([9,8]);
+  ellipse(0,0,h.inner-10,h.inner-10,null,'#c2ffe7',2);
+  ellipse(0,0,h.r+6,h.r+6,null,'#b5ffe9',2.4);
+  c.setLineDash([]);
+  const r=h.inner+23+(h.r-h.inner-46)*k;
+  for(let i=0;i<16;i++){
+   const a=i*Math.PI/8+.19*k;
+   const x=r*Math.cos(a),y=r*Math.sin(a);
+   const sway=3*Math.sin(t*9+2*i),height=14+3*k+2*Math.cos(11*t+i);
+   c.save();c.translate(x,y);
+   c.beginPath();c.moveTo(0,7);
+   c.bezierCurveTo(-14,1,-3,-7,sway,-height);
+   c.bezierCurveTo(3+sway,-6,14,1,0,7);
+   c.fillStyle=bright?'#ffb12a':'#ff7333';c.fill();
+   c.strokeStyle='#912b14';c.lineWidth=1.6;c.stroke();
+   ellipse(0,1,3.3,5.5,gold);
+   c.restore()
+  }
+  c.restore()
+ }
  function warning(h,t,g,next){
   // The delayed cut shares the centre, but not the impact time. Painting
   // it now would cover the only refuge inside the first strike in red.
@@ -407,7 +433,8 @@ function battlefield(canvas,battle,image){
    ring(h.r);paint(lead?'#ffed9c':spirit?'#e7cbff':edge,lead?5:!h.src||h.wagon?3.5:2,spirit?'#94339975':fill);
    if(!h.src)c.setLineDash([]);
    ring(Math.max(.1,inner+(h.r-inner)*k));paint('#fe8652',2.5,'#ee452d77');
-   if(h.cut==='outer'){
+   if(h.lantern)lanternRing(h,k,t,bright);
+   else if(h.cut==='outer'){
     ellipse(0,0,inner-2,inner-2,'#16796496','#a4ffe1',5);
     c.setLineDash([12,9]);
     ellipse(0,0,inner-12,inner-12,null,'#b8ffec',3);
@@ -427,6 +454,10 @@ function battlefield(canvas,battle,image){
    }
   }
   c.restore();
+  if(h.lantern){
+   if(battle.m.duel)text('阵心',h.x,h.y+50,compact?20:17,'#bcffe6');
+   return
+  }
   if(h.cut==='outer'||h.cut==='inner')return;
   if(h.inner){
    const central=battle.zones.find(z=>z!==h&&z.src===h.src&&!z.inner&&Battle.contains(z,h));
@@ -1044,6 +1075,7 @@ function battlefield(canvas,battle,image){
    if(target)Fx.focus(c,target,t,compact)
   }
   for(const h of b.zones)if(!h.src)fireRain(h,b.m.id===7);
+  Fx.ground?.(c);
   for(const l of b.loot){ellipse(l.x,l.y,20,8,'#8ac49066');let y=l.y-10-Math.sin(5*t)*4;ellipse(l.x,y,10,10,'#2b8661','#b7f7b2',2);box(l.x-5,y-1.5,10,3,'#f1fad7');box(l.x-1.5,y-5,3,10,'#f1fad7')}
   for(const a of b.strokes)if(a.kind==='guard')paintArt(a);
   for(const u of b.units)if(u.hp>0&&u.ward>0){

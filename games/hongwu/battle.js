@@ -499,7 +499,7 @@ function create(s,m,finish,notify,difficulty=1,practice=null){
    u.riposte=null;
    line(C(Math.hypot(p.x-u.x,p.y-u.y)+55,130,450),82,0,true)
   }
-  if(m.id===6)circle(start,320,1.18,0,102);
+  if(m.id===6)circle(start,320,1.18,0,102).lantern=true;
   if(m.id===7){circle(start,143);circle(start,315,1.08,.7,143);u.hold+=.7}
   // The HUD follows the active zones. A timed announcement would expire in slow motion.
   Fx.sound('warn')
@@ -546,6 +546,9 @@ function create(s,m,finish,notify,difficulty=1,practice=null){
   if(boss){
    boss.attack=1;
    if(!zones.some(h=>h.src===boss))boss.cast='';
+   // The ring lasts 0.42s on the floor. Leave time to see the dim
+   // lantern and step away before a normal strike can start again.
+   if(z.lantern)boss.hold=boss.lampRest=.6;
    if(z.jump){
     boss.pounce=0;boss.attack=.57;
     boss.hold=pounceRecovery;
@@ -555,7 +558,8 @@ function create(s,m,finish,notify,difficulty=1,practice=null){
        (!contains(z,general)||general.rolling>0&&general.immune>0))boss.riposte=general.id
    }
   }
-  if(z.cut==='outer'||z.cut==='inner')Fx.emit('wheel',z.x,z.y,1,undefined,z.r,z.inner);
+  if(z.lantern)Fx.emit('lantern',z.x,z.y,1,undefined,z.r,z.inner);
+  else if(z.cut==='outer'||z.cut==='inner')Fx.emit('wheel',z.x,z.y,1,undefined,z.r,z.inner);
   else Fx.emit('burst',z.x,z.y);
   Fx.sound('burst');shake=6;
   if(z.from)Fx.emit('burst',(z.from.x+z.x)/2,(z.from.y+z.y)/2);
@@ -734,6 +738,15 @@ function create(s,m,finish,notify,difficulty=1,practice=null){
   const reach=D(general,boss);
   return units.some(v=>!v.ally&&life(v)&&D(general,v)<reach)?boss:null
  }
+ // The casting point is fixed. The wraith can be nudged away from it.
+ // Finish a close approach inside the eye instead of stopping at normal
+ // weapon reach (108), just outside the safe radius (102).
+ function enterEye(u,p){
+  if(m.id!==6||!p.boss||!p.cast)return null;
+  const z=zones.find(h=>h.lantern&&h.src===p);
+  if(!z||D(u,z)>=z.r||u.range>240&&manual?.entry!==z)return null;
+  return z
+ }
  function control(u,dt,enemies){
   const {x:dx,y:dy}=moveInput(),moving=dx||dy,held=keys.has('KeyJ')||keys.has('mouse');
   if(moving||manual?.target&&!life(manual.target))manual=null;
@@ -745,10 +758,19 @@ function create(s,m,finish,notify,difficulty=1,practice=null){
   else if(manual||player.pursuit){
    const p=manual?.target||manual||target;
    const chasing=!!(manual?.target||player.pursuit);
+   const eye=chasing&&enterEye(u,p);
    if(!chasing)stride(u,p.x,p.y,u.speed,dt,3);
-   else if(!opening&&D(u,p)>u.range*.88){
-    if(player.pursuit)chase(u,p,enemies,dt);
-    else stride(u,p.x,p.y,u.speed,dt,u.range*.74)
+   else if(eye){
+    if(D(u,eye)>eye.inner*.73)stride(u,eye.x,eye.y,u.speed,dt,eye.inner*.55)
+   }else if(!opening&&D(u,p)>u.range*.88){
+    // An archer already in range can shoot from beyond the fire.
+    // Do not spend the extra pursuit margin stepping back into the ring.
+    const firing=m.id===6&&u.range>240&&canHit(u,p)&&
+     zones.some(z=>z.lantern&&D(u,z)>=z.r);
+    if(!firing){
+     if(player.pursuit)chase(u,p,enemies,dt);
+     else stride(u,p.x,p.y,u.speed,dt,u.range*.74)
+    }
    }
    if(!chasing&&D(u,p)<8)manual=null;
   }
@@ -1224,6 +1246,12 @@ function create(s,m,finish,notify,difficulty=1,practice=null){
  function pick(x,y){
   const mark=reliefTarget()||raider();
   const hits=rivals(true).filter(u=>Math.abs(x-u.x)<(u.fixed?96:48)&&y>=u.y-(u.fixed?99:u.boss||u===mark?114:83)&&y<u.y+33);
+  // The caster's footprint can be covered by a smaller sprite. Reserve
+  // the centre of the foot ring during this cast, not the whole hitbox.
+  if(m.id===6){
+   const caster=hits.find(u=>u.boss&&u.cast&&D({x,y},u)<31);
+   if(caster)return caster
+  }
   return hits.length?closest({x,y:y+26},hits):null
  }
  function point(x,y,marked){
@@ -1235,6 +1263,13 @@ function create(s,m,finish,notify,difficulty=1,practice=null){
   if(target&&(!life(target)||target.ally))return;
   cancelRoll();cancelArt();
   player.waitFor=player.pursuit=null;manual=target?{target}:{x,y};
+  // Tapping the jade floor at the caster's feet expresses both destination
+  // and lock. Body taps, offscreen pins and archers already outside keep
+  // ordinary ranged targeting. Never carry this choice into another cast.
+  if(m.id===6&&target?.boss&&y>=target.y-18){
+   const eye=zones.find(z=>z.lantern&&z.src===target&&contains(z,general)&&D(z,{x,y})<z.inner);
+   if(eye)manual.entry=eye
+  }
  }
  function resolve(ok){cancelRoll();cancelArt();won=ok;ready=.75;rate=1;report.win=ok;report.cart=cart?100*objective.hp/objective.max:0;report.time=duel?Math.min(m.limit,time):time;report.medsUsed=(duel?1:2)-meds;report.saved=Math.floor(Math.min(30,holding));keys.clear();Fx.sound(ok?'win':'lose')}
  function tick(dt){
@@ -1392,5 +1427,5 @@ function create(s,m,finish,notify,difficulty=1,practice=null){
  Fx.clear();return {s,m,units,party,bolts,strokes,zones,loot,labels,keys,player,report,medicineGain,artPreview,canCounter,breakOptions,fireOrder,canIntercept,cartThreat,cartGuarded,escortCount,cartAlert,reliefTarget,raider,chaseBoss,nearby,focusTarget,formation,fireRisk,inFire,lanceRisk,inLance,canLeadRoll,volleyRisk,inVolley,escapeGuide,waiting,action,pick,point,dispatch,tick,objective,
   canRiposte,threatened,inCut,rollBounds,cancelRoll,canQueueRoll,cancelArt,canQueueArt,focusCount,refusalNote,get view(){return {time,takeoverAt,flash,shake,ready,fire,wave,next,won,done,command,rate,order,manual,meds,beat,drum,war,streak,general,gate,cart,rollQueued:!!pendingRoll,artQueued:!!pendingArt}}}
 }
-return {create,axePractice,contains,canHeal,openingTime}
+return {create,axePractice,contains,distanceToAxis,canHeal,openingTime}
 })();

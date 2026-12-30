@@ -264,6 +264,7 @@ function guidePage(i,touch,mission){
    section('绝技预按','绝技冷却剩 0.1 秒且目标有效时也可预按。看到「预按横扫」等提示，'+cast+'。出现「待横扫」表示已收到。原目标全部离开、破招或截箭时机已过，绝技会保留。闪避和绝技都预按时，只执行最后一个有效指令。'),
    section('看准范围','绝技就绪后，地面虚线标出攻击范围。横扫、突斩和箭雨会显示可击中的目标数。没有目标时不耗绝技，也不会获得短暂无敌。护阵显示可保护的人数，包含自己。「护车」表示粮车也在范围内。截箭和破招优先显示。'),
    section('荒祠虎啸','山君扑下时，整条红色区域都会受到攻击。侧闪后'+attack+'，山君落地收势的 0.6 秒内，武将会优先反击附近的山君。走位或点敌可自行选择目标。'),
+   section('古寺残钟','幽灯阵只烧红环，青色阵心和大圈外都安全。身在红环时，松开方向，闪避键会标出「入阵」或「出阵」。按住方向可自己选落点。近战追击伥鬼时会走到阵心。弓手点伥鬼脚下的青圈可边射边靠近，点上身可锁定远射。走过去需要时间，来不及时优先破招或闪避。火环落下后，伥鬼收灯 0.6 秒。弓手可趁机退开，躲开接下来的近身攻击。'),
    section('闪避后继续追击','松开方向时，闪避会尽量避开追兵和弓手。近战武将还有一半以上气血且正在连打时，会保持攻势。'+attack+'时，武将会等这招落下后再追击，期间仍能攻击和走位。单指点闪避后，按回普攻也会等。想马上追击可松开再按。'));
  case 2:
   return column('首领蓄力时，等「破招」亮起就'+cast+'。破招后的 1.6 秒内，首领多受五成伤害，立即'+attack+'。',
@@ -485,7 +486,7 @@ function mission(i){
  if(off){tip('先完成「'+W.missions[W.unlocks[i]-1].name+'」');return}
  const hint=navigator.maxTouchPoints&&i===0?'长按普攻追击，拖动走位。等绝技键显示目标数再出招。首领蓄力时，点金色绝技键破招，或闪出红圈。':
   navigator.maxTouchPoints&&i===1?'点「战场指挥」再点「守粮」，士兵围车列阵、提早避箭，回亲战仍减伤两成。车旁点青色绝技截箭只护粮车，自己要闪出红圈。':
-  i===3?'闪避穿过火场，柳青鸾可用角弓远射。':i===6?'幽灯阵伤及外圈。贴身避开鬼火，再用绝技反击。':m.hint;
+  i===3?'闪避穿过火场，柳青鸾可用角弓远射。':m.hint;
  const muster=W.deployment(s,m);
  selected=i;const reward=m.side&&!s.wins[i]?W.gear[i-5][0]:s.wins[i]?'银两、粮草与历练':i<3?'武将 · '+W.heroNames[i+1]:i===3?'晋封吴王':'应天登基';
  const cue=[
@@ -495,7 +496,7 @@ function mission(i){
   '金色编号先炸，破招后仍要躲虚线火圈',
   '先破城门，轮斩先打外环再打内圈',
   '侧闪躲扑击，落地时长按普攻反击',
-  '幽灯阵亮起时，冲进青色内圈',
+  '幽灯阵只烧红环，青圈内和大圈外都安全',
   '先出圈再进圈躲叠浪，当心妖火'
  ][i];
  const banner=`<div class="mission-sky" style="background-image:linear-gradient(90deg,#091b1aee,#12241e59 70%,#081813aa),url(${A(m.scene)})"></div><span class="mission-age">${m.place}　${m.age}</span>`+
@@ -1906,8 +1907,8 @@ function fight(m=W.missions[selected]){
  const rollKey=$('[data-a="Space"]'),leadNote=document.createElement('b');
  rollKey.setAttribute('aria-keyshortcuts','Space');
  rollKey.setAttribute('aria-label','闪避');
- if(m.id===2&&!m.duel){
-  leadNote.className='reach';leadNote.dataset.verb='带队';
+ if(m.id===2&&!m.duel||m.id===6){
+  leadNote.className='reach';leadNote.dataset.verb=m.id===6?'闪避':'带队';
   rollKey.append(leadNote)
  }
  const clock=$('.duel-clock b'),tracker=$('.duel-track');
@@ -2102,8 +2103,13 @@ function fight(m=W.missions[selected]){
   aim.classList.toggle('cart-alarm',!!alarm&&!boss?.cast&&!opening);
   const cut=next?.cut;
   const recovering=m.id===5&&v.won===null&&boss?.hold>0&&!boss.cast&&!opening;
-  write(heading,recovering?'山君收势 '+tenths(boss.hold)+'秒':opening?'破招 '+remaining+'秒 增伤50%':boss?.cast?boss.name+(v.cart||cut?' · '+boss.cast:''):
-    alarm?alarm.count+' 人攻车':clearing?'护住粮车':m.duel?m.boss:m.name);
+  const resting=m.id===6&&boss?.lampRest&&boss.hold>0&&!boss.cast&&!opening&&!finished;
+  const lamp=next?.lantern&&!finished&&!v.command?next:null;
+  const lampDist=lamp?Battle.distanceToAxis(lamp,g):0;
+  const burning=lamp&&Battle.contains(lamp,g);
+  const side=lamp?(burning?'身在火环':lampDist<lamp.inner?'阵心安全':'阵外安全'):'';
+  write(heading,resting?'收灯 '+tenths(boss.hold)+'秒':side||(recovering?'山君收势 '+tenths(boss.hold)+'秒':opening?'破招 '+remaining+'秒 增伤50%':boss?.cast?boss.name+(v.cart||cut?' · '+boss.cast:''):
+    alarm?alarm.count+' 人攻车':clearing?'护住粮车':m.duel?m.boss:m.name));
   if(next){
    if(receipt==='首领现身 · '+boss.name)cueUntil=0;
    aim.style.setProperty('--windup',String(Math.max(0,next.ttl/next.max)))
@@ -2267,7 +2273,16 @@ function fight(m=W.missions[selected]){
   // A short roll can clear the outer blade but land directly in the
   // delayed cut. Only light the button for a reachable, safe landing.
   const walkIn=cut==='outer'&&inDanger&&!v.command&&(!rollReady||!b.escapeGuide());
-  const warnEvade=!v.command&&!saveLine&&!breakFirst&&!walkIn&&inDanger&&(!counter||fireFirst);
+  // Label the same landing the arrow and Space use. A direction held
+  // into the fire, a blocked exit or an unavailable roll gets no promise.
+  const landing=burning&&rollReady&&b.escapeGuide();
+  const exitName=landing?(Battle.distanceToAxis(lamp,landing)<lamp.inner?'入阵':'出阵'):'';
+  if(m.id===6&&leadNote.textContent!==exitName){
+   rollKey.dataset.range=exitName?'ward':'';
+   write(leadNote,exitName);
+   rollKey.setAttribute('aria-label','闪避'+exitName)
+  }
+  const warnEvade=!v.command&&!saveLine&&!breakFirst&&!walkIn&&inDanger&&(!counter||fireFirst)&&(!lamp||!!landing);
   // Keep the focus shortcut and the personal counter in their usual
   // places. The secondary option uses the existing roll button.
   const leadRoll=!!lance&&!counter&&b.canLeadRoll();
@@ -2357,6 +2372,18 @@ function fight(m=W.missions[selected]){
     (cut==='outer'?'原地等外斩落下':cut==='inner'?'留在圈外':'避开三道刀路'):'');
    if(inside&&exit===swordHelp)hint.classList.add('escaped')
   }
+  const closeLamp=resting&&!v.command&&!needsMed&&g.kind==='bow'&&
+   Math.hypot(g.x-boss.x,(g.y-boss.y)*1.15)<=boss.range+5;
+  let lampHelp=closeLamp?'拉开距离 · 当心反扑':'';
+  if(lamp&&!counter&&!v.artQueued&&!v.rollQueued&&!g.dash&&!waitHint){
+   if(burning){
+    const steer=b.player.stick||movement.some(k=>b.keys.has(k));
+    const walk=lampDist<(lamp.r+lamp.inner)/2?'向内走进青圈':'向外走出红环';
+    lampHelp=exitName?evade+exitName:rollReady&&steer?'松开方向 · 查看落点':walk
+   }else if(!needsMed&&!focusHelp&&!swapHelp){
+    lampHelp=lampDist<lamp.inner?'留在青圈内':'留在大圈外'
+   }
+  }
   const cartAdvice=warnCart?(defending?'守粮中 · 车损减两成':touch?'粮车受袭 · 指挥 → 守粮':'粮车受袭 · Tab → 守粮'):'';
   const costTip=fastDuel&&dose?(g.hp/g.max<.32?'气血告急 · ':'')+(touch?'':'按 R ')+doseCost:'';
   const doseTip=costTip||(!m.duel&&dose?(touch?'点药键':'R 服药')+' · 回复 '+dose+' 气血':'');
@@ -2372,7 +2399,7 @@ function fight(m=W.missions[selected]){
    !v.artQueued&&!v.rollQueued&&!dose;
   const beatHint=meetBoss||rescueBeat?(touch?'点「击鼓」':'按 E 击鼓')+
    (rescueBeat?' · 可治 '+wounded+' 人':preview?' · 留绝技破招':' · 迎战守将'):'';
-  let advice=advance||helpCart?'':v.command?ordersHint(v,boss,count,formation,threat,guarded,exposed,backToArt,fire,saveBoth,alarm,restoreGuard,returnCover):dangerText||guardText||fireHelp||rescue||swordHelp||(waitHint?(waitMed?medHelp:waitText):follow?follow:counter?counterText+(m.id===0&&teaching&&inDanger&&rollReady?(touch?' 或点闪避':' 或空格闪避'):''):
+  let advice=advance||helpCart?'':v.command?ordersHint(v,boss,count,formation,threat,guarded,exposed,backToArt,fire,saveBoth,alarm,restoreGuard,returnCover):dangerText||guardText||fireHelp||rescue||swordHelp||lampHelp||(waitHint?(waitMed?medHelp:waitText):follow?follow:counter?counterText+(m.id===0&&teaching&&inDanger&&rollReady?(touch?' 或点闪避':' 或空格闪避'):''):
     b.report.axe&&g.skin===0&&inDanger&&g.cd>nextHit&&!v.rollQueued?'横扫冷却 · '+evade:
     focusHelp?(inDanger&&!breakFirst?evade+' 或 ':'')+focusHelp:
     swapHelp?(inDanger?evade+' 或 ':'')+swapHelp:
