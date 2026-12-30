@@ -30,6 +30,8 @@ function create(s,m,finish,notify,difficulty=1){
  if(duel)difficulty=1;
  const report={drums:0,drumTimes:[],drumLosses:{},drumHealing:0,medHealing:0,warded:0,breaks:0,followHits:0,followDamage:0,intercepts:0,arrowEscapes:0,lanceEscapes:0,time:0,issued:0,orders:0,refusals:[],wounded:[],casualties:[],saved:0,kills:0,losses:0,dodges:0,cart:0,performance:s.heroes.map(()=>({used:false,taken:0,damage:0,dodges:0,kills:0,lead:0}))};
  let time=0,flash=0,shake=0,ready=1,fire=4,wave=0,next=-1,won=null,done=false,command=false,rate=1,order='push',manual=null,meds=duel?1:2,beat=null,drum=0,war=0,parry=0,zoom=1,streak=0,streakCD=0,holding=0,unitId=1,hover=null;
+ const lake=m.id===3&&!duel;
+ if(lake){report.rainHits=0;report.rainEscapes=0}
  const resistance=s.heroes.map((h,i)=>h.open&&!duel?Intel.refuse(s,i):0);
  const active=duel?m.hero:s.active,stats=duel?World.duelStats(active):World.stats(s,active);
  let general,objective;
@@ -490,9 +492,14 @@ function create(s,m,finish,notify,difficulty=1){
    const h=batch[i];
    Fx.emit('burst',h.x,h.y);
    for(const u of ours)if(!hit.has(u)&&contains(h,u)){
-    hit.add(u);receive(null,u,h.dmg,true,true)
+    const hp=u.hp;
+    hit.add(u);receive(null,u,h.dmg,true,true);
+    if(lake&&!u.hero&&!u.fixed&&u.hp<hp)report.rainHits++
    }
   }
+  // Walking out of one circle into another is not an escape. Count a
+  // survivor only once, after the whole volley has landed.
+  if(lake)for(const u of ours)if(soldier(u)&&!hit.has(u)&&batch.some(h=>h.exposed?.has(u)))report.rainEscapes++;
   for(const u of ours)if(u.hero&&life(u)&&!hit.has(u)&&u.evadeFrom?.some(h=>h.rainId===z.rainId))creditDodge(u)
  }
  function impact(z,ours,rain){
@@ -735,10 +742,26 @@ function create(s,m,finish,notify,difficulty=1){
  // Only redirect the next ordinary step. A safe pin gives the column time to
  // skirt the danger. An explicit pin inside the hazard takes precedence.
  const headings=Array.from({length:12},(_,i)=>[Math.cos(i*Math.PI/6),Math.sin(i*Math.PI/6)]);
+ function leavingRain(u,areas,ttl){
+  // A rank at the centre may need twice the usual last 0.42s. Reserve
+  // one soldier's spacing for a detour or a shove, at normal walking speed.
+  const id=areas[0].rainId;
+  if(!lake||!id||ttl>1.1||order!=='focus'&&order!=='push')return false;
+  if(u.evadingRain===id)return true;
+  const depth=Math.max(0,u.speed*ttl-36);
+  if(!areas.some(z=>D(u,z)<z.r-depth))return false;
+  // Keep steering for this rain even as the distance to the edge shrinks.
+  u.evadingRain=id;
+  return true
+ }
  function skirtZones(u,dt,areas,speed=u.speed,goal=null,warning=.42){
   const directed=order==='point'||order==='hold'&&!cart;
   const ttl=areas[0].ttl;
-  if(!goal&&(ttl>(directed?Math.max(1.1,warning):warning)||directed&&areas.some(z=>contains(z,player.pos))))return;
+  if(!goal){
+   if(directed){
+    if(ttl>Math.max(1.1,warning)||areas.some(z=>contains(z,player.pos)))return
+   }else if(ttl>warning&&!leavingRain(u,areas,ttl))return
+  }
   const x=u.x-u.vx*dt,y=u.y-u.vy*dt;
   const remaining=goal?Math.hypot(x-goal.x,y-goal.y)/speed:Infinity;
   // Trapped between the spear and a wall, a short step towards the
@@ -760,6 +783,10 @@ function create(s,m,finish,notify,difficulty=1){
   // Withdrawing ranks need an extra half-body of clearance to absorb
   // sideways shoves from neighbours moving into their formation slots.
   const buffer=directed?28:6;
+  // Avoid converging on the same gap. Predict just the next stride, since
+  // the other ranks can change direction as soon as they clear the flames.
+  const crowd=lake&&areas[0].rainId&&!goal&&current<0&&(order==='focus'||order==='push')
+   ?units.filter(v=>v!==u&&soldier(v)&&Math.abs(v.x-x)<108&&Math.abs(v.y-y)<95):null;
   let best=-Infinity,dx=0,dy=0;
   for(const [hx,hy] of headings){
    const a=C(x+hx*reach,43,1237),b=C(y+hy*reach,197,604);
@@ -768,7 +795,9 @@ function create(s,m,finish,notify,difficulty=1){
    const danger=!cart&&zones.some(z=>z.src&&!areas.includes(z)&&z.ttl<=ttl+.25&&contains(z,{x:a,y:b}));
    // Keep the same side of a circle when two tangents score nearly alike.
    const bias=u.evadeAt>=time-.09?(hx*u.evadeX+hy*u.evadeY)*18:0;
-   const score=Math.min(buffer,gap)*5+advance+bias-(danger?reach:0);
+   let block=0;
+   if(crowd)for(const v of crowd)block+=Math.max(0,37-Math.hypot(a-v.x-.12*v.vx,(b-v.y-.12*v.vy)*1.27));
+   const score=Math.min(buffer,gap)*5+advance+bias-(danger?reach:0)-2*block;
    if(score>best){best=score;dx=hx;dy=hy}
   }
   u.evadeAt=time;u.evadeX=dx;u.evadeY=dy;
@@ -1182,6 +1211,10 @@ function create(s,m,finish,notify,difficulty=1){
    }
   }
   const rain=zones.length?zones.filter(z=>!z.src):null;
+  if(lake&&rain?.length)for(const h of rain){
+   if(!h.rainId)continue;
+   for(const u of ours)if(soldier(u)&&contains(h,u))(h.exposed??=new Set()).add(u)
+  }
   // The same footwork works against the two arrows. A shield or a guard
   // order gives an earlier signal to scatter. A map pin takes precedence.
   const arrows=cart&&order!=='point'&&zones.length?zones.filter(z=>z.src?.boss&&life(z.src)):null;

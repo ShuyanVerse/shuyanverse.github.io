@@ -297,7 +297,8 @@ function guidePage(i,touch,mission){
  case 7:
   return column('鄱阳湖的连舟火按数字顺序引爆，金色编号是下一击。'+cast+'命中蓄力的首领可截断后续攻击，虚线圈里的火雨和妖火仍会落下。',
    section('弓手带队','柳青鸾带队时，开局可先'+order+'，再'+focus+'。切回亲战后，队友继续集火。你可以点后排弓手，分头迎敌。移师避火会替换集火令。'),
-   section('带队避火',order+'进入指挥。遇险士兵脚下有金色折线，尽早点队伍附近的圈外空地移师，给士兵留出绕火的时间。青线和金箭标出主将的路线。火圈封路时，主将会等火落再前进。落火后点「出击」恢复进攻。'),
+   section('带队避火','金色折线标出遇险士兵。鄱阳湖出击或集火时，士兵会找空当躲火。队伍被堵住时，'+order+'进入指挥，尽早点队伍附近的圈外空地移师。青线和金箭标出主将的路线。火圈封路时，主将会等火落再前进。落火后点「出击」恢复进攻。'),
+   section('火雨战报','展开「在册兵员」，可查士兵躲开火雨和受击的人次。同一轮走出所有火圈才算避开，换到另一个圈里仍会受伤。连舟火另算。'),
    section('先躲哪一招','同一轮落火，每人最多受伤一次。气血条上的条纹预告留在圈内最多会损失的气血。武将名旁出现「危」时，这一击可能让主将退阵。两招重叠时，亲战先用亮起的按键。若即将落火，施放绝技的短暂无敌能挡住这一击，集火没有这层保护。'));
  case 8:
   return column('军营会列出在册人数与实际随军人数。招募前先看谁会扣兵，点「查密报」可直达相关案卷。',
@@ -1300,6 +1301,11 @@ function musterReport(m,r,t){
    ${causes.length?`<div class="muster-caption"><b>退阵原因</b><span>按最后一击统计</span></div>
     ${causes.map(([source,n])=>`<div class="cause"><span>${sources[source]||sources.other}</span><i aria-hidden="true" style="--share:${100*n/t.losses}%"></i><b>${n} 人</b></div>`).join('')}
     <div class="muster-waves">${waves.map((n,i)=>n?`<span>第 ${i+1} 波　${n} 人</span>`:'').join('')}</div>`:''}
+   ${m.id===3&&!m.duel&&(r.rainHits||r.rainEscapes)?`<section class="rain-tally">
+    <div class="muster-caption"><b>士兵避火</b><span>只计火雨，不含连舟火</span></div>
+    <div class="rain-counts"><span><em>避开</em><b>${r.rainEscapes||0}</b>人次</span><span><em>受击</em><b>${r.rainHits||0}</b>人次</span><span><em>退阵</em><b>${totals.get('fire')||0}</b>人</span></div>
+    <p>同一轮每人只记一次。因火雨退阵也计入受击。</p>
+   </section>`:''}
    ${drum?.html||''}
   </div></details>
   ${r.wounded?.length?`<div class="injuries">负伤退阵　${r.wounded.map(esc).join('、')}<span>下场可出战</span></div>`:''}`

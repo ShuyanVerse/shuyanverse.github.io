@@ -1131,6 +1131,15 @@ button.primary:not(:disabled):hover{filter:brightness(1.18);border-color:#f5d29b
 .muster-log p.field-note{color:#f7d99e;margin:0 0 9px;border-left:2px solid #bf9556;padding-left:9px}
 .muster-caption{justify-content:space-between;color:#f7dfa6;border-top:1px solid #dcc18a30;margin-top:10px;padding-block:8px 5px}
 .muster-caption span{color:#c7c7b5;font-size:13px}
+.rain-tally{container:rain / inline-size}
+.rain-tally .muster-caption{flex-wrap:wrap;gap:3px 8px}
+.rain-counts{display:grid;grid-template-columns:repeat(3,1fr);padding:7px 0;background:#07141480;border-block:1px solid #e3c79024;color:#ddd6c2;font-size:13px;text-align:center}
+.rain-counts span+span{border-left:1px solid #e3c79033}
+.rain-counts b{margin:0 5px;font-size:19px;color:#ffe5aa;font-variant-numeric:tabular-nums}
+.rain-counts span:first-child b{color:#a2e1c4}
+.rain-counts span:last-child b{color:#ffb79c}
+.rain-counts em{font-style:normal}
+@container rain (max-width:319px){.rain-counts em{display:block}}
 .cause{display:grid;grid-template-columns:7.5em 1fr 3em;gap:8px;align-items:center;min-height:25px;color:#f1e5d1}
 .cause b{text-align:right}
 .cause i{height:6px;background:linear-gradient(90deg,#b65b3d,#edb977 var(--share),#415047 var(--share))}
