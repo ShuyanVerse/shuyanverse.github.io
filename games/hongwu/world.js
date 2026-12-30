@@ -144,6 +144,13 @@ function studyPlan(s,i,path,branch=-1){
   !switching&&branch<0?'请保留当前进阶或另选一招':short?'改修还差 '+short+' 两银':'';
  return {cost,short,reason,changed,allowed:!reason}
 }
+// Keep the actual loadout as the reference while comparing several drafts.
+// A deputy's troop numbers only apply if appointed before battle.
+function studyImpact(s,i,path,branch=-1){
+ const plan=studyPlan(s,i,path,branch);
+ if(!plan)return null;
+ return {...plan,leader:s.active===i,before:stats(s,i),after:studyStats(s,i,path,branch)}
+}
 function study(s,i,path,branch=-1){
  const plan=studyPlan(s,i,path,branch);
  if(!plan?.allowed)return plan?.reason||'无法修习';
@@ -366,5 +373,5 @@ function settle(s,m,r){
  Object.assign(roster,{losses:r.losses,lost,returned:r.losses-lost,recruits,after:s.troops});
  return {rows,advanced,newcomers,roster}
 }
-return {duel,duelStats,duelOrder,validDuels,arts,tactics,branches,canStudy,deploy,deployment,strength,missions,heroNames,traits,kinds,weapons,ranks,campNames,deeds,styles,gear,level,lordLevel,armyLevel,init,log,norm,manage,gearPlan,campPlan,studyPlan,study,studyStats,trainingPlan,stats,settle,unlocks,decrees,decreeOptions,decreePreview,choose,clamp};
+return {duel,duelStats,duelOrder,validDuels,arts,tactics,branches,canStudy,deploy,deployment,strength,missions,heroNames,traits,kinds,weapons,ranks,campNames,deeds,styles,gear,level,lordLevel,armyLevel,init,log,norm,manage,gearPlan,campPlan,studyPlan,studyImpact,study,studyStats,trainingPlan,stats,settle,unlocks,decrees,decreeOptions,decreePreview,choose,clamp};
 })();

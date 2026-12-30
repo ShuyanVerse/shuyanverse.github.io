@@ -171,7 +171,7 @@ function help(){
  dialog('help','征战指南',`<div class="guide"><div><h3>亲自出战</h3>${[
  ['WASD / 方向键','移动武将'],['J / 点敌人','按住追击连打，点敌锁定'],['空格','闪避，方向可自选'],['Q','横扫、突斩、箭雨或护阵'],['E','击鼓，振奋七秒并治疗将士'],['R','服药，每战两瓶，演武一瓶'],['1 – 4','切换在场武将'],['Esc','暂停或返回']].map(([k,v])=>`<div class="between"><kbd>${k}</kbd><span>${v}</span></div>`).join('')}<p>游历、征战首战时，长按普攻或按住 J 追击。两只狼进入金圈时会亮起横扫键，追击中还有一次短暂慢放。点横扫或按 Q，出招后看命中数。松手换键后，长按普攻继续追击。</p></div>
  <div><h3>调兵遣将</h3><p>金疮药由上阵武将共用，每瓶最多回复当前武将气血上限的 45%。药键显示余量和可回复的点数，半血时亮起。演武想拿「疾战」星，需在时限内不服药取胜。</p><p>亲战中主将退阵，下一位武将自动接管。若接管时气血不超过一半，战斗会短暂慢放，出招或走位即可恢复常速。若从低血主将切到轻伤武将，刚换将时误点药键会保留药瓶，再点一次即可服药。</p><p>绝技就绪后，地面的虚线标出攻击范围。横扫、突斩和箭雨会显示可击中的目标数。没有目标时不耗绝技，也不会获得短暂无敌。护阵显示可保护的人数，包含自己，「护车」表示粮车也在范围内。截箭和破招优先显示。</p><p>头像左上角的数字是绝技冷却秒数，金菱表示已就绪。换将会保留各人的冷却。首领蓄力时，陆骁和柳青鸾会优先瞄准射程内的首领。若首领稍远，又没有手选目标，他们会先找能同时打到首领的敌兵。</p><p>金色弧线标出箭雨的破招方向。刚亮起破招时，若瞄准的敌兵已退阵，箭雨可能会保留。想打其他敌人，再按一次即可。长按普攻时，为了不错过破招，主将追兵途中有时会停步四分之一秒。手动走位和闪避随时生效。</p><p>竖屏亲战时，点战场边缘的标记可追击画面外的敌人、攻城或回防粮车。切到指挥可看全场。</p><p>末波粮车耐久降至 65% 或以下，有敌兵攻车时会亮起警示。切到指挥，点「守粮」再回亲战，粮车仍减伤两成。改令会撤销减伤，集火留守的士兵也不例外。主将绝技能命中校尉时，回亲战破招可保留守粮。用集火破招后，可再点「守粮」。校尉倒下后，点「回援粮车」或按 F 追击攻车敌兵，移动可取消。</p><p>触屏拖动战场即可移动，松手停步。轻点敌人时，以手指按下时的目标为准。长按普攻可自动追击，同时拖动能控制走位。脚下出现红区时，青色箭头标出闪避落点。松开方向时，闪避会尽量避开追兵和弓手。近战武将还有一半以上气血且正在连打时，会保持攻势。按住方向可自行选点。长按普攻会等这招落下后再追击，期间仍能攻击和走位。想马上追击可松开再按。</p><p>亲战、指挥和暂停布阵时都能击鼓。绿色数字表示可治疗人数。七秒内我军普攻伤害提高 35%，所受伤害降低 22%。将士立即回复自身气血上限的 15%，实际回血者脚边亮起绿十字。粮车只减伤。战鼓冷却十八秒，主将习得「擂鼓」可缩短到十二秒。</p><p>按 <kbd>Tab</kbd> 拉远视角，战场放慢到一成速度。空格暂停布阵，切回亲战恢复常速。按住 J 或「普攻」切到指挥，切回后会继续连打。中途松开就会停止。触屏上可用另一根手指调速、换将或下令。点地面移师，青旗标出目的地，红旗提示该处有危险。遇到火雨或妖火，士兵会就近避火。指挥时，遇险的士兵脚下会出现金色折线。越早点队伍附近的圈外空地，越有时间绕开火圈。主将绕火时，青线和金箭标出路线。火圈封路时，主将会等火落再前进。落火后点「出击」恢复进攻。再点「固守」守住旗位，护粮时按 F 或点「追击弓手」，可锁定瞄准粮车的弓手。走位即可取消。下令「守粮」，士兵会在车旁列成环阵，弓手还击敌方射手，武将在外围接敌。车上方显示已到位的士兵人数。切回亲战后粮车仍减伤两成。断粮箭来袭时，车旁的主将可以用青色亮起的绝技截箭。截箭只保护粮车，武将仍需避开红圈。金色折角标出落点内的士兵。截箭或下令「守粮」后，士兵会提前散开，箭落后再归队。点地移师时士兵听从旗令，注意把旗插在圈外。战报按人次记录成功避箭。同一名士兵在预警时位于圈内、两箭都避开，这一轮计一次。</p><p>指挥时点「集火」或按 <kbd>G</kbd>，可锁定主将附近的敌人，首领出现后改攻首领。</p><p>首领蓄力时，看上方的招式和倒计时。横屏时，顶端金线越短，下一击就越近。断粮箭分两次落下，第一箭过后还要留意粮车。</p><p>鄱阳湖的连舟火按数字顺序引爆，金色编号是下一击。破招能截断剩下的攻击。虚线圈里的火雨和妖火仍会落下。同一轮落火，每人最多受伤一次。气血条上的条纹预告留在圈内最多会损失的气血。武将名旁出现「危」时，这一击可能让主将退阵。两招重叠时，亲战先用亮起的按键。若落火就在一瞬间，施放绝技的短暂无敌能挡住这一击。集火没有这层保护。</p><p>应天守将使出贯阵枪时，金色折线标出枪路上的士兵。首次攻取应天时，若第一枪瞄准至少三名士兵，亲战会短暂慢放，方便你出招。铁血难度和演武保持原速。用绝技命中正在蓄力的首领即可破招。切入慢速指挥时，武将会保留能命中首领的绝技，切回亲战可手动出招。若已有三名听令友军近身，也可直接下令「集火」破招。破招后，青色倒计时表示首领多受五成伤害的 1.6 秒。首战教学中，单指破招后会短暂慢放，按住普攻立即恢复常速。点普攻或按住 J，原地优先打攻击范围内的首领。若距离不够，点「追击首领」或按 F 可上前锁定，走位即可取消。青色箭尾表示追击箭，须在倒计时结束前命中。战报会列出这段时间内，你亲自操控武将用普攻击中首领的次数和伤害。</p><p>将领抗命时，头像会显示剩余秒数。这时可以换将并切回亲战来接管。积案和误判可能导致抗命、扣兵。可在密报阁安抚将领或收回兵权。密报阁中三条线索有一条是假的，可交叉查证。</p>
- <h3>从乡勇到开国</h3><p>红印为下一场主线，青印通往志怪秘境。完成五场主线回到应天登基。败退保留历练，可重打，已克复的地点可再战。通关后可在「演武台」单挑首领，每名武将分别记录最高星级和最快时间。</p><p>军帐议事时可比较两策对随军人数和士兵攻防的影响。军营会列出在册人数与实际随军人数。招募前先看谁会扣兵，点「查密报」可直达相关案卷。军营里点「武将操练」可先择将查看收益。等级落后的武将多得 27 点历练。战报点「武将来投」可查看新将。出征时点画像更换主将，士兵气血和攻击随之更新。所有已招募武将都会随军。</p><p>战报和出征页可直接修习，主将优先。修习副将不换主将。进「武将」可预览各派及进阶，确认后才修习。二级可定流派，四级且胜两场可选进阶。首次免费，同派换招 15 两，换流派含重选进阶共 20 两。攻城要打破城门，护粮战要保住粮车。脚下见红圈请及时闪避，拾取绿色药包回血。</p><h3>奇珍换装</h3><p>通关志怪支线可得奇珍。在「武将」中选好接收人，再点奇珍预览。两人都有奇珍时，「转赠」将接收人的原装备放回库中，「互换」则把它交给对方。确认前可随时取消。</p><p>主将换装会影响士兵。定风古印最多让士兵按 100 军心计算攻击，不改变舆图上的军心。</p><h3>审案与调兵</h3><p>战前点「查密报」直达扣兵案。查齐三路共需 24 两，可辨出伪证。银两不足可稍后再查，已查的线索会保留。也可提前选判词，核对出战人数和抗命率后再落印。明断任一案可让扣兵归队。急需兵力时可安抚或收回兵符，原案仍可查阅。</p><p>抗命率是将领在一次军令判定中拒绝听令的概率。开战超过 1.5 秒、且该将距上次接令超过 1.5 秒才会判定。抗命持续 5.5 秒，期间不会重复判定。</p></div></div>
+ <h3>从乡勇到开国</h3><p>红印为下一场主线，青印通往志怪秘境。完成五场主线回到应天登基。败退保留历练，可重打，已克复的地点可再战。通关后可在「演武台」单挑首领，每名武将分别记录最高星级和最快时间。</p><p>军帐议事时可比较两策对随军人数和士兵攻防的影响。军营会列出在册人数与实际随军人数。招募前先看谁会扣兵，点「查密报」可直达相关案卷。军营里点「武将操练」可先择将查看收益。等级落后的武将多得 27 点历练。战报点「武将来投」可查看新将。出征时点画像更换主将，士兵气血和攻击随之更新。所有已招募武将都会随军。</p><p>战报和出征页可直接修习，主将优先。修习副将不换主将。进「武将」可预览各派及进阶，确认后才修习。二级可定流派，四级且胜两场可选进阶。首次免费，同派换招 15 两，换流派含重选进阶共 20 两。</p><p>武学预览按当前装备对照修习前后。普攻间隔以未修习时为 100%，数值越小出手越快。「低血首领」指气血不足三成的首领。切换流派会保留各自预选的进阶。点「还原」清除本次预选，确认只结算眼前这一套。士兵属性和战鼓冷却取决于出征主将，战中换将不会改变。</p><p>攻城要打破城门，护粮战要保住粮车。脚下见红圈请及时闪避，拾取绿色药包回血。</p><h3>奇珍换装</h3><p>通关志怪支线可得奇珍。在「武将」中选好接收人，再点奇珍预览。两人都有奇珍时，「转赠」将接收人的原装备放回库中，「互换」则把它交给对方。确认前可随时取消。</p><p>主将换装会影响士兵。定风古印最多让士兵按 100 军心计算攻击，不改变舆图上的军心。</p><h3>审案与调兵</h3><p>战前点「查密报」直达扣兵案。查齐三路共需 24 两，可辨出伪证。银两不足可稍后再查，已查的线索会保留。也可提前选判词，核对出战人数和抗命率后再落印。明断任一案可让扣兵归队。急需兵力时可安抚或收回兵符，原案仍可查阅。</p><p>抗命率是将领在一次军令判定中拒绝听令的概率。开战超过 1.5 秒、且该将距上次接令超过 1.5 秒才会判定。抗命持续 5.5 秒，期间不会重复判定。</p></div></div>
  <div class="actions">${btn(view==='battle'?'pause':'close','我知道了','primary')}</div>`,false,view==='battle'?'pause':'close')
 }
 const coords=[[13.7,57],[30,29],[52,45],[71,29],[87,48],[19,20],[38,68],[73,70]];
@@ -377,13 +377,20 @@ function previewLesson(kind,n){
  if(!h?.open||!['heroes','lesson'].includes(modal)||!Number.isInteger(n))return;
  const first=modal==='heroes',path=kind==='path'?n:first?h.path:lesson.path;
  if(!W.styles[i][path])return;
- const branch=kind==='branch'?n:path===h.path?h.branch:-1;
  if(kind==='branch'&&(!W.branches[path][n]||!W.canStudy(h)))return;
- if(first)lesson={i,oldPath:h.path,oldBranch:h.branch,top:$('.paperbody').scrollTop,from:kind+':'+n};
- Object.assign(lesson,{path,branch});
+ if(first)lesson={i,oldPath:h.path,oldBranch:h.branch,start:path,picks:[],top:$('.paperbody').scrollTop,from:kind+':'+n};
+ if(kind==='branch')lesson.picks[path]=n;
+ lesson.path=path;
+ lesson.branch=lesson.picks[path]??(path===h.path?h.branch:-1);
  renderLesson();
  const button=layer.querySelector('[data-a="'+kind+':'+n+'"]');
  button?.focus({preventScroll:true})
+}
+function resetLesson(){
+ if(modal!=='lesson'||!lesson)return;
+ lesson.picks=[];
+ previewLesson('path',lesson.oldPath<0?lesson.start:lesson.oldPath);
+ $('.paperbody').scrollTop=0
 }
 function returnFromLesson(receipt=''){
  const {i,top,from,path,branch}=lesson;
@@ -400,37 +407,73 @@ function learn(){
  const msg=W.study(s,i,path,branch);
  persist();returnFromLesson(msg);sound('level')
 }
+const artSize=['横扫半径','突斩半宽','箭雨半径','震击半径'];
 function lessonEffects(i,path){
- const base=W.studyStats(s,i,-1),trained=W.studyStats(s,i,path),advanced=W.studyStats(s,i,path,path===2?0:1);
- const reach=['横扫半径','突斩半宽','箭雨半径','震击半径'][i];
+ const trained=W.studyStats(s,i,path),advanced=W.studyStats(s,i,path,path===2?0:1);
+ const reach=artSize[i];
  if(path===0)return ['普攻和绝技对首领的伤害提高 <b>40%</b>',
   '首领气血低于三成时，伤害增至 <b>2.1 倍</b>',
   '每击杀一名敌军，回复 <b>24 气血</b>'];
- if(path===1)return [`普攻间隔 <b>−21%</b>，${reach} <b>${base.splash} → ${trained.splash}</b>`,
+ if(path===1)return [`普攻间隔缩短 <b>21%</b>，${reach}扩大`,
   '闪避重置普攻，绝技剩余冷却 <b>−2 秒</b>',
   `${reach} <b>${trained.splash} → ${advanced.splash}</b><br>绝技冷却 <b>${displayCD(trained.cd)} → ${displayCD(advanced.cd)} 秒</b>`];
  return ['以主将身份出征，部众伤害提高 <b>20%</b>',
   `任主将时，每名部众气血 <b>+${Math.round(advanced.troopHp-trained.troopHp)}</b>${s.heroes[i].gear===0?'（含赤霄战甲）':''}`,
   '任主将时，战鼓冷却 <b>18 → 12 秒</b>']
 }
+// A school card describes its own bonus. These values compare the equipped
+// school and technique directly to the complete selection, including losses.
+function lessonComparison(i,plan){
+ const {after:b,leader,changed}=plan,rows=[];
+ // For the equipped school show its live values, without a hypothetical gain.
+ const a=changed?plan.before:W.studyStats(s,i,-1);
+ function add(label,from,to,unit='',lower=false){
+  if(from===to)return;
+  const kind=!changed?'current':(Number(to)<Number(from))===lower?'gain':'loss';
+  const prefix=changed?from+(unit==='%'?unit:'')+' → ':'';
+  rows.push(`<span class="study-delta ${kind}"><span>${label}</span><b>${prefix}<strong>${to}${unit}</strong></b></span>`)
+ }
+ add('首领伤害',a.anti,b.anti,'倍');
+ if(a.skill===0||b.skill===0)add('低血首领',a.skill===0?2.1:a.anti,b.skill===0?2.1:b.anti,'倍');
+ add('击杀回血',a.skill===1?24:0,b.skill===1?24:0);
+ add('普攻间隔',Math.round(a.tempo*100),Math.round(b.tempo*100),'%',true);
+ add(artSize[i],a.splash,b.splash);
+ add('绝技冷却',displayCD(a.cd),displayCD(b.cd),'秒',true);
+ add('闪避减冷却',a.skill===2?2:0,b.skill===2?2:0,'秒');
+ const personal=rows.length;
+ add('士兵攻击',a.troopDmg.toFixed(1),b.troopDmg.toFixed(1));
+ add('士兵气血',Math.ceil(a.troopHp),Math.ceil(b.troopHp));
+ add('战鼓冷却',a.skill===5?12:18,b.skill===5?12:18,'秒',true);
+ const reserve=!leader&&rows.length>personal;
+ const title=changed?'当前 → 选后':'已修习 · 当前属性';
+ const condition=reserve?`<small>下列属性须由${s.heroes[i].name}领军 · 现由${s.heroes[s.active].name}领军</small>`:'';
+ const group=items=>items.length?`<div class="study-values">${items.join('')}</div>`:'';
+ return `<div class="lesson-compare" aria-live="polite"><div class="study-caption">${title}</div>
+  ${reserve?group(rows.slice(0,personal))+condition+group(rows.slice(personal)):group(rows)}</div>`
+}
 function renderLesson(){
  const {i,path,branch}=lesson,h=s.heroes[i],lv=W.level(h),ready=W.canStudy(h);
- const {allowed,changed,cost,short}=W.studyPlan(s,i,path,branch);
+ const plan=W.studyImpact(s,i,path,branch);
+ const {allowed,changed,cost,short}=plan;
  const school=p=>W.styles[i][p][0],move=(p,b)=>W.branches[p][b][0];
- const current=h.path<0?'尚未修习':school(h.path)+(h.branch<0?'':' · '+move(h.path,h.branch));
+ const current=h.path<0?'尚未修习':school(h.path)+(h.branch<0?'':'·'+move(h.path,h.branch));
  const name=school(path)+(branch<0?'':' · '+move(path,branch));
  const [effect,...moves]=lessonEffects(i,path);
+ if(path===1&&h.path===1)moves[1]=artSize[i]+'再加 <b>42</b>，绝技冷却缩短 <b>1 秒</b>';
+ const rule=h.path===path&&changed?'保留'+school(path)+' · '+(h.branch<0?'加习':'改修')+'进阶招式':effect;
+ const reset=path!==(h.path<0?lesson.start:h.path)||lesson.picks.some((pick,p)=>pick!==(p===h.path?h.branch:-1));
  const lost=changed&&h.path>=0&&h.branch>=0?'将失去「'+move(h.path,h.branch)+'」':'';
  const gate=[lv<4?'升至 4 级':'',h.wins<2?'再胜 '+(2-h.wins)+' 场':''].filter(Boolean).join('、');
- const hint=ready?(path===h.path&&h.branch>=0?'改修 15 两':'免费选一招'):gate+'解锁';
+ const hint=ready?(path===h.path&&h.branch>=0?'改修 15 两':cost?'可同时选一招':'免费选一招'):gate+'解锁';
  const price=lv<2?'2 级解锁流派':!changed?'已修习':short?'还差 '+short+' 两':cost?'确认改修 · '+cost+' 两':'免费修习';
  const balance=cost&&!short?'余银 '+s.silver+' → '+(s.silver-cost)+' 两':short?'余银 '+s.silver+' 两，需 '+cost+' 两':'余银 '+s.silver+' 两';
- dialog('lesson',h.name+' · 武学预览',`<div class="lesson-meta">${face(i)}<div><strong>${lv} 级 · ${h.wins} 胜</strong><small>${i===s.active?'出征主将':'随军副将'}</small></div>
- <div><small>当前武学</small><strong>${current}</strong></div></div>
+ dialog('lesson',h.name+' · 武学预览',`<div class="lesson-meta">${face(i)}<div><strong>${lv}级 · ${h.wins}胜</strong><small>${i===s.active?'出征主将':'随军副将'}</small></div>
+ <div><small>当前武学</small><strong>${current}</strong></div>
+ ${btn('resetLesson','还原','study-reset','title="清除本次预选，回到原有武学"'+(reset?'':' disabled'))}</div>
  <div class="schools">${W.styles[i].map(([title],j)=>btn('path:'+j,
   `${ic(['sword','burst','flag'][j],23)}<b>${title}</b><small>${['专克首领','连招破阵','领兵助战'][j]}</small>`,
   path===j?'selected':'',`aria-pressed="${path===j}"`)).join('')}</div>
- <div class="lesson-effect" aria-live="polite">${effect}</div>
+ <div class="lesson-effect"><div class="school-rule">${rule}</div>${lessonComparison(i,plan)}</div>
  <div class="lesson-head"><b>进阶招式</b><span>${ready?'':ic('lock',15)}${hint}</span></div>
  <div class="techniques">${W.branches[path].map(([title],j)=>btn('branch:'+j,
   `<strong>${title}${branch===j?ic('check',18):''}</strong><small>${moves[j]}</small>`,
@@ -1701,6 +1744,7 @@ function send(action){
   if(modal==='camp')rememberCamp('heroes');
   heroes();break;
  case 'path':case 'branch':previewLesson(a,n);break;
+ case 'resetLesson':resetLesson();break;
  case 'learn':learn();break;
  case 'equip':previewGear(n);break;
  case 'gearMode':switchGearMode(n);break;
