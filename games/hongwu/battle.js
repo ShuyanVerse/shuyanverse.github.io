@@ -27,7 +27,7 @@ function create(s,m,finish,notify,difficulty=1){
  let rainId=0;
  const duel=!!m.duel,gate=!duel&&m.scene==='wall',cart=!duel&&m.id===1;
  if(duel)difficulty=1;
- const report={drums:0,drumHealing:0,medHealing:0,warded:0,breaks:0,followHits:0,followDamage:0,intercepts:0,time:0,issued:0,orders:0,refusals:[],wounded:[],casualties:[],saved:0,kills:0,losses:0,dodges:0,cart:0,performance:s.heroes.map(()=>({used:false,taken:0,damage:0,dodges:0,kills:0,lead:0}))};
+ const report={drums:0,drumHealing:0,medHealing:0,warded:0,breaks:0,followHits:0,followDamage:0,intercepts:0,arrowEscapes:0,time:0,issued:0,orders:0,refusals:[],wounded:[],casualties:[],saved:0,kills:0,losses:0,dodges:0,cart:0,performance:s.heroes.map(()=>({used:false,taken:0,damage:0,dodges:0,kills:0,lead:0}))};
  let time=0,flash=0,shake=0,ready=1,fire=4,wave=0,next=-1,won=null,done=false,command=false,rate=1,order='push',manual=null,meds=duel?1:2,beat=null,drum=0,war=0,parry=0,zoom=1,streak=0,streakCD=0,holding=0,unitId=1,hover=null;
  const resistance=s.heroes.map((h,i)=>h.open&&!duel?Intel.refuse(s,i):0);
  const active=duel?m.hero:s.active,stats=duel?World.duelStats(active):World.stats(s,active);
@@ -276,6 +276,16 @@ function create(s,m,finish,notify,difficulty=1){
  function cartGuarded(){
   return cart&&life(objective)&&zones.some(z=>z.intercepted)
  }
+ // A blocked arrow still threatens the troops. The second impact cannot
+ // hit a soldier who was already struck by this volley.
+ let exposedAtDraw=null;
+ function inVolley(u){
+  return cart&&won===null&&soldier(u)&&zones.some(z=>z.src?.boss&&life(z.src)&&
+    !repeated(u,z.src,time+z.ttl)&&contains(z,u))
+ }
+ function volleyRisk(){
+  return cart&&zones.length?units.filter(inVolley).length:0
+ }
  function escortCount(){
   return cart?units.filter(u=>u.ally&&u.group===0&&life(u)).length:0
  }
@@ -385,6 +395,7 @@ function create(s,m,finish,notify,difficulty=1){
   zones.push({x:p.x,y:p.y,r:rad,ttl:delay,max:delay,dmg,src:u,...more});
  }
  function clearCast(u){
+  if(cart&&u.boss)exposedAtDraw=null;
   for(let i=zones.length-1;i>=0;i--)if(zones[i].src===u)zones.splice(i,1);
   u.cast=''
  }
@@ -424,7 +435,8 @@ function create(s,m,finish,notify,difficulty=1){
   if(m.id===1){
    circle(p,107);
    const target=life(objective)?objective:start;
-   zone(u,target,92,damage*.62,delay+.4,{wagon:cart});u.hold+=.4
+   zone(u,target,92,damage*.62,delay+.4,{wagon:cart});u.hold+=.4;
+   if(cart)exposedAtDraw=new Set(units.filter(inVolley))
   }
   if(m.id===2)line(525,83);
   if(m.id===3){
@@ -483,9 +495,16 @@ function create(s,m,finish,notify,difficulty=1){
    if(z.intercepted&&u===objective&&life(u)){
     report.intercepts++;u.blockedAt=time;
     Fx.emit('arrowhit',u.x,u.y-62,1,'#91fff2');Fx.sound('order');
-    event('截下断粮箭');continue
+    event('已替粮车截箭');continue
    }
+   if(boss&&exposedAtDraw)exposedAtDraw.delete(u);
    receive(boss,u,z.dmg,true,true)
+  }
+  // Only credit soldiers who were in danger at the start, survived both
+  // impacts untouched by the volley, and actually saw the second arrow land.
+  if(z.wagon&&exposedAtDraw){
+   for(const u of exposedAtDraw)if(life(u))report.arrowEscapes++;
+   exposedAtDraw=null
   }
  }
  function moveInput(){
@@ -645,18 +664,18 @@ function create(s,m,finish,notify,difficulty=1){
   return count
  }
  // Only redirect the next ordinary step. A safe pin gives the column time to
- // skirt the fire. An explicit order into the flames still takes priority.
+ // skirt the fire. Neither fire nor arrows override a pin in the blast.
  const headings=Array.from({length:12},(_,i)=>[Math.cos(i*Math.PI/6),Math.sin(i*Math.PI/6)]);
- function skirtFire(u,dt,rain,speed=u.speed,goal=null){
+ function skirtZones(u,dt,areas,speed=u.speed,goal=null,warning=.42){
   const directed=order==='point'||order==='hold'&&!cart;
-  const ttl=rain[0].ttl;
-  if(!goal&&(ttl>(directed?1.1:.42)||directed&&rain.some(z=>contains(z,player.pos))))return;
+  const ttl=areas[0].ttl;
+  if(!goal&&(ttl>(directed?1.1:warning)||directed&&areas.some(z=>contains(z,player.pos))))return;
   const x=u.x-u.vx*dt,y=u.y-u.vy*dt;
   const remaining=goal?Math.hypot(x-goal.x,y-goal.y)/speed:Infinity;
   const horizon=Math.max(dt,Math.min(ttl,.45,remaining)),reach=speed*horizon;
   function clearance(a,b){
    let d=Infinity;
-   for(const z of rain)d=Math.min(d,Math.hypot(a-z.x,(b-z.y)*1.15)-z.r);
+   for(const z of areas)d=Math.min(d,Math.hypot(a-z.x,(b-z.y)*1.15)-z.r);
    return d
   }
   const current=clearance(x,y);
@@ -671,7 +690,7 @@ function create(s,m,finish,notify,difficulty=1){
    const a=C(x+hx*reach,43,1237),b=C(y+hy*reach,197,604);
    const gap=clearance(a,b);
    const advance=((a-x)*u.vx+(b-y)*u.vy)/(pace||1);
-   const danger=zones.some(z=>z.src&&z.ttl<=ttl+.25&&contains(z,{x:a,y:b}));
+   const danger=!cart&&zones.some(z=>z.src&&z.ttl<=ttl+.25&&contains(z,{x:a,y:b}));
    // Keep the same side of a circle when two tangents score nearly alike.
    const bias=u.evadeAt>=time-.09?(hx*u.evadeX+hy*u.evadeY)*18:0;
    const score=Math.min(buffer,gap)*5+advance+bias-(danger?reach:0);
@@ -773,7 +792,7 @@ function create(s,m,finish,notify,difficulty=1){
    if(leader)detour=null;
    const dodgeFire=walking&&(!leader||rain.some(z=>contains(z,u)));
    stride(u,goal.x,goal.y,speed,dt,leader?3:8);
-   if(dodgeFire)skirtFire(u,dt,rain,speed,goal)
+   if(dodgeFire)skirtZones(u,dt,rain,speed,goal)
   }
   if(v)swing(u,v,enemies,false);
   return true
@@ -1014,6 +1033,12 @@ function create(s,m,finish,notify,difficulty=1){
    }
   }
   const rain=zones.length?zones.filter(z=>!z.src):null;
+  // The same footwork works against the two arrows. A shield or a guard
+  // order gives an earlier signal to scatter. A map pin takes precedence.
+  const arrows=cart&&order!=='point'&&zones.length?zones.filter(z=>z.src?.boss&&life(z.src)):null;
+  const scatter=arrows?.length&&(order==='hold'||arrows.some(z=>z.intercepted));
+  const hazards=arrows?.length?arrows:rain;
+  const warning=scatter ? .88 : .42;
   // When standing at the very edge of a ready art, let the crowd yield
   // the last fraction of a step. Actual movement and hit geometry stay live.
   const braced=!command&&!manual&&general.cd<=0&&!general.dash&&foes.find(e=>e.cast&&inReach(general,general,e));
@@ -1031,8 +1056,8 @@ function create(s,m,finish,notify,difficulty=1){
    else{
     const face=u.face;
     auto(u,dt,(u.ally?foes:ours).filter(life),rain);
-    if(rain?.length&&soldier(u)&&u.hold<=0){
-     skirtFire(u,dt,rain);
+    if(hazards?.length&&soldier(u)&&u.hold<=0){
+     skirtZones(u,dt,hazards,u.speed,null,warning);
      // Don't flip back on every stride during a detour. Attacks turn immediately.
      if(face!==u.face&&u.attack<.99){
       if(u.lastTurn>time-.14)u.face=face;
@@ -1069,8 +1094,8 @@ function create(s,m,finish,notify,difficulty=1){
      if(!stay||u!==general){u.x+=wx*(1+bias);u.y+=wy*(1+bias)}
      if(!stay||v!==general){v.x-=wx*(1-bias);v.y-=wy*(1-bias)}
      // An earlier unit can get pushed off the field after its own turn.
-     // Keep the fire check and escape plan on reachable ground.
-     if(rain?.length&&soldier(v)){v.x=C(v.x,43,1237);v.y=C(v.y,197,604)}
+     // Keep hazard checks and the escape plan on reachable ground.
+     if(hazards?.length&&soldier(v)){v.x=C(v.x,43,1237);v.y=C(v.y,197,604)}
     }
    }
    u.x=C(u.x,43,1237);u.y=C(u.y,197,604);
@@ -1090,7 +1115,7 @@ function create(s,m,finish,notify,difficulty=1){
   else if(!party.some(life)||cart&&!life(objective))resolve(false);
   else if(duel&&time>=m.limit-1e-8){report.timeout=true;resolve(false)}
  }
- Fx.clear();return {s,m,units,party,bolts,strokes,zones,loot,labels,keys,player,report,medicineGain,artPreview,canCounter,breakOptions,fireOrder,canIntercept,cartThreat,cartGuarded,escortCount,cartAlert,reliefTarget,raider,chaseBoss,nearby,focusTarget,formation,fireRisk,inFire,lanceRisk,inLance,escapeGuide,waiting,action,pick,point,dispatch,tick,objective,
+ Fx.clear();return {s,m,units,party,bolts,strokes,zones,loot,labels,keys,player,report,medicineGain,artPreview,canCounter,breakOptions,fireOrder,canIntercept,cartThreat,cartGuarded,escortCount,cartAlert,reliefTarget,raider,chaseBoss,nearby,focusTarget,formation,fireRisk,inFire,lanceRisk,inLance,volleyRisk,inVolley,escapeGuide,waiting,action,pick,point,dispatch,tick,objective,
   get view(){return {time,takeoverAt,flash,shake,ready,fire,wave,next,won,done,command,rate,order,manual,meds,beat,drum,war,streak,general,gate,cart}}}
 }
 return {create,contains,canHeal,openingTime}

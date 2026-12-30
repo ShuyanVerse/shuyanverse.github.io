@@ -1027,6 +1027,7 @@ function battlefield(canvas,battle,image){
   if(v.cart)for(const h of b.zones)if(h.src?.boss)volley(h,t);
   Fx.draw(c,dt);
   if(v.command&&b.zones.some(z=>!z.src))troopMarks(list,g,b.inFire);
+  if(v.cart&&b.zones.length)troopMarks(list,g,b.inVolley);
   if(b.m.id===2&&!b.m.duel&&b.zones.length)troopMarks(list,g,b.inLance);
   if(selected)revealSelected(danger);
   const guide=b.escapeGuide();
