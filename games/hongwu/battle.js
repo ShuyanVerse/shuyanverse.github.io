@@ -36,6 +36,8 @@ function create(s,m,finish,notify,difficulty=1,practice=null){
  let time=0,flash=0,shake=0,ready=1,fire=4,wave=0,next=-1,won=null,done=false,command=false,rate=1,order='push',manual=null,meds=duel?1:2,beat=null,drum=0,war=0,parry=0,zoom=1,streak=0,streakCD=0,holding=0,unitId=1,hover=null;
  const lake=m.id===3&&!duel;
  if(lake){report.rainHits=0;report.rainEscapes=0}
+ const pool=m.id===7&&!duel;
+ if(pool)report.tides=[];
  const resistance=s.heroes.map((h,i)=>h.open&&!duel?Intel.refuse(s,i):0);
  const active=duel?m.hero:s.active,stats=duel?World.duelStats(active):World.stats(s,active);
  if(practice||!duel&&m.id===0&&!s.wins[0]&&active===0)report.axe={hits:0,damage:0,cooling:0};
@@ -286,10 +288,10 @@ function create(s,m,finish,notify,difficulty=1,practice=null){
   // In slow orders keep the direct counter visible when it can save both.
   const rescue=!!(command&&rate<1&&options.near&&loss>0&&loss>=general.hp&&
    fire.ttl<=artImmunity-.04&&canHitCast(boss,general));
-  // Repeat a standing focus order without switching cameras. Leave a
-  // personal counter, urgent roll or already buffered action in charge.
-  const repeatFocus=lake&&order==='focus'&&options.canFocus&&!first&&
-   life(general)&&!pendingRoll&&!pendingArt;
+  // In the pool a grouped squad can be ordered to break the next impact.
+  // Keep the personal counter, urgent roll and already buffered actions first.
+  const repeatFocus=options.canFocus&&!first&&life(general)&&!pendingRoll&&!pendingArt&&
+   (lake&&order==='focus'||pool&&order==='group'&&!fire&&!general.dash&&tideRisk()>0);
   return {fire,first,loss,rescue,repeatFocus}
  }
  // Both impacts can cover the cart. Show the next damaging hit, including
@@ -464,7 +466,25 @@ function create(s,m,finish,notify,difficulty=1,practice=null){
   return !!z?.lanceRanks&&!z.scatter&&!command&&life(general)&&general.dodge<=0&&general.dash<=0&&
    order!=='point'&&order!=='hold'&&z.ttl>lanceWarning&&contains(z,general)&&lanceRisk()>0
  }
+ // The warning, the marks and the receipt refer to the SAME next hit.
+ // The outer ring is visible before the shock but is not yet live.
+ function nextTide(){
+  return pool&&won===null&&zones.find(z=>z.tide&&life(z.src))
+ }
+ function inTide(u){
+  const z=nextTide();
+  return !!z&&soldier(u)&&contains(z,u)
+ }
+ function tideRisk(){
+  const z=nextTide();
+  if(!z)return 0;
+  let n=0;
+  for(const u of units)if(soldier(u)&&contains(z,u))n++;
+  return n
+ }
  function interrupt(u){
+  const wave=nextTide();
+  if(wave&&wave.src===u)report.tides.push({phase:wave.tide,time,stopped:true,risk:tideRisk()});
   const atRisk=lanceRisk();
   if(atRisk){
    report.lanceCover=Math.max(report.lanceCover||0,atRisk);
@@ -590,6 +610,7 @@ function create(s,m,finish,notify,difficulty=1,practice=null){
   Fx.sound('burst');shake=6;
   if(z.from)Fx.emit('burst',(z.from.x+z.x)/2,(z.from.y+z.y)/2);
   let escaped=0;
+  const tally=pool&&z.tide?{phase:z.tide,time,hits:0,losses:0}:null;
   for(const u of ours){
    if(!contains(z,u)){
     // Only a resolved threat counts. An interrupted cast never enters impact().
@@ -611,8 +632,14 @@ function create(s,m,finish,notify,difficulty=1,practice=null){
     event('已替粮车截箭');continue
    }
    if(boss&&exposedAtDraw)exposedAtDraw.delete(u);
-   receive(boss,u,z.dmg,true,true)
+   const before=tally&&soldier(u)?u.hp:0;
+   receive(boss,u,z.dmg,true,true);
+   if(before&&u.hp<before){
+    tally.hits++;
+    if(!life(u))tally.losses++
+   }
   }
+  if(tally)report.tides.push(tally);
   if(escaped){
    report.lanceEscapes+=escaped;
    event(escaped+' 名士兵避开贯阵枪')
@@ -1284,7 +1311,7 @@ function create(s,m,finish,notify,difficulty=1,practice=null){
   }
   if(k==='KeyG'){
    // Recheck at contact. The cast may have ended since the last paint.
-   const boss=focusTarget();
+   const boss=pool&&order==='group'?nextTide()?.src:focusTarget();
    if(boss?.cast&&fireOrder(boss,breakOptions(boss)).repeatFocus)issueOrder('focus');
    return
   }
@@ -1509,7 +1536,7 @@ function create(s,m,finish,notify,difficulty=1,practice=null){
   else windup(boss,general)
  }
  Fx.clear();return {s,m,units,party,openingRanks,bolts,strokes,zones,loot,labels,keys,player,report,medicineGain,artPreview,canCounter,breakOptions,fireOrder,canIntercept,cartThreat,cartGuarded,escortCount,cartAlert,reliefTarget,raider,chaseBoss,nearby,focusTarget,formation,fireRisk,inFire,lanceRisk,inLance,canLeadRoll,volleyRisk,inVolley,escapeGuide,waiting,action,pick,point,movePin,dispatch,tick,objective,
-  canRiposte,threatened,inCut,rollBounds,cancelRoll,canQueueRoll,cancelArt,canQueueArt,focusCount,refusalNote,support,get view(){return {time,takeoverAt,flash,shake,ready,fire,wave,next,won,done,command,rate,order,manual,meds,beat,drum,war,streak,general,gate,cart,rollQueued:!!pendingRoll,artQueued:!!pendingArt}}}
+  canRiposte,threatened,inCut,inTide,tideRisk,rollBounds,cancelRoll,canQueueRoll,cancelArt,canQueueArt,focusCount,refusalNote,support,get view(){return {time,takeoverAt,flash,shake,ready,fire,wave,next,won,done,command,rate,order,manual,meds,beat,drum,war,streak,general,gate,cart,rollQueued:!!pendingRoll,artQueued:!!pendingArt}}}
 }
 return {create,axePractice,contains,distanceToAxis,canHeal,openingTime}
 })();

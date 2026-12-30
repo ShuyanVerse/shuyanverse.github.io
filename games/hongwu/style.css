@@ -1159,6 +1159,20 @@ button.primary:not(:disabled):hover{filter:brightness(1.18);border-color:#f5d29b
 .muster-caption{justify-content:space-between;color:#f7dfa6;border-top:1px solid #dcc18a30;margin-top:10px;padding-block:8px 5px}
 .muster-caption span{color:#c7c7b5;font-size:13px}
 .rain-tally{container:rain / inline-size}
+.tide-log{container:tides / inline-size;font-size:14px;font-variant-numeric:tabular-nums}
+.tide-log .muster-caption{flex-wrap:wrap;gap:2px 8px}
+.tide-log ol{list-style:none;margin:0;padding:0;background:#0a1413a6}
+.tide-log li{display:grid;grid-template-columns:1fr .86fr 1.24fr 1.24fr;align-items:center;gap:3px;padding:7px 10px;border-left:3px solid #bc9961;color:#efe3c8}
+.tide-log li+li{border-top:1px solid #debd8529}
+.tide-log li span:first-child{color:#c8c7bb}
+.tide-log li>:nth-child(n+3){text-align:right}
+.tide-log .lost{border-left-color:#e88d70;background:linear-gradient(90deg,transparent,#8e301c33)}
+.tide-log .lost strong{color:#ffb193}
+.tide-log .stopped{border-left-color:#78c9aa;background:linear-gradient(90deg,transparent,#23755b38)}
+.tide-log .stopped strong{color:#94e2bd}
+@container tides (max-width:312px){
+ .tide-log li{grid-template-columns:auto auto 1fr auto;gap:8px;padding:7px 6px;font-size:13px}
+}
 .rain-tally .muster-caption{flex-wrap:wrap;gap:3px 8px}
 .rain-counts{display:grid;grid-template-columns:repeat(3,1fr);padding:7px 0;background:#07141480;border-block:1px solid #e3c79024;color:#ddd6c2;font-size:13px;text-align:center}
 .rain-counts span+span{border-left:1px solid #e3c79033}
@@ -1611,6 +1625,14 @@ button.primary:not(:disabled):hover{filter:brightness(1.18);border-color:#f5d29b
  #cue:is(.lance,.relief,.rain-alert,.arrow-risk,.blade-risk){left:50%;max-width:94%;font-size:clamp(12px,3.5vw,16px)}
 }
 
+/* Leave a gap below the boss clock, including on short landscape screens. */
+@media (aspect-ratio>6/5),(orientation:landscape) and (max-height:299px){
+ @container (max-width:760px){
+  .theatre:not(.single) .stage #cue.tide-risk:is(.rain-alert,.blade-risk){
+   top:max(46px,calc(14% + 14px));left:50%;max-width:74%;padding-inline:6px
+  }
+ }
+}
 /* A decree compares deployable soldiers, not the whole register. */
 .forecast{white-space:nowrap;font-variant-numeric:tabular-nums}
 .forecast.gain b{color:#97ebc6}

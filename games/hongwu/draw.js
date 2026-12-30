@@ -515,12 +515,22 @@ function battlefield(canvas,battle,image){
  // slow motion and pause. They finish exactly at the advertised point of impact.
  // A short chevron at each threatened soldier's feet, visible even when
  // the rank in front obscures their body. Never cover a leader's marker.
- function troopMarks(list,g,threatened){
+ function troopMarks(list,g,threatened,tide=false){
   c.save();
   c.lineJoin='round';c.lineCap='round';
   for(const u of list){
    if(!threatened(u)||Math.abs(g.x-u.x)<34&&u.y-g.y>-109&&u.y-g.y<25)continue;
    const x=u.x,y=u.y+7,w=compact?10:8;
+   if(tide){
+    // A separate diamond clears the fire chevron on the command map.
+    const cy=y+12;
+    c.beginPath();c.moveTo(x,cy-w);c.lineTo(x+w*.84,cy);
+    c.lineTo(x,cy+w);c.lineTo(x-w*.84,cy);c.closePath();
+    c.lineWidth=compact?5:4;c.strokeStyle='#3c1310';c.stroke();
+    c.fillStyle='#ffdb63';c.fill();
+    c.beginPath();c.moveTo(x,cy-w*.42);c.lineTo(x,cy+w*.4);
+    c.lineWidth=2.8;c.stroke();continue
+   }
    c.beginPath();c.moveTo(x-w,y);c.lineTo(x,y+w*.6);c.lineTo(x+w,y);
    c.strokeStyle='#691920';c.lineWidth=compact?10:8;c.stroke();
    c.strokeStyle='#fff1a6';c.lineWidth=compact?5:4;c.stroke()
@@ -1205,6 +1215,7 @@ function battlefield(canvas,battle,image){
   if(v.cart&&b.zones.length)troopMarks(list,g,b.inVolley);
   if(b.m.id===2&&!b.m.duel&&b.zones.length)troopMarks(list,g,b.inLance);
   if(b.m.id===4&&b.zones.length)troopMarks(list,g,b.inCut);
+  if(b.m.id===7&&!b.m.duel&&b.zones.some(z=>z.tide))troopMarks(list,g,b.inTide,true);
   if(selected)revealSelected(danger);
   const guide=b.escapeGuide();
   placed.length=0;

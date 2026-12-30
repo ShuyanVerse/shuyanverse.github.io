@@ -265,6 +265,7 @@ function guidePage(i,touch,mission){
    section('看准范围','绝技就绪后，地面虚线标出攻击范围。横扫、突斩和箭雨会显示可击中的目标数。没有目标时不耗绝技，也不会获得短暂无敌。护阵显示可保护的人数，包含自己。「护车」表示粮车也在范围内。截箭和破招优先显示。'),
    section('荒祠虎啸','山君扑下时，整条红色区域都会受到攻击。侧闪后'+attack+'，山君落地收势的 0.6 秒内，武将会优先反击附近的山君。走位或点敌可自行选择目标。'),
    section('玄潭蛟影','伏渊兽先震地，0.7 秒后外浪扑来。先闪出小红圈，接着按住普攻，震地后主将会朝近的一侧避浪。若已在大圈外，等外浪过去再追。拖动或按方向键能自己走位。随军士兵会跟着躲浪，驻守和定点军令优先。紫色虚线是妖火，破招也不能打散。'),
+   section('叠浪中救兵','士兵脚下的金菱标出下一击的危险位置。妖火和叠浪分开计数，同一人可能两边都在。主将能破招就'+input('点亮起的绝技','按 Q')+'。队伍执行集结令时，若绝技暂时无法破招，至少三人靠近首领且有士兵遇险，看到「集火破招」就能'+input('点它','按 G ')+'改下集火令。震地前破招能拦下两击，震地后仍可拦下外浪。'),
    section('古寺残钟','幽灯阵只烧红环，青色阵心和大圈外都安全。身在红环时，松开方向，闪避键会标出「入阵」或「出阵」。按住方向可自己选落点。近战追击伥鬼时会走到阵心。弓手点伥鬼脚下的青圈可边射边靠近，点上身可锁定远射。走过去需要时间，来不及时优先破招或闪避。火环落下后，伥鬼收灯 0.6 秒。弓手可趁机退开，躲开接下来的近身攻击。'),
    section('闪避后继续追击','松开方向时，闪避会尽量避开追兵和弓手。近战武将还有一半以上气血且正在连打时，会保持攻势。'+attack+'时，武将会等这招落下后再追击，期间仍能攻击和走位。单指点闪避后，按回普攻也会等。想马上追击可松开再按。'));
  case 2:
@@ -1374,6 +1375,19 @@ function drumAdvice(group,touch,bossRally,cart){
   (touch?'点「战场指挥」':'按 Tab 进入指挥')+'，用「'+(cart?'守粮':'固守')+'」减伤两成。'];
  return ['留鼓迎敌',note+'若前几波守得住，等首领近身再'+beat+'，让七秒振奋赶上交锋。']
 }
+function tideReport(entries){
+ if(!entries?.length)return '';
+ const stopped=entries.some(a=>a.stopped);
+ return `<section class="tide-log">
+  <div class="muster-caption"><b>叠浪复盘</b><span>只计士兵 · 妖火另计</span></div>
+  <ol>${entries.map(a=>`<li class="${a.stopped?'stopped':a.losses?'lost':''}">
+   <span>${a.time.toFixed(2)} 秒</span><b>${a.phase==='shock'?'震地':'外浪'}</b>
+   ${a.stopped?`<strong>已破招</strong><span>圈内 ${a.risk} 人</span>`:
+    `<span>受击 ${a.hits} 人</span><strong>退阵 ${a.losses} 人</strong>`}
+  </li>`).join('')}</ol>
+  <p>退阵人数已计入受击。${stopped?'圈内人数按破招瞬间的站位统计。':''}</p>
+ </section>`
+}
 function musterReport(m,r,t){
  const sources={special:W.tactics[m.id][0],boss:m.boss+'普攻',fire:m.id===3?'火雨':'妖火',archer:'敌军弓手',bandit:'刀兵',guard:'盾兵',wolf:'狼群',other:'其他攻击'};
  const totals=new Map(),waves=Array(m.waves).fill(0);
@@ -1388,6 +1402,7 @@ function musterReport(m,r,t){
  const touch=navigator.maxTouchPoints>0,command=touch?'点「战场指挥」':'按 Tab 进入指挥';
  const [tip,hint]=source==='fire'?['向圈外移师',sources.fire+'落下前，'+command+'，点离队伍最近的圈外空地移师。落火后点「出击」恢复进攻。']:
   source==='special'&&m.id===1?['守粮避箭','截箭只护粮车。校尉拉弓前，'+command+'，点「守粮」让士兵提前散开，全军减伤两成。主将能打到校尉时，用绝技破招能打断余下的箭。']:
+  source==='special'&&m.id===7&&r.tides?.length?['打断叠浪','震地前'+(touch?'点亮起的绝技':'按 Q ')+'破招能拦下两击。震地后还有 0.7 秒能拦外浪。集结时看到「集火破招」，可'+(touch?'点它':'按 G ')+'改下集火令。妖火仍要躲。']:
   source==='special'?['集火破招','首领蓄力时，'+command+'。等三人近身，'+(touch?'点「集火」':'按 G 集火')+'破招。抗命者不计入人数。'+(m.id===2?'亲战时若来不及破招，看到「带队闪避」就'+(touch?'点它':'按空格')+'，士兵会提早散开。':'')]:
   source==='archer'?['先攻后排','亲战时点后排弓手，主将会追击。移动可解除锁定。']:
   source==='boss'?drumAdvice(drum?.boss,touch,r.bossRally,m.id===1):
@@ -1410,6 +1425,7 @@ function musterReport(m,r,t){
     <div class="rain-counts"><span><em>避开</em><b>${r.rainEscapes||0}</b>人次</span><span><em>受击</em><b>${r.rainHits||0}</b>人次</span><span><em>退阵</em><b>${totals.get('fire')||0}</b>人</span></div>
     <p>同一轮每人只记一次。因火雨退阵也计入受击。</p>
    </section>`:''}
+   ${m.id===7&&!m.duel?tideReport(r.tides):''}
    ${drum?.html||''}
   </div></details>
   ${r.wounded?.length?`<div class="injuries">负伤退阵　${r.wounded.map(esc).join('、')}<span>下场可出战</span></div>`:''}`
@@ -1646,6 +1662,8 @@ function fight(m=W.missions[selected]){
  let lanceLesson=m.id===2&&!m.duel&&!s.wins[2]&&prefs.diff!==2;
  let breachUntil=0;
  const convoy=m.id===1&&!m.duel;
+ const pool=m.id===7&&!m.duel;
+ const fieldFocus=(m.id===3||pool)&&!m.duel;
  const commandButtons=btn('push','出击')+btn('group','集结')+
   (convoy?btn('hold','<span>守粮</span><span class="order-note">减两成</span>','supply-order','aria-label="守粮，全军与粮车减伤两成" title="全军与粮车减伤两成，改令即撤"'):btn('hold','固守'))+
   btn('focus',convoy?'<span>集火</span><span class="order-note"></span>':'集火',convoy?'supply-order':'','aria-keyshortcuts="G" title="集火 · G"');
@@ -1668,7 +1686,7 @@ function fight(m=W.missions[selected]){
  <div class="orders strip" hidden>${commandButtons}</div>
  </div><div class="hintline"></div>
  ${m.duel?'':btn('KeyF','','chase-key'+(m.id===1?' chase-archer':''),'hidden aria-keyshortcuts="F"')}
- ${m.id===3&&!m.duel?btn('KeyG',ic('flag',18)+'集火破招<span></span><kbd>G</kbd>','chase-key quick-focus','hidden aria-keyshortcuts="G"'):''}
+ ${fieldFocus?btn('KeyG',ic('flag',18)+'集火破招<span></span><kbd>G</kbd>','chase-key quick-focus','hidden aria-keyshortcuts="G"'):''}
  ${m.duel?'':btn('KeyV',ic('flag',18)+'向我集结<span></span><kbd>V</kbd>','chase-key recall','hidden aria-keyshortcuts="V" title="撤销移师，命队友向主将集结"')+
   '<div class="chase-key arrivals" hidden>'+ic('flag',18)+'<b></b><span></span></div>'}
  </div></section>`;
@@ -1761,6 +1779,11 @@ function fight(m=W.missions[selected]){
  b.input=(k,keyboard=false)=>{
   if(b.view.won!==null)return;
   if(k==='KeyV'&&(!recall||recall.hidden||offeredPin!==b.player.pos||offeredHero!==b.view.general||!b.support()?.canCall))return;
+  if(k==='KeyG'&&pool&&!b.view.command){
+   const boss=focusWave?.src;
+   if(quickKey.hidden||!boss?.cast||focusLeader!==b.view.general||!b.zones.includes(focusWave)||
+      !b.fireOrder(boss,b.breakOptions(boss)).repeatFocus)return
+  }
   // A disabled drum is not a new order. Keep relay protection and queued inputs.
   if(k==='KeyE'&&(m.duel||b.view.drum>0))return;
   if(k==='Space'){
@@ -1897,7 +1920,8 @@ function fight(m=W.missions[selected]){
  let prev=-1,prevMode=null;
  const bossBar=$('#bossLife'),hp=$('#hpfill'),info=$('#bhealth'),goal=$('#goal'),cue=$('#cue'),hint=$('.hintline');
  const chase=$('.chase-key'),modeKey=$('.changemode');
- const quickKey=m.id===3&&!m.duel?$('.quick-focus'):null;
+ const quickKey=fieldFocus?$('.quick-focus'):null;
+ let focusWave=null,focusLeader=null;
  const recall=m.duel?null:$('.recall'),arrivals=m.duel?null:$('.arrivals');
  let offeredPin=null,offeredHero=null,inbound=null,bearing=null;
  function supportHUD(v,free){
@@ -2177,6 +2201,8 @@ function fight(m=W.missions[selected]){
   const {count,near,counter,other,canFocus,returnArt,returnCover}=options;
   const {fire,first:fireFirst,loss,rescue:saveBoth,repeatFocus}=b.fireOrder(boss,options);
   const shock=next?.tide==='shock';
+  const tideCount=pool&&next?.tide?b.tideRisk():0;
+  const tideName=shock?'震地':'外浪';
   const tide=next?.tide&&!finished&&!v.command?(shock?b.zones.find(z=>z.first===next):next):null;
   const distance=tide?Battle.distanceToAxis(tide,g):0;
   const far=tide&&distance>=tide.r;
@@ -2188,8 +2214,10 @@ function fight(m=W.missions[selected]){
   // player the next step above the crowd and the two separate clocks.
   const returning=tide&&b.player.tide===tide&&b.waiting();
   const steerTide=tide&&(returning||b.player.pursuit||v.manual||b.player.stick||movement.some(k=>b.keys.has(k)));
-  write(heading,steerTide?footing:(resting?'收灯 '+tenths(boss.hold)+'秒':side||(recovering?'山君收势 '+tenths(boss.hold)+'秒':opening?'破招 '+remaining+'秒 增伤50%':boss?.cast?boss.name+(v.cart||cut?' · '+boss.cast:''):
-    alarm?alarm.count+' 人攻车':clearing?'护住粮车':m.duel?m.boss:m.name)));
+  const tideOrder=pool&&boss?.cast&&!v.command&&(repeatFocus?'集火救兵':
+   now<cueUntil&&receipt.endsWith('未破招')?'集火未破招':'');
+  write(heading,tideOrder|| (steerTide?footing:(resting?'收灯 '+tenths(boss.hold)+'秒':side||(recovering?'山君收势 '+tenths(boss.hold)+'秒':opening?'破招 '+remaining+'秒 增伤50%':boss?.cast?boss.name+(v.cart||cut?' · '+boss.cast:''):
+    alarm?alarm.count+' 人攻车':clearing?'护住粮车':m.duel?m.boss:m.name))));
   if(next){
    if(receipt==='首领现身 · '+boss.name)cueUntil=0;
    aim.style.setProperty('--windup',String(Math.max(0,next.ttl/next.max)))
@@ -2206,6 +2234,7 @@ function fight(m=W.missions[selected]){
   const phase=next?.salvo?' '+next.salvo+'/3':m.id===7&&next?(next.inner?' 外环':' 震地'):'';
   const attack=cut?(cut==='fan'?'扇形三刀':cut==='outer'?'外环 1/2':'内圈 2/2'):
    v.cart?(next?.wagon?'第二箭':'第一箭'):(boss?.cast||'')+phase;
+  const exposed=v.won===null?b.fireRisk():0;
   const status=boss?.cast?(teaching?'慢放 · ':'')+attack+'　'+Math.max(.1,nextHit).toFixed(1)+' 秒':boss?boss.name+'　'+Math.ceil(boss.hp/boss.max*100)+'%':'';
   const lostStar=m.duel&&sprintLoss(m,b.report,v.time);
   const fastDuel=m.duel&&!lostStar&&v.meds>0;
@@ -2317,7 +2346,6 @@ function fight(m=W.missions[selected]){
   const helpCart=warnCart&&relief&&v.manual?.target!==relief&&!b.player.stick&&!movement.some(k=>b.keys.has(k));
   const offerHold=warnCart&&!defending&&!helpCart;
   const blockReady=!v.command&&!counter&&cover&&(!other||inDanger);
-  const exposed=v.won===null?b.fireRisk():0;
   const rally=exposed>0&&!v.command&&!inDanger&&!counter&&!other&&!canFocus&&!boss?.cast&&!(g.hp/g.max<.32&&v.meds);
   const backToArt=returnArt&&!fireFirst;
   const keepGuard=defending&&backToArt;
@@ -2328,7 +2356,7 @@ function fight(m=W.missions[selected]){
   if(modeKey){
    modeKey.classList.toggle('rally-call',offerFocus||offerHold||rally||saveBoth||keepGuard||returnCover||!!(v.command&&alarm&&defending&&v.rate<=.1&&!boss?.cast));
    // Keep the regular label in the layout so the button never moves under a finger.
-   const callout=repeatFocus?(touch?'战场指挥\n可点集火':'指挥 Tab\nG 可破招'):
+   const callout=repeatFocus?(pool?(touch?'战场指挥\n集结中':'指挥 Tab\n集结中'):touch?'战场指挥\n可点集火':'指挥 Tab\nG 可破招'):
     offerFocus?(touch?'战场指挥\n再点集火':'指挥 Tab\n再按 G 破招'):
     offerHold?(touch?'战场指挥\n再点守粮':'指挥 Tab\n再点守粮'):'';
    const active=!v.command&&!finished&&!callout&&standingOrder(v);
@@ -2458,7 +2486,8 @@ function fight(m=W.missions[selected]){
    if(inside&&exit===swordHelp)hint.classList.add('escaped')
   }
   let tideHelp='';
-  if(tide&&!needsMed&&!v.artQueued&&!v.rollQueued&&!fire){
+  if(tide&&!needsMed&&!v.artQueued&&!v.rollQueued&&!fire&&
+     !(tideCount&&!inDanger&&(counter||canFocus||other))){
    const hold=touch?'长按普攻':'按住 J';
    if(returning){
     const held=b.keys.has('KeyJ')||b.keys.has('mouse');
@@ -2541,9 +2570,17 @@ function fight(m=W.missions[selected]){
   hint.classList.toggle('flag-tip',v.command&&advice.includes('拖旗'));
   write(hint,advice);
   if(quickKey){
+   focusWave=pool&&repeatFocus?next:null;
+   focusLeader=focusWave?g:null;
    if(hint.hidden!==!!repeatFocus)hint.hidden=!!repeatFocus;
    if(quickKey.hidden===!!repeatFocus)quickKey.hidden=!repeatFocus;
-   if(repeatFocus)write(quickKey.querySelector('span'),count+' 人近身')
+   if(repeatFocus){
+    write(quickKey.querySelector('span'),count+' 人近身');
+    if(pool){
+     const label='集火破招，改集结为集火，'+count+' 人近身，'+tideName+'范围内有 '+tideCount+' 名士兵';
+     if(quickKey.getAttribute('aria-label')!==label)quickKey.setAttribute('aria-label',label)
+    }
+   }
   }
   hint.classList.toggle('arrow-count',!!arrowCount&&!!counterText&&advice===counterText);
   drumKey?.classList.toggle('drum-call',!!beatHint&&advice===beatHint);
@@ -2589,12 +2626,19 @@ function fight(m=W.missions[selected]){
   cue.classList.toggle('arrow-risk',!!volley);
   const endangered=cut&&v.won===null?b.units.filter(b.inCut).length:0;
   const bladeAlert=endangered?(cut==='fan'?'刀路':cut==='outer'?'外环':'内圈')+' · '+endangered+' 名士兵遇险':'';
-  cue.classList.toggle('blade-risk',!!endangered);
+  // Fire and the next impact may cover the same soldiers. Keep both
+  // headcounts separate without dropping the fire clock or a lethal warning.
+  const tideAlert=!tideCount?'':rainAlert?
+   rainTime.replaceAll(' ','')+' '+(fire?(lethal?'主将恐退阵':'主将'):'')+
+    (exposed?(fire?'+':'')+exposed+'兵':'')+' ｜ '+tideName+tideCount+'兵':
+   tideName+' · '+tideCount+' 名士兵遇险';
+  cue.classList.toggle('blade-risk',!!endangered||!!tideAlert&&!rainAlert);
+  if(pool)cue.classList.toggle('tide-risk',!!tideAlert);
   const plan=arrows&&boss?.cast?(near?'指挥 · 先破招再守粮':'指挥 · 集火破招需三人近身'):receipt;
-  const notice=rainAlert||arrowAlert||bladeAlert||(lance?warning:plan);
+  const notice=tideAlert||rainAlert||arrowAlert||bladeAlert||(lance?warning:plan);
   cue.classList.toggle('order-receipt',notice===receipt&&/抗命|集火|军令|未破招|已撤守粮/.test(receipt));
   write(cue,notice);
-  const hideNotice=!rainAlert&&!lance&&!volley&&!endangered&&now>cueUntil;
+  const hideNotice=!rainAlert&&!lance&&!volley&&!endangered&&!tideAlert&&now>cueUntil;
   if(cue.hidden!==hideNotice)cue.hidden=hideNotice;
   return loss
  }
