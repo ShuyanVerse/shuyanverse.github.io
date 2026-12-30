@@ -263,6 +263,7 @@ function guidePage(i,touch,mission){
    section('提前出招','闪避冷却剩 0.1 秒时可提前按一次，冷却结束就会闪避。暂停、换将或改用其他招式会取消这次闪避。'),
    section('绝技预按','绝技冷却剩 0.1 秒且目标有效时也可预按。看到「预按横扫」等提示，'+cast+'。出现「待横扫」表示已收到。原目标全部离开、破招或截箭时机已过，绝技会保留。闪避和绝技都预按时，只执行最后一个有效指令。'),
    section('看准范围','绝技就绪后，地面虚线标出攻击范围。横扫、突斩和箭雨会显示可击中的目标数。没有目标时不耗绝技，也不会获得短暂无敌。护阵显示可保护的人数，包含自己。「护车」表示粮车也在范围内。截箭和破招优先显示。'),
+   section('荒祠虎啸','山君扑下时，整条红色区域都会受到攻击。侧闪后'+attack+'，山君落地收势的 0.6 秒内，武将会优先反击附近的山君。走位或点敌可自行选择目标。'),
    section('闪避后继续追击','松开方向时，闪避会尽量避开追兵和弓手。近战武将还有一半以上气血且正在连打时，会保持攻势。'+attack+'时，武将会等这招落下后再追击，期间仍能攻击和走位。单指点闪避后，按回普攻也会等。想马上追击可松开再按。'));
  case 2:
   return column('首领蓄力时，等「破招」亮起就'+cast+'。破招后的 1.6 秒内，首领多受五成伤害，立即'+attack+'。',
@@ -493,7 +494,7 @@ function mission(i){
   '先破城门，第三波留绝技破贯阵枪',
   '金色编号先炸，破招后仍要躲虚线火圈',
   '先破城门，轮斩先打外环再打内圈',
-  '侧闪躲开扑击，绕到山君背后',
+  '侧闪躲扑击，落地时长按普攻反击',
   '幽灯阵亮起时，冲进青色内圈',
   '先出圈再进圈躲叠浪，当心妖火'
  ][i];
@@ -1997,7 +1998,8 @@ function fight(m=W.missions[selected]){
   }
   aim.classList.toggle('cart-alarm',!!alarm&&!boss?.cast&&!opening);
   const cut=next?.cut;
-  write(heading,opening?'破招 '+remaining+'秒 增伤50%':boss?.cast?boss.name+(v.cart||cut?' · '+boss.cast:''):
+  const recovering=m.id===5&&v.won===null&&boss?.hold>0&&!boss.cast&&!opening;
+  write(heading,recovering?'山君收势 '+tenths(boss.hold)+'秒':opening?'破招 '+remaining+'秒 增伤50%':boss?.cast?boss.name+(v.cart||cut?' · '+boss.cast:''):
     alarm?alarm.count+' 人攻车':clearing?'护住粮车':m.duel?m.boss:m.name);
   if(next){
    if(receipt==='首领现身 · '+boss.name)cueUntil=0;
@@ -2149,8 +2151,11 @@ function fight(m=W.missions[selected]){
   const protectedCart=guarded&&!counter&&!other&&!inDanger&&!near;
   const saveLine=!!lance&&!v.command&&(canFocus||!!other);
   const waitAxe=holdingBack&&touch&&m.id===0&&!m.duel&&boss?.cast;
-  const waitHint=holdingBack&&!counter&&!other&&(!canFocus||waitAxe);
-  const waitText=waitAxe?'落斧后追击 · 再点普攻可提前':'暂缓追击 · 仍可走位';
+  // Stay on the chosen dodge route. As the tiger crosses Q range the
+  // button remains live, without alternating between Q and focus orders.
+  const waitTiger=holdingBack&&next?.jump&&!needsMed;
+  const waitHint=waitTiger||holdingBack&&!counter&&!other&&(!canFocus||waitAxe);
+  const waitText=waitTiger?'等山君落地 · 再追击':waitAxe?'落斧后追击 · 再点普攻可提前':'暂缓追击 · 仍可走位';
   const medHelp=touch?'气血告急 · 点药键':'气血告急 · R 服药';
   const waitMed=waitHint&&needsMed&&!blockReady;
   hint.classList.toggle('roll-wait',!!waitHint&&!blockReady&&!protectedCart&&!rally);
@@ -2215,7 +2220,10 @@ function fight(m=W.missions[selected]){
   // Only recommend the shortcut if it actually appeared and went unused.
   if(advance)b.report.distantOpening=true;
   else if(opening&&v.manual?.target===boss)b.report.distantOpening=false;
-  const follow=opening&&!advance&&!v.command&&!inDanger&&!waitHint&&!guardText&&!fireHelp&&!needsMed&&!b.zones.length?
+  const riposte=recovering&&b.canRiposte(boss)&&!v.command&&!needsMed&&!v.manual&&
+   !b.player.stick&&!movement.some(k=>b.keys.has(k));
+  const follow=riposte?(b.keys.has('KeyJ')||b.keys.has('mouse')?'已闪开 · 回身追击':touch?'已闪开 · 长按普攻反击':'已闪开 · 按住 J 反击'):
+   opening&&!advance&&!v.command&&!inDanger&&!waitHint&&!guardText&&!fireHelp&&!needsMed&&!b.zones.length?
    followHint(v,boss,touch):'';
   // Releasing a tap is never a request for an automatic attack. Show where
   // to resume when the selected gate falls with defenders still in play.

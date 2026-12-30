@@ -427,6 +427,7 @@ function create(s,m,finish,notify,difficulty=1,practice=null){
  }
  function clearCast(u){
   if(cart&&u.boss)exposedAtDraw=null;
+  if(u.pounce)u.pounce=0;
   for(let i=zones.length-1;i>=0;i--)if(zones[i].src===u)zones.splice(i,1);
   u.cast=''
  }
@@ -494,7 +495,10 @@ function create(s,m,finish,notify,difficulty=1,practice=null){
     inner.cut='inner';inner.max=gap;u.hold+=gap
    }
   }
-  if(m.id===5)line(C(Math.hypot(p.x-u.x,p.y-u.y)+55,130,450),82,0,true);
+  if(m.id===5){
+   u.riposte=null;
+   line(C(Math.hypot(p.x-u.x,p.y-u.y)+55,130,450),82,0,true)
+  }
   if(m.id===6)circle(start,320,1.18,0,102);
   if(m.id===7){circle(start,143);circle(start,315,1.08,.7,143);u.hold+=.7}
   // The HUD follows the active zones. A timed announcement would expire in slow motion.
@@ -521,6 +525,20 @@ function create(s,m,finish,notify,difficulty=1,practice=null){
   if(lake)for(const u of ours)if(soldier(u)&&!hit.has(u)&&batch.some(h=>h.exposed?.has(u)))report.rainEscapes++;
   for(const u of ours)if(u.hero&&life(u)&&!hit.has(u)&&u.evadeFrom?.some(h=>h.rainId===z.rainId))creditDodge(u)
  }
+ // Travel inside the warning clock. Keep the lane fixed, but move the
+ // actual target so an interrupt can still catch the tiger in mid-air.
+ const pounceRecovery=.6,pounceFlight=.24;
+ function pounce(z){
+  const u=z.src;
+  if(!life(u)||z.ttl>=pounceFlight)return;
+  if(!z.launch){
+   z.launch={x:u.x,y:u.y};
+   Fx.emit('dash',u.x,u.y,u.face)
+  }
+  u.pounce=1-Math.max(0,z.ttl)/pounceFlight;
+  u.x=z.launch.x+(z.x-z.launch.x)*u.pounce;
+  u.y=z.launch.y+(z.y-z.launch.y)*u.pounce
+ }
  function impact(z,ours,rain){
   if(!z.src&&z.rainId)return rainImpact(z,ours,rain);
   const boss=z.src;
@@ -529,9 +547,12 @@ function create(s,m,finish,notify,difficulty=1,practice=null){
    boss.attack=1;
    if(!zones.some(h=>h.src===boss))boss.cast='';
    if(z.jump){
-    const dx=z.x-boss.x,dy=z.y-boss.y;
-    boss.dash=1;boss.dx=dx/rollDistance;boss.dy=dy/rollDistance;
-    Fx.emit('dash',boss.x,boss.y,boss.face)
+    boss.pounce=0;boss.attack=.57;
+    boss.hold=pounceRecovery;
+    // Only the officer who rolled through this particular warning gets
+    // priority. An ordinary recovery is not a break or a damage bonus.
+    if(life(general)&&general.evadeFrom?.includes(z)&&
+       (!contains(z,general)||general.rolling>0&&general.immune>0))boss.riposte=general.id
    }
   }
   if(z.cut==='outer'||z.cut==='inner')Fx.emit('wheel',z.x,z.y,1,undefined,z.r,z.inner);
@@ -699,6 +720,8 @@ function create(s,m,finish,notify,difficulty=1,practice=null){
  // and a held normal use the same reach, without creating a manual lock.
  const canHit=(u,v)=>D(u,v)<=u.range+5;
  const openingInReach=(u,enemies)=>enemies.find(v=>v.boss&&v.broken>0&&canHit(u,v));
+ const canRiposte=v=>life(v)&&v.riposte===general.id&&v.hold>0&&D(general,v)<=general.range+general.speed*pounceRecovery;
+ const afterPounce=enemies=>m.id===5&&enemies.find(canRiposte);
  // An art can reach past the normal attack. Offer an explicit advance
  // only when ordinary pursuit would lead to a different enemy.
  function chaseBoss(){
@@ -716,7 +739,7 @@ function create(s,m,finish,notify,difficulty=1,practice=null){
   if(moving||manual?.target&&!life(manual.target))manual=null;
   const auto=held&&!manual&&!moving&&!waiting();
   const opening=auto&&openingInReach(u,enemies);
-  const target=manual?.target||opening||closest(u,enemies);
+  const target=manual?.target||opening||auto&&afterPounce(enemies)||closest(u,enemies);
   player.pursuit=auto?target:null;
   if(moving)stride(u,u.x+dx*50,u.y+dy*50,u.speed*(u.attack>.48?.73:1),dt);
   else if(manual||player.pursuit){
@@ -1193,7 +1216,7 @@ function create(s,m,finish,notify,difficulty=1,practice=null){
    player.resumeOnHold=false;
    if(!resume)player.waitFor=null;
    const enemies=rivals(true),dir=moveInput();
-   const opening=!manual&&!dir.x&&!dir.y&&openingInReach(general,enemies);
+   const opening=!manual&&!dir.x&&!dir.y&&(openingInReach(general,enemies)||afterPounce(enemies));
    const target=manual?.target||opening||closest(general,enemies);
    if(target&&canHit(general,target))swing(general,target,enemies,true)
   }
@@ -1296,7 +1319,7 @@ function create(s,m,finish,notify,difficulty=1,practice=null){
     }
    }
    for(const v of units){
-    if(v.id>=u.id||!life(v)||v.fixed||u.dash>0||v.dash>0)continue;
+    if(v.id>=u.id||!life(v)||v.fixed||u.dash>0||v.dash>0||u.pounce||v.pounce)continue;
     const dx=u.x-v.x,dy=(u.y-v.y)*1.27,d=Math.hypot(dx,dy)||.01;
     const pad=(u.boss||v.boss)?59:(u.hero||v.hero)?48:37;
     if(d<pad){
@@ -1335,6 +1358,7 @@ function create(s,m,finish,notify,difficulty=1,practice=null){
    if(list===loot){z.life-=dt;const v=party.filter(h=>life(h)&&missingHP(h)>0&&D(h,z)<60).sort((a,b)=>(a===general?-1:a.hp/a.max)-(b===general?-1:b.hp/b.max))[0];
     if(v||z.life<0){if(v){const before=Math.ceil(v.hp);v.hp=Math.min(v.max,v.hp+57);say(v,'+'+(Math.ceil(v.hp)-before),'#b3f6ac');Fx.sound('heal');Fx.emit('heal',v.x,v.y)}list.splice(i,1)}continue}
    z.ttl-=dt;
+   if(z.jump)pounce(z);
    if(z.ttl>0)continue;
    list.splice(i,1);
    if(list===zones)impact(z,ours,rain);
@@ -1366,7 +1390,7 @@ function create(s,m,finish,notify,difficulty=1,practice=null){
   else windup(boss,general)
  }
  Fx.clear();return {s,m,units,party,bolts,strokes,zones,loot,labels,keys,player,report,medicineGain,artPreview,canCounter,breakOptions,fireOrder,canIntercept,cartThreat,cartGuarded,escortCount,cartAlert,reliefTarget,raider,chaseBoss,nearby,focusTarget,formation,fireRisk,inFire,lanceRisk,inLance,canLeadRoll,volleyRisk,inVolley,escapeGuide,waiting,action,pick,point,dispatch,tick,objective,
-  threatened,inCut,rollBounds,cancelRoll,canQueueRoll,cancelArt,canQueueArt,focusCount,refusalNote,get view(){return {time,takeoverAt,flash,shake,ready,fire,wave,next,won,done,command,rate,order,manual,meds,beat,drum,war,streak,general,gate,cart,rollQueued:!!pendingRoll,artQueued:!!pendingArt}}}
+  canRiposte,threatened,inCut,rollBounds,cancelRoll,canQueueRoll,cancelArt,canQueueArt,focusCount,refusalNote,get view(){return {time,takeoverAt,flash,shake,ready,fire,wave,next,won,done,command,rate,order,manual,meds,beat,drum,war,streak,general,gate,cart,rollQueued:!!pendingRoll,artQueued:!!pendingArt}}}
 }
 return {create,axePractice,contains,canHeal,openingTime}
 })();

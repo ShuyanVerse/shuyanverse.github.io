@@ -457,6 +457,9 @@ function animal(kind,phase,m,lunge,wind,hit,dash){
  let cat=kind==='tiger',yao=kind==='beast',f=cat?catFur:yao?yaoFur:wolfFur;
  const wave=sin(phase),sway=cos(phase),rise=m*abs(wave)*3+wave*1.4;
  const dy=-rise+wind*5-lunge*4,lean=6*lunge-5*wind+5*dash-5*hit;
+ // Extend the forelegs, trail the hind paws and lift the body off
+ // its shadow. The same simulation progress drives the hit position.
+ const stretch=cat?dash:0;
  const stride=15*m;
  const tailHeight=yao?-36:cat?-20:-6;
  const tx=-61-7*m,ty=dy-38+tailHeight+8*sway;
@@ -469,8 +472,8 @@ function animal(kind,phase,m,lunge,wind,hit,dash){
  }else{
   stroke(tx,ty,tx+2,ty+7,f.dark,7);stroke(tx+2,ty+8,tx+5,ty+12,f.top,5)
  }
- paw(-20,-36+dy,-21-stride*wave,-3-8*m*Math.max(0,sway),false,true,f,cat);
- paw(19+lean,-34+dy,21+stride*wave+11*lunge,-3-9*m*Math.max(0,-sway),true,true,f,cat);
+ paw(-20,-36+dy,-21-stride*wave-13*stretch,-3-12*stretch-8*m*Math.max(0,sway),false,true,f,cat);
+ paw(19+lean,-34+dy,21+stride*wave+11*lunge+22*stretch,-3-17*stretch-9*m*Math.max(0,-sway),true,true,f,cat);
  put(lean*.4,-37+dy,.04*wave+.05*wind-.08*lunge);
  p('M-35 0Q-33-16-21-17Q-6-16 5-20Q24-28 35-14L39 3L29 13Q13 18 5 14Q-9 7-19 11L-30 12Z',wash(-5,-18,-2,17,f.top,f.mid,f.low),ink,2.3);
  p('M-23 7Q-10 3-2 7Q10 15 27 8L23 15L17 13L18 18L12 15L8 18Q0 11-23 10Z',f.white,null);
@@ -492,8 +495,8 @@ function animal(kind,phase,m,lunge,wind,hit,dash){
   }
  }
  done();
- paw(-22+lean*.2,-35+dy,-24+stride*wave-6*lunge,-8*m*Math.max(0,-sway),false,false,f,cat);
- paw(18+lean,-33+dy,22-stride*wave+13*lunge,-9*m*Math.max(0,sway)-5*lunge,true,false,f,cat);
+ paw(-22+lean*.2,-35+dy,-24+stride*wave-6*lunge-17*stretch,-11*stretch-8*m*Math.max(0,-sway),false,false,f,cat);
+ paw(18+lean,-33+dy,22-stride*wave+13*lunge+26*stretch,-14*stretch-9*m*Math.max(0,sway)-5*lunge,true,false,f,cat);
  put(34+lean,-51+dy+1.9*sway+3*wind-1*lunge,.16+.08*wave+.18*wind-.21*lunge,cat?1.3:yao?1.25:1);
  jaws(f,cat,yao,lunge,wave);
  done()
@@ -607,7 +610,8 @@ window.paintFighter=function paintFighter(ctx,u,t=0){
  const kind=u.kind||'blade',hero=!!u.hero,boss=!!u.boss,champ=hero||boss;
  const ally=!!u.ally,face=(u.face||1)<0?-1:1,id=kind==='general'?Math.max(0,Math.min(4,u.skin|0)):(u.skin|0)&3;
  const seed=Math.abs(u.seed||0)%tau;
- const hit=clip(u.hurt||0),dash=clip(u.dash||0);
+ const flight=kind==='tiger'?clip(u.pounce||0):0;
+ const hit=clip(u.hurt||0),dash=flight?sin(pi*flight):clip(u.dash||0);
  const attack=clip(u.attack||0),m=clip(Math.hypot(u.vx||0,u.vy||0)/32);
  const animalKind=kind==='wolf'||kind==='tiger'||kind==='beast';
  const scale=(boss?.935:hero?.747:.505)*(animalKind?(kind==='wolf'?1.18:kind==='tiger'?1.34:1.08):1);
@@ -631,7 +635,9 @@ window.paintFighter=function paintFighter(ctx,u,t=0){
  ellipse(1,-.8,r+4,9,'rgba(23,14,14,.17)');
  ellipse(-1,-.8,r-4,6.5,'rgba(12,8,14,.27)');
  if(kind!=='wraith')ellipse(0,-1,r*.72,4.5,'rgba(15,8,12,.24)');
- put(-hit*3,0,-dead*1.4-hit*.095+dash*.13,1,1-dead*.3);
+ const crouch=kind==='tiger'&&u.cast&&!flight?clip((.69-u.hold)/.30):0;
+ const lift=flight?dash*22:0,pitch=flight?(flight-.5)*.38:dash*.13;
+ put(-hit*3,-lift,-dead*1.4-hit*.095+pitch,1,1-dead*.3-crouch*.18);
  const pose=!champ&&sprite(kind,ally,m,phase,attack);
  if(pose)c.drawImage(pose.tile,-pose.ox,-pose.oy);
  else draw(kind,champ,id,a,phase,m,attack,hit,dash);

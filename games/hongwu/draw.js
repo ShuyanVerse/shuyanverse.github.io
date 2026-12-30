@@ -938,13 +938,13 @@ function battlefield(canvas,battle,image){
    else flankRows.delete(dir*2)
   }
  }
- // In a duel the camera follows the pair. Leave room to roll away from
+ // Frame a duel or a close encounter with the tiger. Leave room to roll away from
  // the opponent even when the two fighters are rapidly moving apart.
- function duelFrame(dt,g,rival,reach,ceiling,floor){
+ function duelFrame(dt,g,rival,reach,ceiling,floor,limit=1.8){
   const left=Math.min(reach.left,rival.x),right=Math.max(reach.right,rival.x);
-  const head=Math.min(g.y-96,rival.y-110),feet=Math.max(reach.bottom,rival.y);
+  const head=Math.min(g.y-96,rival.y-(rival.kind==='tiger'?143:110)),feet=Math.max(reach.bottom,rival.y);
   const dx=Math.abs(g.x-rival.x),dy=Math.abs(g.y-rival.y);
-  const desired=Math.min(1.8,1060/(dx+165),495/(dy+108),
+  const desired=Math.min(limit,1060/(dx+165),495/(dy+108),
    (floor-ceiling)/(feet-Math.min(reach.top,head)));
   const ease=cam.set?1-Math.exp(-10*dt):1;
   // Ease towards the preferred composition, with hard stops for the
@@ -970,7 +970,13 @@ function battlefield(canvas,battle,image){
   const floor=wheel?Math.min(560,wheel.top-(compact?30:24)):680;
   const ceiling=wheel?150:40;
   let frame;
-  if(b.m.duel){
+  // After a downward roll, the top status panel would cover the leap.
+  // Use the same bounds as a duel but keep a group shot for the wolves.
+  const tiger=!b.m.duel&&b.m.id===5&&wheel&&!cut&&b.units.find(u=>u.boss&&u.hp>0);
+  if(tiger){
+   cam.set=true;
+   frame=duelFrame(dt,g,tiger,reach,ceiling,floor,1.16)
+  }else if(b.m.duel){
    const rival=b.units.find(u=>u.boss)||{x:864,y:348};
    frame=duelFrame(dt,g,rival,reach,ceiling,floor)
   }else if(cut){
