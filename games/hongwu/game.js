@@ -173,12 +173,182 @@ function settings(){
  <div class="actions">${s?btn('export',ic('save')+'导出存档'):''}${view!=='battle'?btn('import','导入存档'):''}${btn('help','玩法指南')}</div>
  <div class="fine">本作采用架空演义。主公朱元璋以静态画面呈现，出战武将均为虚构人物。场景插画、人物立绘与配乐使用 AI 辅助制作。</div>`,true,view==='battle'?'pause':'close')
 }
+const guideTopics=[
+ ['首战入门','flag','yard'],['闪避绝技','burst','yard'],['破招追击','sword','wall'],
+ ['换将服药','user','yard'],['指挥战鼓','drum','wall'],['护粮截箭','food','yard'],
+ ['攻城避枪','camp','wall'],['火雨避险','moon','water'],['招募操练','team','yard'],
+ ['武学奇珍','blade','temple'],['审案扣兵','eye','temple'],['登基演武','crown','wall']
+];
+function guideStart(m){
+ return m?.duel?11:[0,5,6,7,6,2,2,7][m?.id]??0
+}
+function guidePage(i,touch,mission){
+ const input=(finger,keys)=>touch?finger:keys;
+ const attack=input('长按「普攻」','按住 J'),cast=input('点绝技键','按 Q');
+ const order=input('点「战场指挥」','按 Tab'),back=input('点「返回亲战」','再按 Tab');
+ const roll=input('点「闪避」','按空格'),focus=input('点「集火」','按 G 集火');
+ const rows=items=>'<dl class="field-keys">'+items.map(([k,d])=>'<div><dt>'+k+'</dt><dd>'+d+'</dd></div>').join('')+'</dl>';
+ const section=(name,body)=>'<section><h4>'+name+'</h4><p>'+body+'</p></section>';
+ const here=mission&&guideStart(mission)===i?mission:null;
+ const tactic=here&&W.tactics[here.id];
+ const column=(lead,...content)=>{
+  const specific=here&&[4,5,6,7].includes(here.id)&&!here.duel;
+  const text=specific?tactic[0]+'　'+tactic[1]:lead;
+  return '<p class="field-lead">'+text+'</p>'+(specific?section(guideTopics[i][0],lead):'')+content.join('')
+ };
+ switch(i){
+ case 0:
+  return column(attack+'追击狼群。等两只狼进金圈，'+input('点亮起的「横扫」','按 Q 横扫')+'。出招后'+attack+'继续追击。',
+   rows(touch?[
+    ['拖动战场','移动武将，松手停步'],['轻点敌人','锁定按下时的目标'],['长按普攻','自动追击，另一指可拖动走位'],
+    ['闪避','躲开红区，拖动可选方向'],['横扫等绝技','按武将招式名出招'],['击鼓','全军振奋七秒，回复气血'],
+    ['药','战役两瓶，演武一瓶'],['点头像','切换在场武将'],['右上暂停','查看目标和招式']
+   ]:[
+    ['WASD / 方向键','移动武将'],['J / 点敌人','按住 J 追击连打，点敌锁定'],['空格','闪避，方向可自选'],
+    ['Q','横扫、突斩、箭雨或护阵'],['E','击鼓，振奋七秒并治疗将士'],['R','服药，每战两瓶，演武一瓶'],
+    ['1 – 4','切换在场武将'],['Tab / G','切换指挥，在指挥中集火'],['Esc','暂停或返回']
+   ]),
+   section('淮右烽烟','游历和征战难度的首战，追击中还有一次短暂慢放。横扫后可看到命中数。第二波尽量留好绝技，等黑风寨主举斧蓄力，'+cast+'破招。'),
+   section('看清战场','拾取绿色药包回血。竖屏亲战时，点战场边缘的标记可追击画面外的敌人、攻城或回防粮车。切到指挥可看全场。'));
+ case 1:
+  return column('脚下见红，'+roll+'。青色箭头标出闪避落点。'+input('先拖动战场，再用另一指点闪避，可自行选方向。','按住方向键再按空格，可自行选方向。'),
+   section('提前出招','闪避冷却剩 0.1 秒时可提前按一次，冷却结束就会闪避。暂停、换将或改用其他招式会取消这次闪避。'),
+   section('绝技预按','绝技冷却剩 0.1 秒且目标有效时也可预按。看到「预按横扫」等提示，'+cast+'。出现「待横扫」表示已收到。原目标全部离开、破招或截箭时机已过，绝技会保留。闪避和绝技都预按时，只执行最后一个有效指令。'),
+   section('看准范围','绝技就绪后，地面虚线标出攻击范围。横扫、突斩和箭雨会显示可击中的目标数。没有目标时不耗绝技，也不会获得短暂无敌。护阵显示可保护的人数，包含自己。「护车」表示粮车也在范围内。截箭和破招优先显示。'),
+   section('闪避后继续追击','松开方向时，闪避会尽量避开追兵和弓手。近战武将还有一半以上气血且正在连打时，会保持攻势。'+attack+'时，武将会等这招落下后再追击，期间仍能攻击和走位。想马上追击可松开再按。'));
+ case 2:
+  return column('首领蓄力时，等「破招」亮起就'+cast+'。破招后的 1.6 秒内，首领多受五成伤害，立即'+attack+'。',
+   section('看倒计时','绝技必须命中正在蓄力的首领。横屏时，顶端金线越短，下一击就越近。首战教学中，单指破招后会短暂慢放，按住普攻立即恢复常速。'),
+   section('绝技没好怎么办','若有三名听令友军靠近首领，'+order+'进入指挥，再'+focus+'破招。慢速指挥时，武将会保留能命中首领的绝技，'+back+'可自己出招。'),
+   section('抓住追击机会','青色倒计时内，普攻优先打攻击范围内的首领。距离不够且出现「追击首领」时，在亲战中'+input('点它上前锁定','按 F 上前锁定')+'，走位可取消。青色箭尾表示追击箭，须在倒计时结束前命中。战报会列出你亲自操控武将的追击次数和伤害。'),
+   section('突斩和箭雨','陆骁和柳青鸾优先瞄准射程内正在蓄力的首领。若首领稍远，又没有手选目标，他们会先找能同时打到首领的敌兵。金色弧线标出箭雨的破招方向。瞄准的敌兵退阵时，箭雨可能会保留。想打其他敌人，再按一次即可。'),
+   section('追兵时停步','为留出破招机会，主将连打追兵时可能停步四分之一秒。手动走位和闪避随时生效。'));
+ case 3:
+  return column('半血时药键亮起，'+input('点「药」','按 R')+'服药。战役全队共用两瓶，每瓶最多回复当前武将气血上限的 45%。',
+   section('选将接管','亲战时'+input('点队友头像','按 1 – 4')+'换将。头像左上角显示绝技冷却秒数，金菱表示已就绪。换将会保留各人的冷却。'),
+   section('主将退阵','亲战中主将退阵，下一位武将自动接管。若接管时气血不超过一半，战斗会短暂慢放，出招或走位即可恢复常速。从低血主将切到轻伤武将时，刚换将误点药键会保留药瓶，再点一次即可服药。'),
+   section('查看药量','药键显示余量和可回复的点数。演武只有一瓶药，服药会失去疾战星。'));
+ case 4:
+  return column(order+'切到指挥，拉远视角并放慢到一成速度。'+back+'，恢复亲战和常速。',
+   section('暂停布阵',input('点调速栏的「暂停」可停下战斗，再选速度继续。右上角的暂停键则打开菜单。','指挥时按空格可在暂停布阵与 0.1 倍速之间切换。按 Esc 打开暂停菜单。')+'布阵时仍可下令和击鼓。按住普攻切换视角，回亲战后会继续连打，中途松开则停止。'+input('另一根手指可调速、换将或下令。','')),
+   section('移师和集火','点地面移师。青旗标出目的地，红旗表示这里有危险。「固守」守住旗位，「出击」恢复进攻。指挥时'+focus+'，可锁定主将附近的敌人，首领出现后改攻首领。'),
+   section('战鼓',input('点「击鼓」','按 E 击鼓')+'，亲战、指挥和暂停布阵时都能使用。绿色数字表示可治疗人数。将士立即回复自身气血上限的 15%，脚边亮起绿十字。七秒内我军普攻伤害提高 35%，所受伤害降低 22%。粮车只减伤。战鼓冷却十八秒，主将习得「擂鼓」可缩短到十二秒。'));
+ case 5:
+  return column(order+'，再点「守粮」让士兵围车列阵。回到亲战，粮车仍减伤两成。改令会撤销减伤。',
+   section('打不到校尉时截箭','断粮箭分两次落下。主将绝技能命中校尉时，回亲战破招可保留守粮。用集火破招后，要重新点「守粮」。若打不到校尉，在车旁'+input('点青色亮起的绝技','等绝技亮青色再按 Q')+'截箭。截箭只保护粮车，武将仍需避开红圈。'),
+   section('回援粮车','末波粮车耐久降至 65% 或以下，有敌兵攻车时会亮起警示。先回亲战，出现「追击弓手」或「回援粮车」时，'+input('点该按钮','按 F')+'追击攻车敌人，移动可取消。校尉倒下后仍要清剿余敌。'),
+   section('布阵避箭','守粮时，弓手还击敌方射手，武将在外围接敌。车上方显示已到位的士兵人数。金色折角标出落点内的士兵。截箭或守粮后，士兵会提前散开，箭落后再归队。点地移师时把旗插在圈外。战报按人次记录成功避箭。同一名士兵在预警时位于圈内、两箭都避开，这一轮计一次。'));
+ case 6:
+  return column('点城门，或'+attack+'攻城。城门一破，留好绝技，等守将蓄力时'+cast+'破招。',
+   section('应天的贯阵枪','应天守将使出贯阵枪时，金色折线标出枪路上的士兵，他们会向红带两侧避让。来不及破招，主将在红带内尽早'+roll+'，可带队提前散开。移师和固守时，士兵听从旗令，把旗插在红带外。'),
+   section('第一枪','首次攻取应天时，若第一枪瞄准至少三名士兵，亲战会短暂慢放。铁血难度和演武保持原速。'),
+   section('战报怎么看','战报单列避枪人次，只算蓄力时身处红带、出枪时仍在场且已脱离的士兵。破招另计。'));
+ case 7:
+  return column('鄱阳湖的连舟火按数字顺序引爆，金色编号是下一击。'+cast+'命中蓄力的首领可截断后续攻击，虚线圈里的火雨和妖火仍会落下。',
+   section('带队避火',order+'进入指挥。遇险士兵脚下有金色折线，尽早点队伍附近的圈外空地移师，给士兵留出绕火的时间。青线和金箭标出主将的路线。火圈封路时，主将会等火落再前进。落火后点「出击」恢复进攻。'),
+   section('先躲哪一招','同一轮落火，每人最多受伤一次。气血条上的条纹预告留在圈内最多会损失的气血。武将名旁出现「危」时，这一击可能让主将退阵。两招重叠时，亲战先用亮起的按键。若即将落火，施放绝技的短暂无敌能挡住这一击，集火没有这层保护。'));
+ case 8:
+  return column('军营会列出在册人数与实际随军人数。招募前先看谁会扣兵，点「查密报」可直达相关案卷。',
+   section('选将出征','战报点「武将来投」可查看新将。出征时点画像更换主将，士兵气血和攻击随之更新。所有已招募武将都会随军。士兵属性和战鼓冷却取决于出征主将，战中换将不会改变。'),
+   section('军营与军帐','军营里点「武将操练」可先择将查看收益。等级落后的武将多得 27 点历练。军帐议事时可比较两策对随军人数和士兵攻防的影响。'),
+   section('战后清点','点战报中的「在册兵员」可看明细。每退阵 4 名士兵，兵员减少 1 人，其余归队。武将负伤不扣兵员。'));
+ case 9:
+  return column('二级可定流派，四级且胜两场可选进阶。首次免费，同派换招 15 两，换流派含重选进阶共 20 两。',
+   section('修习武学','战报和出征页可直接修习，主将优先。修习副将不换主将。进「武将」可预览各派及进阶，确认后才修习。切换流派会保留各自预选的进阶。点「还原」清除本次预选，确认只结算眼前这一套。'),
+   section('看懂对照','武学预览按当前装备对照修习前后。普攻间隔以未修习时为 100%，数值越小出手越快。「低血首领」指气血不足三成的首领。'),
+   section('奇珍换装','通关志怪支线可得奇珍。在「武将」中选好接收人，再点奇珍预览。两人都有奇珍时，「转赠」将接收人的原装备放回库中，「互换」则把它交给对方。确认前可随时取消。主将换装会影响士兵。定风古印最多让士兵按 100 军心计算攻击，不改变舆图上的军心。'));
+ case 10:
+  return column('战前点「查密报」直达扣兵案。三条线索有一条是假的，查齐三路共需 24 两。银两不足可稍后再查，已查的线索会保留。',
+   section('核对后落印','可以提前选判词，核对出战人数和抗命率后再落印。积案和误判可能导致抗命、扣兵。明断任一案可让扣兵归队。急需兵力时可在密报阁安抚将领或收回兵符，原案仍可查阅。'),
+   section('将领抗命','抗命率是将领在一次军令判定中拒绝听令的概率。开战超过 1.5 秒、且该将距上次接令超过 1.5 秒才会判定。抗命持续 5.5 秒，期间不会重复判定。头像会显示剩余秒数，可换将并切回亲战来接管。'));
+ case 11:
+  if(here?.duel)return column(here.boss+'　'+here.hint,
+   section('本场三星目标',here.limit+' 秒内击败对手取得「独胜」。获胜时破招至少两次可得「破势」，在 '+here.par+' 秒内获胜且不服药可得「疾战」。'),
+   section('单骑破甲','等对手蓄力时'+cast+'破甲，随即'+attack+'。演武只有一瓶药，不能换将、击鼓或切换指挥。胜负不耗兵粮。'),
+   section('重温上次对阵','每位武将分别记录最高星级和最快时间。回到演武台后，可点「上次对阵」选回这组对手。'));
+  return column('舆图红印是下一场主线，青印通往志怪秘境。完成五场主线，回到应天登基。败退保留历练，已克复的地点可再战。',
+   section('演武台','通关后可在「演武台」单挑首领。单骑出战，只有一瓶药，不能换将、击鼓或切换指挥。趁首领蓄力时'+cast+'破甲。胜负不耗兵粮。'),
+   section('争取三星','45 秒内击败首领取得「独胜」，获胜时破招至少两次取得「破势」。要拿「疾战」星，须在对手对应的时限内不服药取胜。半血时金色药键提醒服药会失去疾战星，气血告急时变红。暂停可查看剩余时间和破招进度。'),
+   section('重温上次对阵','每名武将分别记录最高星级和最快时间。点「上次对阵」可选回上场武将和对手，战役主将不变。'));
+ }
+}
+let guideFrom=null,guideTouch;
 function help(){
- dialog('help','征战指南',`<div class="guide"><div><h3>亲自出战</h3>${[
- ['WASD / 方向键','移动武将'],['J / 点敌人','按住追击连打，点敌锁定'],['空格','闪避，方向可自选'],['Q','横扫、突斩、箭雨或护阵'],['E','击鼓，振奋七秒并治疗将士'],['R','服药，每战两瓶，演武一瓶'],['1 – 4','切换在场武将'],['Esc','暂停或返回']].map(([k,v])=>`<div class="between"><kbd>${k}</kbd><span>${v}</span></div>`).join('')}<p>游历、征战首战时，长按普攻或按住 J 追击。两只狼进入金圈时会亮起横扫键，追击中还有一次短暂慢放。点横扫或按 Q，出招后看命中数。松手换键后，长按普攻继续追击。</p></div>
- <div><h3>调兵遣将</h3><p>闪避冷却剩 0.1 秒时可提前按一次，冷却结束就会闪避。先拖动战场或按方向键可指定方向。暂停、换将或改用其他招式会取消这次闪避。</p><p>绝技冷却剩 0.1 秒且目标有效时也可预按。看到「预按横扫」等提示，点绝技或按 Q，出现「待横扫」就表示已收到。原目标离开、破招或截箭时机已过，绝技会保留。闪避和绝技都预按时，只执行最后一个有效指令。</p><p>金疮药由上阵武将共用，每瓶最多回复当前武将气血上限的 45%。药键显示余量和可回复的点数，半血时亮起。演武想拿「疾战」星，需在时限内不服药取胜。半血时，金色药键提醒服药会失去疾战星，气血告急时变红。暂停可查看剩余时间和破招进度。</p><p>亲战中主将退阵，下一位武将自动接管。若接管时气血不超过一半，战斗会短暂慢放，出招或走位即可恢复常速。若从低血主将切到轻伤武将，刚换将时误点药键会保留药瓶，再点一次即可服药。</p><p>绝技就绪后，地面的虚线标出攻击范围。横扫、突斩和箭雨会显示可击中的目标数。没有目标时不耗绝技，也不会获得短暂无敌。护阵显示可保护的人数，包含自己，「护车」表示粮车也在范围内。截箭和破招优先显示。</p><p>头像左上角的数字是绝技冷却秒数，金菱表示已就绪。换将会保留各人的冷却。首领蓄力时，陆骁和柳青鸾会优先瞄准射程内的首领。若首领稍远，又没有手选目标，他们会先找能同时打到首领的敌兵。</p><p>金色弧线标出箭雨的破招方向。刚亮起破招时，若瞄准的敌兵已退阵，箭雨可能会保留。想打其他敌人，再按一次即可。长按普攻时，为了不错过破招，主将追兵途中有时会停步四分之一秒。手动走位和闪避随时生效。</p><p>竖屏亲战时，点战场边缘的标记可追击画面外的敌人、攻城或回防粮车。切到指挥可看全场。</p><p>末波粮车耐久降至 65% 或以下，有敌兵攻车时会亮起警示。切到指挥，点「守粮」再回亲战，粮车仍减伤两成。改令会撤销减伤，集火留守的士兵也不例外。主将绝技能命中校尉时，回亲战破招可保留守粮。用集火破招后，可再点「守粮」。校尉倒下后，点「回援粮车」或按 F 追击攻车敌兵，移动可取消。</p><p>触屏拖动战场即可移动，松手停步。轻点敌人时，以手指按下时的目标为准。长按普攻可自动追击，同时拖动能控制走位。脚下出现红区时，青色箭头标出闪避落点。松开方向时，闪避会尽量避开追兵和弓手。近战武将还有一半以上气血且正在连打时，会保持攻势。按住方向可自行选点。长按普攻会等这招落下后再追击，期间仍能攻击和走位。想马上追击可松开再按。</p><p>亲战、指挥和暂停布阵时都能击鼓。绿色数字表示可治疗人数。七秒内我军普攻伤害提高 35%，所受伤害降低 22%。将士立即回复自身气血上限的 15%，实际回血者脚边亮起绿十字。粮车只减伤。战鼓冷却十八秒，主将习得「擂鼓」可缩短到十二秒。</p><p>按 <kbd>Tab</kbd> 拉远视角，战场放慢到一成速度。空格暂停布阵，切回亲战恢复常速。按住 J 或「普攻」切到指挥，切回后会继续连打。中途松开就会停止。触屏上可用另一根手指调速、换将或下令。点地面移师，青旗标出目的地，红旗提示该处有危险。遇到火雨或妖火，士兵会就近避火。指挥时，遇险的士兵脚下会出现金色折线。越早点队伍附近的圈外空地，越有时间绕开火圈。主将绕火时，青线和金箭标出路线。火圈封路时，主将会等火落再前进。落火后点「出击」恢复进攻。再点「固守」守住旗位，护粮时按 F 或点「追击弓手」，可锁定瞄准粮车的弓手。走位即可取消。下令「守粮」，士兵会在车旁列成环阵，弓手还击敌方射手，武将在外围接敌。车上方显示已到位的士兵人数。切回亲战后粮车仍减伤两成。断粮箭来袭时，车旁的主将可以用青色亮起的绝技截箭。截箭只保护粮车，武将仍需避开红圈。金色折角标出落点内的士兵。截箭或下令「守粮」后，士兵会提前散开，箭落后再归队。点地移师时士兵听从旗令，注意把旗插在圈外。战报按人次记录成功避箭。同一名士兵在预警时位于圈内、两箭都避开，这一轮计一次。</p><p>指挥时点「集火」或按 <kbd>G</kbd>，可锁定主将附近的敌人，首领出现后改攻首领。</p><p>首领蓄力时，看上方的招式和倒计时。横屏时，顶端金线越短，下一击就越近。断粮箭分两次落下，第一箭过后还要留意粮车。</p><p>鄱阳湖的连舟火按数字顺序引爆，金色编号是下一击。破招能截断剩下的攻击。虚线圈里的火雨和妖火仍会落下。同一轮落火，每人最多受伤一次。气血条上的条纹预告留在圈内最多会损失的气血。武将名旁出现「危」时，这一击可能让主将退阵。两招重叠时，亲战先用亮起的按键。若落火就在一瞬间，施放绝技的短暂无敌能挡住这一击。集火没有这层保护。</p><p>应天守将使出贯阵枪时，金色折线标出枪路上的士兵。士兵会向红带两侧避让。来不及破招时，主将在红带内尽早闪避，可带队提前散开。移师和固守时，士兵听从旗令，注意把旗插在红带外。战报单列避枪人次，只算蓄力时身处红带、出枪时仍在场且已脱离的士兵。破招另计。</p><p>首次攻取应天时，若第一枪瞄准至少三名士兵，亲战会短暂慢放，方便你出招。铁血难度和演武保持原速。用绝技命中正在蓄力的首领即可破招。切入慢速指挥时，武将会保留能命中首领的绝技，切回亲战可手动出招。若已有三名听令友军近身，也可直接下令「集火」破招。破招后，青色倒计时表示首领多受五成伤害的 1.6 秒。首战教学中，单指破招后会短暂慢放，按住普攻立即恢复常速。点普攻或按住 J，原地优先打攻击范围内的首领。若距离不够，点「追击首领」或按 F 可上前锁定，走位即可取消。青色箭尾表示追击箭，须在倒计时结束前命中。战报会列出这段时间内，你亲自操控武将用普攻击中首领的次数和伤害。</p><p>将领抗命时，头像会显示剩余秒数。这时可以换将并切回亲战来接管。积案和误判可能导致抗命、扣兵。可在密报阁安抚将领或收回兵权。密报阁中三条线索有一条是假的，可交叉查证。</p>
- <h3>从乡勇到开国</h3><p>红印为下一场主线，青印通往志怪秘境。完成五场主线回到应天登基。败退保留历练，可重打，已克复的地点可再战。通关后可在「演武台」单挑首领，每名武将分别记录最高星级和最快时间。点「上次对阵」可选回上场武将和对手，战役主将不变。</p><p>军帐议事时可比较两策对随军人数和士兵攻防的影响。军营会列出在册人数与实际随军人数。招募前先看谁会扣兵，点「查密报」可直达相关案卷。军营里点「武将操练」可先择将查看收益。等级落后的武将多得 27 点历练。战报点「武将来投」可查看新将。出征时点画像更换主将，士兵气血和攻击随之更新。所有已招募武将都会随军。</p><p>战报和出征页可直接修习，主将优先。修习副将不换主将。进「武将」可预览各派及进阶，确认后才修习。二级可定流派，四级且胜两场可选进阶。首次免费，同派换招 15 两，换流派含重选进阶共 20 两。</p><p>武学预览按当前装备对照修习前后。普攻间隔以未修习时为 100%，数值越小出手越快。「低血首领」指气血不足三成的首领。切换流派会保留各自预选的进阶。点「还原」清除本次预选，确认只结算眼前这一套。士兵属性和战鼓冷却取决于出征主将，战中换将不会改变。</p><p>攻城要打破城门，护粮战要保住粮车。脚下见红圈请及时闪避，拾取绿色药包回血。</p><h3>奇珍换装</h3><p>通关志怪支线可得奇珍。在「武将」中选好接收人，再点奇珍预览。两人都有奇珍时，「转赠」将接收人的原装备放回库中，「互换」则把它交给对方。确认前可随时取消。</p><p>主将换装会影响士兵。定风古印最多让士兵按 100 军心计算攻击，不改变舆图上的军心。</p><h3>审案与调兵</h3><p>战前点「查密报」直达扣兵案。查齐三路共需 24 两，可辨出伪证。银两不足可稍后再查，已查的线索会保留。也可提前选判词，核对出战人数和抗命率后再落印。明断任一案可让扣兵归队。急需兵力时可安抚或收回兵符，原案仍可查阅。</p><p>抗命率是将领在一次军令判定中拒绝听令的概率。开战超过 1.5 秒、且该将距上次接令超过 1.5 秒才会判定。抗命持续 5.5 秒，期间不会重复判定。</p></div></div>
- <div class="actions">${btn(view==='battle'?'pause':'close','我知道了','primary')}</div>`,false,view==='battle'?'pause':'close')
+ const parent=modal;
+ guideFrom={parent,top:$('.paperbody')?.scrollTop||0};
+ const touch=guideTouch??(navigator.maxTouchPoints>0);
+ const index=guideStart(match?.m);
+ const modes='<div class="field-modes" role="group" aria-label="操作方式">'+
+  btn('device:1','触屏','', 'aria-pressed="'+touch+'"')+btn('device:0','键鼠','', 'aria-pressed="'+!touch+'"')+'</div>';
+ const tabs=guideTopics.map(([name,symbol],i)=>btn('topic:'+i,ic(symbol,18)+name,'field-tab',
+  'id="chapter-'+i+'" role="tab" aria-selected="'+(i===index)+'" tabindex="'+(i===index?0:-1)+'" aria-controls="field-page"')).join('');
+ dialog('help','征战指南','<div class="field-nav" role="tablist" aria-label="指南目录">'+tabs+'</div>'+
+  '<article id="field-page" role="tabpanel" tabindex="0"></article>',false,'close','',modes);
+ const previous=parent==='settings'?'返回游戏设置':parent==='pause'?'返回战场暂停':'';
+ if(previous){
+  const close=$('.panel-help header .icon');
+  close.title=previous;close.setAttribute('aria-label',previous);close.innerHTML=ic('back')
+ }
+ readGuide(index,touch);
+ $('.field-tab[aria-selected="true"]').focus({preventScroll:true})
+}
+function readGuide(index,touch){
+ if(modal!=='help'||!guideTopics[index])return;
+ const page=$('#field-page');
+ const [name,,scene]=guideTopics[index];
+ const m=match?.m;
+ const number=index<10?'一二三四五六七八九十'[index]:'十'+'一二'[index-10];
+ const marker=m&&guideStart(m)===index?(m.duel?'本场演武':m.place):'第'+number+'篇';
+ const from=guideFrom.parent;
+ const label=from==='settings'?'返回设置':from==='pause'?'返回暂停':'我知道了';
+ const tab=$('#chapter-'+index);
+ const prior=$('.field-tab[aria-selected="true"]');
+ prior.setAttribute('aria-selected','false');prior.tabIndex=-1;
+ tab.setAttribute('aria-selected','true');tab.tabIndex=0;
+ page.setAttribute('aria-labelledby',tab.id);
+ page.innerHTML='<div class="field-title"><img src="'+A(scene)+'" alt=""><span>'+marker+'</span><h3>'+name+'</h3></div>'+
+  guidePage(index,touch,m)+'<div class="field-end">'+btn('close',label+ic('right',16))+'</div>';
+ page.scrollTop=0
+}
+function guideTopic(i){
+ if(modal!=='help'||!guideTopics[i])return;
+ readGuide(i,$('[data-a="device:1"]').getAttribute('aria-pressed')==='true');
+ $('#chapter-'+i).focus({preventScroll:true})
+}
+function guideDevice(touch){
+ if(modal!=='help')return;
+ const next=$('[data-a="device:'+Number(touch)+'"]');
+ if(next.getAttribute('aria-pressed')==='true')return;
+ guideTouch=touch;
+ const i=Number($('.field-tab[aria-selected="true"]').dataset.a.split(':')[1]);
+ for(const b of document.querySelectorAll('.field-modes button'))b.setAttribute('aria-pressed',b===next?'true':'false');
+ readGuide(i,touch);
+ next.focus({preventScroll:true})
+}
+function guideKey(e){
+ const tab=e.target?.closest?.('.field-tab');
+ if(!tab)return;
+ if(e.code==='PageUp'||e.code==='PageDown'){
+  e.preventDefault();
+  const page=$('#field-page');
+  page.scrollTop+=(e.code==='PageDown'?1:-1)*Math.max(40,page.clientHeight-32);return
+ }
+ const i=Number(tab.dataset.a.split(':')[1]);
+ const cols=getComputedStyle(tab.parentElement).gridTemplateColumns.split(' ').length;
+ const last=guideTopics.length-1;
+ const to={Home:0,End:last,ArrowUp:i-cols,ArrowDown:i+cols,ArrowLeft:i-1,ArrowRight:i+1}[e.code];
+ if(to===undefined)return;
+ e.preventDefault();guideTopic((to+last+1)%(last+1))
+}
+function closeGuide(){
+ const {parent,top}=guideFrom;guideFrom=null;
+ if(parent==='settings')settings();
+ else if(parent==='pause')pause();
+ else{hide();app.querySelector('[data-a="help"]')?.focus({preventScroll:true});return}
+ const body=$('.paperbody'),button=layer.querySelector('[data-a="help"]');
+ body.scrollTop=top;
+ button?.focus({preventScroll:true});
+ button?.scrollIntoView({block:'nearest'})
 }
 const coords=[[13.7,57],[30,29],[52,45],[71,29],[87,48],[19,20],[38,68],[73,70]];
 const nav=[['user','主公','lord'],['team','武将','heroes'],['camp','军营','camp'],['eye','密报阁','intel'],['scroll','纪事','logs']];
@@ -961,7 +1131,7 @@ function pause(){
  if(match.m.duel){
   if(match.report.kills)return;
   const m=match.m;
-  dialog('pause','演武暂停',`<p>${m.goal}</p>${pausedTargets(match)}${artInfo(m.hero)}<p class="dim">${m.hint}</p><div class="actions duel-actions">${btn('arena','返回演武台')+btn('duelfight','重新挑战')+btn('close','继续挑战','primary')}</div>`,true);return
+  dialog('pause','演武暂停',`<p>${m.goal}</p>${pausedTargets(match)}${artInfo(m.hero)}<p class="dim">${m.hint}</p><div class="actions duel-actions">${btn('arena','返回演武台')+btn('duelfight','重新挑战')+btn('close','继续挑战','primary')}</div>`,true,'close','',btn('help',ic('book',16)+'演武指南','duel-help'));return
  }
  if(match)dialog('pause','战场暂停',`<p>${match.m.goal}</p>${artInfo(match.view.general.skin)}<div class="decisions">${btn('close','继续征战','primary')+btn('help','征战指南')+btn('settings','游戏设置')+btn('retreat','撤回营地')}</div>`,true)
 }
@@ -1747,6 +1917,7 @@ function fight(m=W.missions[selected]){
 }
 function dismiss(){
  if(!modal)return;
+ if(modal==='help'){closeGuide();return}
  if(modal==='result'&&over?.m.duel){map();arena();return}
  if(['decree','result','conflict'].includes(modal))return;
  if(modal==='load'){pending=null;if(pendingSource==='new')start(newDifficulty);else settings();return}
@@ -1807,6 +1978,8 @@ function send(action){
  case 'exportOld':if(pending)download(pending);break;
  case 'latest':if(readCampaign()){pending=null;over=null;if(s)map();else title()}else tip('暂时无法读取，请先导出本页进度');break;
  case 'help':help();break;
+ case 'topic':guideTopic(n);break;
+ case 'device':guideDevice(n===1);break;
  case 'duels':enterArena();break;
  case 'lastduel':{
   const prev=lastMatch(s);
@@ -2004,10 +2177,12 @@ document.addEventListener('click',e=>{
 document.addEventListener('keydown',e=>{
  if(e.metaKey||e.ctrlKey||e.altKey)return;
  unlock();const k=e.code;
+ if(k==='Escape'&&e.repeat){e.preventDefault();return}
  if(modal){
+  if(modal==='help')guideKey(e);
   if(e.repeat&&k==='Enter'){e.preventDefault();return}
   if(k==='Escape'){e.preventDefault();dismiss()}
-  if(k==='Tab'){const tabbable=[...layer.querySelectorAll('button:not(:disabled),summary')].filter(el=>el.getClientRects().length);const first=tabbable[0],last=tabbable.at(-1);
+  if(k==='Tab'){const tabbable=[...layer.querySelectorAll(modal==='help'?'button:not([tabindex="-1"]),#field-page':'button:not(:disabled),summary')].filter(el=>el.getClientRects().length);const first=tabbable[0],last=tabbable.at(-1);
    const beyond=modal==='intel'&&last&&(last.compareDocumentPosition(document.activeElement)&Node.DOCUMENT_POSITION_FOLLOWING);
    if(e.shiftKey&&document.activeElement===first){e.preventDefault();last?.focus()}
    else if(!e.shiftKey&&(document.activeElement===last||beyond)){e.preventDefault();first?.focus()}}
