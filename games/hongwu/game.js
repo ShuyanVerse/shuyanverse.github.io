@@ -174,9 +174,9 @@ function dialog(id,heading,content,narrow=false,close='close',back='',shortcut='
  const focused=old&&document.activeElement.dataset?.a;
  modal=id;app.inert=true;layer.hidden=false;match?.resetInput?.();
  layer.innerHTML=`<div role="dialog" aria-modal="true" aria-label="${heading}" class="paper ${narrow?'narrow':''} panel-${id}"><header><h2>${heading}</h2>${shortcut}${back?btn(close,ic('back',16)+back,'back-link'):close?icon('cross','关闭',close):''}</header><div class="paperbody">${content}</div></div>`;
- if(['mission','arena','result','load','conflict','start','drill','heroes','lesson','gear','ruling','hire'].includes(id)||layer.querySelector('.duel-actions')){
+ if(['mission','arena','ending','result','load','conflict','start','drill','heroes','lesson','gear','ruling','hire'].includes(id)||layer.querySelector('.duel-actions')){
   const panel=layer.firstElementChild,footer=panel.querySelector('.actions');
-  if(id!=='mission'&&id!=='arena')panel.classList.add('fixed-panel');
+  if(!['mission','arena','ending'].includes(id))panel.classList.add('fixed-panel');
   if(old&&(id==='lesson'||id==='gear'))panel.classList.add('comparing');
   panel.append(footer)
  }
@@ -893,9 +893,8 @@ let inquiry=null;
 function rememberCase(){
  browsedCases.set(s,{chapter:s.chapter,id:inquiry.id})
 }
-function openIntel(){
+function openIntel(id){
  const last=browsedCases.get(s);
- let id;
  if(modal==='camp'){
   rememberCamp('intel');
   const {before,after}=W.campPlan(s,'recruit',0,campMission());
@@ -987,11 +986,27 @@ function ratify(){
  showIntel(r.release?'.ig-return':'.ig-judgement',0)
 }
 function logs(){dialog('logs','征战纪事',`<p>出战 ${s.wins.reduce((a,b)=>a+b,0)+s.defeats} 次 · 军令计功 ${s.orders} 道 · 平定 ${s.chapter} 地</p><div class="chronicle">${s.logs.map(t=>`<div>${esc(t)}</div>`).join('')}</div>`,true)}
+const duelStars=()=>(s.duels||[]).reduce((n,d)=>n+(d?.stars||0),0);
 function ending(){
- dialog('ending','洪武元年',`<div class="sovereign coronation"><div><small>应天　·　公元 1368 年</small><h3>大明开国</h3></div></div>
- <p>正月，朱元璋登基，定国号大明，建元洪武。诏书从应天送到濠州，村口那条泥路上，乡人挑着新米赶集。</p>
- <div class="stats"><span>战胜<b>${s.wins.reduce((a,b)=>a+b,0)} 场</b></span><span>明断<b>${s.intel.cases.filter(c=>c.right).length} 案</b></span><span>奇珍<b>${s.wins.slice(5).filter(Boolean).length} / 3</b></span></div>
- <p class="dim">主线已完成。前往演武台单挑首领，或重访故地，调查余案，收集奇珍。</p><div class="actions">${btn('title','回到首页')+btn('duels','演武台')+btn('map','巡行天下','primary')}</div>`,true,'map')
+ const wins=s.wins.reduce((a,b)=>a+b,0),tried=s.intel.cases.filter(c=>c.verdict);
+ const right=tried.filter(c=>c.truth===Number(c.verdict==='punish')).length;
+ const pending=s.intel.cases.length-tried.length,treasures=s.wins.slice(5).filter(Boolean).length;
+ const side=W.missions.find(m=>m.side&&!s.wins[m.id]),score=duelStars();
+ const next=side?btn('mission:'+side.id,ic('moon')+'探'+side.place+' · 取'+W.gear[side.id-5][0]+ic('right',16),'imperial-order'):
+  pending?btn('intel',ic('scroll')+'密报阁 · '+pending+' 案待审'+ic('right',16),'imperial-order'):
+  '<div class="imperial-order">'+ic(score===96?'signet':'sword')+(score===96?'三境皆平，六案已结，四将满星':'三境皆平，六案已结。赴演武台争星')+'</div>';
+ const reign=`<span class="era">应天 · 洪武元年</span><span class="annals">${ic('signet')}主线已完成</span>`;
+ dialog('ending','大明开国',`<div class="imperial-record${wins>=10000?' long-wins':''}">
+  <span>征战胜场<b>${wins}</b></span><span>明断案件<b>${right}<small> 案</small></b></span>
+  <span>志怪奇珍<b>${treasures}<small> / 3</small></b></span><span>演武星数<b>${score}<small> / 96</small></b></span>
+ </div>
+ <p class="epilogue">公元 1368 年正月，朱元璋登基，定国号大明，建元洪武。诏书从应天送到濠州，村口那条泥路上，乡人挑着新米赶集。</p>
+ ${next}
+ <div class="actions">${btn('title',ic('home',18)+'回到首页')+btn('duels',ic('sword')+'演武台')+btn('map',ic('flag')+'巡行天下','primary')}</div>`,false,'map','',reign)
+}
+function leaveEnding(action='ending'){
+ map();
+ if(!modal)app.querySelector('[data-a="'+action+'"]')?.focus({preventScroll:true})
 }
 let challenger=0,rival=0;
 const elapsed=ms=>(ms/1000).toFixed(3)+' 秒';
@@ -1041,7 +1056,7 @@ function arena(id=rival,hero=challenger){
    return btn('champ:'+i,face(i)+h.name+stars(d?.stars||0),i===hero?'selected':'',
     `aria-pressed="${i===hero}" aria-label="${h.name} 对 ${m.boss}，${duelBest(d)}"`)
   }).join('')}</div>
- <div class="between"><h4>选择对手</h4><small>${s.wins.some(w=>!w)?'打赢对应关卡后解锁':'四将共 '+(s.duels||[]).reduce((n,d)=>n+(d?.stars||0),0)+' / 96 星'}</small></div>
+ <div class="between"><h4>选择对手</h4><small>${s.wins.some(w=>!w)?'打赢对应关卡后解锁':'四将共 '+duelStars()+' / 96 星'}</small></div>
  <div class="duel-list" role="group" aria-label="选择对手">${W.duelOrder.map((j,k)=>{
    const d=W.missions[j],open=s.wins[j]>0;
    const meta=open?stars(mark(j,hero)?.stars||0):'<small>先胜'+d.place+'</small>';
@@ -2072,7 +2087,7 @@ function dismiss(){
  if(modal==='result'&&over?.m.duel){map();arena();return}
  if(['decree','result','conflict'].includes(modal))return;
  if(modal==='load'){pending=null;if(pendingSource==='new')start(newDifficulty);else if(pendingSource==='repair')hide();else settings();return}
- if(modal==='ending'){map();return}
+ if(modal==='ending'){leaveEnding();return}
  if(modal==='ruling'){cancelRuling();return}
  if(modal==='gear'){returnFromGear();return}
  if(modal==='lesson'){returnFromLesson();return}
@@ -2114,9 +2129,13 @@ function send(action){
  if(!['fight','close','sound','opt','train','ratify'].includes(a))sound('click');
  if(modal==='mission'&&['camp','intel','study'].includes(a))returnToBattlePlan={action:a,scout:$('.scout').open,top:$('.paperbody').scrollTop};
  switch(a){
- case 'title':title();break;
+ case 'title':{
+  const fromEnding=modal==='ending';title();
+  if(fromEnding)app.querySelector('.menu .brush')?.focus({preventScroll:true});
+  break
+ }
  case 'new':if(s||damaged)preview(W.init(),'new');else replaceCampaign(W.init());break;
- case 'map':map();break;
+ case 'map':if(modal==='ending')leaveEnding();else map();break;
  case 'start':start();break;
  case 'close':dismiss();break;
  case 'settings':settings();break;
@@ -2148,7 +2167,9 @@ function send(action){
  case 'rival':arena(n);break;
  case 'duelfight':fight(W.duel(s,rival,challenger));break;
  case 'nextduel':map();arena(n);break;
- case 'mission':mission(n);break;
+ case 'mission':
+  if(modal==='ending'){leaveEnding(action);if(modal)break}
+  mission(n);break;
  case 'scout':if(modal==='mission')setScout(!$('.scout').open);break;
  case 'hero':if(s.heroes[n]?.open)heroes(n);break;
  case 'appoint':
@@ -2210,7 +2231,12 @@ function send(action){
  case 'camp':camp();break;
  case 'recruit':case 'feast':case 'trade':case 'build':payCamp(a,n);break;
  case 'confirmHire':payCamp('recruit',0,true);break;
- case 'intel':openIntel();break;
+ case 'intel':
+  if(modal==='ending'){
+   leaveEnding(action);
+   if(!modal)openIntel(s.intel.cases.find(c=>!c.verdict)?.id)
+  }else openIntel();
+  break;
  case 'inquest':inquest(val);break;
  case 'ratify':ratify();break;
  default:
@@ -2306,16 +2332,36 @@ $('#importFile').onchange=async e=>{
 // A held attack may end over a newly opened report. Ignore the synthetic
 // click from that gesture, while allowing the next tap and keyboard input.
 let downPanel=null,campTap=null,panelTap=null;
+function rememberPanelTap(e){
+ return {panel:layer.firstElementChild||app.firstElementChild,focus:document.activeElement,time:e.timeStamp,x:e.clientX,y:e.clientY}
+}
 document.addEventListener('pointerdown',e=>{
  if(e.isPrimary)downPanel=layer.firstElementChild;
  if(!e.target.closest('[data-a="sound"]'))unlock()
 },{capture:true});
 document.addEventListener('click',e=>{
  if(e.detail>0&&downPanel!==layer.firstElementChild)return;
+ // A newly opened panel, its backdrop or the map underneath can all
+ // receive the second tap. Keep keyboard clicks and taps elsewhere live.
+ if(e.detail>0&&panelTap&&panelTap.panel===(layer.firstElementChild||app.firstElementChild)&&
+    e.timeStamp-panelTap.time<450&&Math.hypot(e.clientX-panelTap.x,e.clientY-panelTap.y)<28){
+  // Native pointer focus moves before click, even when its action is ignored.
+  e.preventDefault?.();
+  if(panelTap.focus?.isConnected)panelTap.focus.focus({preventScroll:true});
+  return
+ }
+ const fromEnding=modal==='ending';
  if(modal==='mission'&&e.target.tagName==='SUMMARY'&&e.target.closest('.scout')){
   e.preventDefault();send('scout');return
  }
- const el=e.target.closest('button');if(!el){if(e.target===layer)dismiss();return}
+ const el=e.target.closest('button');
+ if(!el){
+  if(e.target===layer){
+   dismiss();
+   if(e.detail>0&&fromEnding)panelTap=rememberPanelTap(e)
+  }
+  return
+ }
  if(el.dataset.a!=='sound')unlock();if(el.disabled)return;
  // A fresh report or the seal can open under the finger that chose it.
  // Ignore a repeated tap there without delaying other clues or keyboard input.
@@ -2335,10 +2381,6 @@ document.addEventListener('click',e=>{
  if(tap&&e.detail>0&&e.timeStamp-tap.time<450&&Math.hypot(e.clientX-tap.x,e.clientY-tap.y)<28)return;
  if(e.detail>0&&el.matches('.stage button'))return;
  if(!el.dataset.a)return;
- // Neither the confirmation nor an action under it should receive the
- // second half of a double tap on the panel it just replaced.
- if(e.detail>0&&panelTap&&panelTap.panel===layer.firstElementChild&&e.timeStamp-panelTap.time<450&&
-    Math.hypot(e.clientX-panelTap.x,e.clientY-panelTap.y)<28)return;
  const fromGear=modal==='gear',fromMission=modal==='mission';
  // The confirmation can disappear directly above another paid service.
  // Protect only a repeated tap on that spot in the newly rendered panel.
@@ -2348,18 +2390,17 @@ document.addEventListener('click',e=>{
  send(el.dataset.a);
  // Continue, a battle report or an import can put a binding choice under
  // the very same fingertip. Only guard the newly opened panel at this spot.
- panelTap=e.detail>0&&(!fromMission&&modal==='mission'||modal==='decree'||modal==='load'||fromGear&&modal==='heroes'||!fromGear&&modal==='gear')?
-  {panel:layer.firstElementChild,time:e.timeStamp,x:e.clientX,y:e.clientY}:null;
+ panelTap=e.detail>0&&(fromEnding||modal==='ending'||!fromMission&&modal==='mission'||modal==='decree'||modal==='load'||fromGear&&modal==='heroes'||!fromGear&&modal==='gear')?
+  rememberPanelTap(e):null;
  campTap=e.detail>0&&(modal==='camp'||modal==='hire')?
   {panel:layer.firstElementChild,time:e.timeStamp,x:e.clientX,y:e.clientY}:null
 });
 document.addEventListener('keydown',e=>{
  if(e.metaKey||e.ctrlKey||e.altKey)return;
  unlock();const k=e.code;
- if(k==='Escape'&&e.repeat){e.preventDefault();return}
+ if(e.repeat&&(k==='Escape'||k==='Enter'||k==='NumpadEnter')){e.preventDefault();return}
  if(modal){
   if(modal==='help')guideKey(e);
-  if(e.repeat&&k==='Enter'){e.preventDefault();return}
   if(k==='Escape'){e.preventDefault();dismiss()}
   if(k==='Tab'){const tabbable=[...layer.querySelectorAll(modal==='help'?'button:not([tabindex="-1"]),#field-page':'button:not(:disabled),summary')].filter(el=>el.getClientRects().length);const first=tabbable[0],last=tabbable.at(-1);
    const beyond=modal==='intel'&&last&&(last.compareDocumentPosition(document.activeElement)&Node.DOCUMENT_POSITION_FOLLOWING);
