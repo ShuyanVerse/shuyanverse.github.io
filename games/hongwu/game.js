@@ -153,15 +153,33 @@ function music(){
 function unlock(){if(!playing){playing=true;Fx.audio(prefs.fx);music()}}
 function sound(k){if(prefs.fx)Fx.sound(k)}
 function tools(){return `<div class="tools">${icon(prefs.music||prefs.fx?'sound':'mute',prefs.music||prefs.fx?'关闭声音':'开启声音','sound')+icon('full','切换全屏')+(view==='title'?'':icon('tune','游戏设置','settings'))}</div>`}
+function journey(old){
+ if(storageFail)return s?'进度未保存 · 请在设置中导出':'无法读取本机存档';
+ if(repair)return '旧档数值超限 · 可修复';
+ if(!s){
+  if(old)return (damaged?'主档异常 · ':'')+'备份 · '+stages[old.chapter];
+  return damaged?'存档异常 · 请在设置中导入':'至正十二年 · 濠州'
+ }
+ const chapter=s.chapter,place=chapter===5?stages[chapter]:W.missions[chapter].name;
+ const route=Array.from({length:5},(_,i)=>'<i class="'+(i<chapter?'won':i===chapter?'now':'')+'"></i>').join('');
+ const progress=s.decrees.length<Math.min(chapter,4)?'军帐待议 · ':'';
+ return `<span class="journey-route" role="img" aria-label="主线已胜 ${chapter} 战">${route}</span>`+
+  `<span>${W.ranks[chapter]} · ${progress}${place}</span>`
+}
 function title(){
+ const returning=view==='map'||modal==='ending',old=!s&&!repair&&backup();
  clearBattle();hide();view='title';music();
  app.innerHTML=`<section class="cover scene"><div class="coverhead"><div class="imprint"><span>明</span>山河志</div>${tools()}</div>
- <div class="lockup"><h1 aria-label="洪武">洪<span>武</span>${seal('开国')}</h1><div class="sub">从布衣到帝王</div></div>
- <nav class="menu">${btn(s?'map':repair?'repair':'start',ic(repair?'save':'sword',25)+(s?'继续征程':repair?'修复进度':'开启征程')+ic('right',21),'brush') }
- ${s||repair?btn('start',ic('flag')+'另启新局','simple'):backup()?btn('backup',ic('back')+'找回备份','simple'):''}
- ${btn('help',ic('book')+'征战指南','simple')+btn('settings',ic('tune')+'游戏设置','simple')}</nav>
- <div class="coverfoot"><span>${s?'当前进度　'+W.ranks[s.chapter]+' · '+stages[s.chapter]:repair?'旧档数值超限　·　可修复':damaged?'存档异常　·　可在设置中恢复':'至正十二年　·　濠州'}</span><span>洪武纪　壹</span></div>
+ <div class="front"><div class="lockup"><div class="wordmark"><h1 aria-label="洪武">洪<span>武</span></h1>${seal('开国')}</div><div class="sub">从布衣到帝王</div></div>
+ <nav class="menu">${btn(s?'map':repair?'repair':'start',ic(repair?'save':'sword',25)+(s?'继续征程':repair?'修复进度':'开启征程')+ic('right',21),'brush','aria-describedby="journey"')}
+ <div class="coverfoot" id="journey">${journey(old)}</div>
+ ${s||repair?btn('start',ic('flag')+'另启新局','simple'):old?btn('backup',ic('back')+'找回备份','simple'):''}
+ ${btn('help',ic('book')+'征战指南','simple')+btn('settings',ic('tune')+'游戏设置','simple')}</nav></div>
  <div class="leaves" aria-hidden="true">${Array.from({length:14},(_,i)=>`<i style="--i:${i};--x:${(i*37)%98}%;--s:${8+i%7}s"></i>`).join('')}</div></section>`
+ if(returning){
+  toast.classList.remove('show');
+  app.querySelector('.menu .brush')?.focus({preventScroll:true})
+ }
 }
 function hide(){inquiry=null;lesson=null;gearDraft=null;modal='';layer.hidden=true;layer.innerHTML='';app.inert=false;if(lastFocus?.isConnected)lastFocus.focus({preventScroll:true});lastFocus=null;match?.resetInput?.()}
 function dialog(id,heading,content,narrow=false,close='close',back='',shortcut=''){
@@ -385,6 +403,7 @@ function closeGuide(){
 const coords=[[13.7,57],[30,29],[52,45],[71,29],[87,48],[19,20],[38,68],[73,70]];
 const nav=[['user','主公','lord'],['team','武将','heroes'],['camp','军营','camp'],['eye','密报阁','intel'],['scroll','纪事','logs']];
 function map(){
+ const focusDestination=view==='title'||modal==='decree';
  returnToBattlePlan=null;drillState=null;parentCamp=null;clearBattle();hide();view='map';music();const end=s.chapter===5;
  const nodes=W.missions.map((m,i)=>{
   const off=s.chapter<W.unlocks[i],won=!!s.wins[i],cur=i===s.chapter&&!end;
@@ -399,6 +418,7 @@ function map(){
  <div class="mapfooter"><div class="mapnav">${nav.map(([icn,name,a])=>btn(a,ic(icn,26)+name+((a==='intel'&&(s.intel.cases.some(c=>!c.verdict)||Intel.penalty(s)))||(a==='heroes'&&s.heroes.some(studyLabel))?'<i></i>':''),'navicon')).join('')}</div>
  ${end?`<div class="destination realm">${btn('ending',ic('crown')+'登基','coronate')}${btn('duels',ic('sword')+'演武台'+ic('right',18),'primary')}</div>`:`<div class="destination"><div><small>主线 · 第${cn[s.chapter+1]}战</small><strong>${W.missions[s.chapter].name}</strong></div>${btn('mission:'+s.chapter,ic('sword')+'出征'+ic('right',18),'primary')}</div>`}</div></section>`;
  if(s.decrees.length<Math.min(4,s.chapter))decree()
+ else if(focusDestination)app.querySelector('.destination .primary')?.focus({preventScroll:true})
 }
 const displayCD=seconds=>Number(seconds.toFixed(1));
 function artDescription(i){
@@ -2086,7 +2106,18 @@ function dismiss(){
  if(modal==='help'){closeGuide();return}
  if(modal==='result'&&over?.m.duel){map();arena();return}
  if(['decree','result','conflict'].includes(modal))return;
- if(modal==='load'){pending=null;if(pendingSource==='new')start(newDifficulty);else if(pendingSource==='repair')hide();else settings();return}
+ if(modal==='load'){
+  pending=null;
+  if(pendingSource==='new')start(newDifficulty);
+  else if(pendingSource==='repair'||backupFromHome){
+   hide();
+   if(backupFromHome)app.querySelector('[data-a="backup"]')?.focus({preventScroll:true})
+  }else{
+   settings();
+   if(pendingSource==='backup')layer.querySelector('[data-a="backup"]')?.focus()
+  }
+  return
+ }
  if(modal==='ending'){leaveEnding();return}
  if(modal==='ruling'){cancelRuling();return}
  if(modal==='gear'){returnFromGear();return}
@@ -2129,18 +2160,17 @@ function send(action){
  if(!['fight','close','sound','opt','train','ratify'].includes(a))sound('click');
  if(modal==='mission'&&['camp','intel','study'].includes(a))returnToBattlePlan={action:a,scout:$('.scout').open,top:$('.paperbody').scrollTop};
  switch(a){
- case 'title':{
-  const fromEnding=modal==='ending';title();
-  if(fromEnding)app.querySelector('.menu .brush')?.focus({preventScroll:true});
-  break
- }
+ case 'title':title();break;
  case 'new':if(s||damaged)preview(W.init(),'new');else replaceCampaign(W.init());break;
  case 'map':if(modal==='ending')leaveEnding();else map();break;
  case 'start':start();break;
  case 'close':dismiss();break;
  case 'settings':settings();break;
  case 'full':if(document.fullscreenElement)document.exitFullscreen();else if(document.documentElement.requestFullscreen)document.documentElement.requestFullscreen().catch(()=>tip('当前浏览器不支持全屏'));else tip('当前浏览器不支持全屏');break;
- case 'sound':prefs.music=prefs.fx=!(prefs.music||prefs.fx);playing=true;Fx.audio(prefs.fx);music();savePrefs();$('.tools').outerHTML=tools();break;
+ case 'sound':
+  prefs.music=prefs.fx=!(prefs.music||prefs.fx);playing=true;Fx.audio(prefs.fx);music();savePrefs();$('.tools').outerHTML=tools();
+  if(view==='title')app.querySelector('[data-a="sound"]')?.focus({preventScroll:true});
+  break;
  case 'diff':if(modal==='start')start(n);else{prefs.diff=n;savePrefs();settings()}break;
  case 'opt':prefs[val]=!prefs[val];Fx.audio(prefs.fx);music();savePrefs();if($('.tools'))$('.tools').outerHTML=tools();settings();break;
  case 'export':if(s)download(s);break;
@@ -2253,7 +2283,7 @@ function send(action){
   }
  }
 }
-let pending,pendingSource='',pendingBackup;
+let pending,pendingSource='',pendingBackup,backupFromHome=false;
 function download(data,raw=JSON.stringify(data)){
  const url=URL.createObjectURL(new Blob([raw],{type:'application/json'})),a=document.createElement('a');
  a.href=url;a.download='洪武-'+W.ranks[data.chapter]+'-'+new Date().toISOString().slice(0,19).replace(/[-:T]/g,'')+'.json';
@@ -2268,6 +2298,7 @@ function saveCard(data,label){
  <small class="save-metrics"><span>银两 ${data.silver}</span><span>兵员 ${data.troops}</span><span>军心 ${data.morale}</span></small></div></div></div>`
 }
 function preview(data,source){
+ backupFromHome=source==='backup'&&view==='title'&&!modal;
  pending=data;pendingSource=source;
  // Another window may change the backup and then restore the very same
  // primary save. Compare both slots before accepting this preview.
@@ -2350,7 +2381,7 @@ document.addEventListener('click',e=>{
   if(panelTap.focus?.isConnected)panelTap.focus.focus({preventScroll:true});
   return
  }
- const fromEnding=modal==='ending';
+ const fromEnding=modal==='ending',fromCouncil=modal==='decree',homePanel=view==='title'?modal:null;
  if(modal==='mission'&&e.target.tagName==='SUMMARY'&&e.target.closest('.scout')){
   e.preventDefault();send('scout');return
  }
@@ -2358,7 +2389,7 @@ document.addEventListener('click',e=>{
  if(!el){
   if(e.target===layer){
    dismiss();
-   if(e.detail>0&&fromEnding)panelTap=rememberPanelTap(e)
+   if(e.detail>0&&(fromEnding||homePanel!==null&&modal!==homePanel))panelTap=rememberPanelTap(e)
   }
   return
  }
@@ -2390,7 +2421,9 @@ document.addEventListener('click',e=>{
  send(el.dataset.a);
  // Continue, a battle report or an import can put a binding choice under
  // the very same fingertip. Only guard the newly opened panel at this spot.
- panelTap=e.detail>0&&(fromEnding||modal==='ending'||!fromMission&&modal==='mission'||modal==='decree'||modal==='load'||fromGear&&modal==='heroes'||!fromGear&&modal==='gear')?
+ const homeTransition=homePanel!==(view==='title'?modal:null);
+ panelTap=e.detail>0&&(homeTransition||fromEnding||modal==='ending'||fromCouncil||modal==='decree'||
+  !fromMission&&modal==='mission'||modal==='load'||fromGear&&modal==='heroes'||!fromGear&&modal==='gear')?
   rememberPanelTap(e):null;
  campTap=e.detail>0&&(modal==='camp'||modal==='hire')?
   {panel:layer.firstElementChild,time:e.timeStamp,x:e.clientX,y:e.clientY}:null
