@@ -564,9 +564,10 @@ function create(s,m,finish,notify,difficulty=1){
  }
  // Preview and actual roll use the same destination. Stick, keys and an
  // explicit ground click always take priority over an assisted escape.
- function rollPlan(){
+ function rollPlan(pressed=null){
   const u=general;
   let {x:dx,y:dy}=moveInput();
+  if(!dx&&!dy&&pressed){dx=pressed.x;dy=pressed.y}
   if(!dx&&!dy&&manual&&!manual.target){dx=manual.x-u.x;dy=manual.y-u.y}
   const directed=!!(dx||dy);
   if(!directed){dx=manual?.target?manual.target.x-u.x:u.vx;dy=manual?.target?manual.target.y-u.y:u.vy}
@@ -914,6 +915,7 @@ function create(s,m,finish,notify,difficulty=1){
  let takeoverAt=-1;
  function switchTo(i){
   const v=party[i];if(!v||!life(v))return;
+  cancelRoll();
   general=v;takeoverAt=time;detour=null;manual=null;player.waitFor=player.pursuit=null;
   event(command?v.name+' · 切回亲战接管':'接管 · '+v.name);Fx.sound('click')
  }
@@ -954,9 +956,22 @@ function create(s,m,finish,notify,difficulty=1){
   if(!meds||command||!life(general)||won!==null||done||duel&&report.kills)return 0;
   return Math.ceil(afterDose(general))-Math.ceil(general.hp)
  }
+ // A tap in the last displayed tenth reserves one roll. Only keep the
+ // player's direction, never an escape route that could go stale.
+ let pendingRoll=null;
+ function cancelRoll(){pendingRoll=null}
+ function canQueueRoll(){
+  return !command&&won===null&&!done&&!(duel&&report.kills)&&life(general)&&
+   general.dash<=0&&general.dodge>0&&general.dodge<=.1+1e-9
+ }
+ function startRoll(){
+  const {dx,dy}=rollPlan(pendingRoll?.direction);
+  cancelRoll();manual=null;player.pursuit=null;dodge(general,dx,dy)
+ }
  function action(k){
   if(won!==null||done||duel&&report.kills)return;
   if(duel&&(k==='Tab'||k==='KeyE'||k.startsWith('Digit')))return;
+  if(pendingRoll&&['Tab','KeyJ','KeyQ','KeyE','KeyR','KeyF'].includes(k))cancelRoll();
   if(k==='Tab'){
    // Switching views is not a new attack. Keep waiting for a dodged strike.
    command=!command;detour=null;manual=null;player.pursuit=player.stick=null;keys.clear();rate=command?.1:1;
@@ -993,9 +1008,12 @@ function create(s,m,finish,notify,difficulty=1){
    }
    return
   }
-  if(k==='Space'&&general.dodge<=0&&general.dash<=0){
-   const {dx,dy}=rollPlan();
-   manual=null;player.pursuit=null;dodge(general,dx,dy)
+  if(k==='Space'){
+   if(canQueueRoll()){
+    const {x,y}=moveInput();
+    pendingRoll={hero:general,direction:{x,y}}
+   }else if(general.dodge<=0&&general.dash<=0&&life(general))startRoll();
+   return
   }
   if(k==='KeyQ')return art(general);
   if(k==='KeyR'){
@@ -1026,9 +1044,10 @@ function create(s,m,finish,notify,difficulty=1){
   // is an empty patch of ground, even if an enemy runs under the finger.
   const target=marked===undefined?pick(x,y):marked;
   if(target&&(!life(target)||target.ally))return;
+  cancelRoll();
   player.waitFor=player.pursuit=null;manual=target?{target}:{x,y};
  }
- function resolve(ok){won=ok;ready=.75;rate=1;report.win=ok;report.cart=cart?100*objective.hp/objective.max:0;report.time=duel?Math.min(m.limit,time):time;report.medsUsed=(duel?1:2)-meds;report.saved=Math.floor(Math.min(30,holding));keys.clear();Fx.sound(ok?'win':'lose')}
+ function resolve(ok){cancelRoll();won=ok;ready=.75;rate=1;report.win=ok;report.cart=cart?100*objective.hp/objective.max:0;report.time=duel?Math.min(m.limit,time):time;report.medsUsed=(duel?1:2)-meds;report.saved=Math.floor(Math.min(30,holding));keys.clear();Fx.sound(ok?'win':'lose')}
  function tick(dt){
   if(done)return;
   if(won!==null){ready-=dt;if(ready<=0){done=true;finish(report)}return}
@@ -1085,7 +1104,8 @@ function create(s,m,finish,notify,difficulty=1){
    if(u.ward>0)u.ward=Math.max(0,u.ward-dt);
    if(u.fixed)continue;
    u.vx=u.vy=0;u.attack=Math.max(0,u.attack-dt*3.1);u.hurt=Math.max(0,u.hurt-dt*6.4);
-   for(const k of ['cool','cd','immune','hold','special','refuse','rolling','dodge','comboT'])u[k]=Math.max(0,u[k]-dt);
+   for(const k of ['cool','cd','immune','hold','special','refuse','rolling','comboT'])u[k]=Math.max(0,u[k]-dt);
+   u.dodge=u.dodge>dt+1e-9?u.dodge-dt:0;
    if(u.dash>0){const step=Math.min(u.dash/dashRate,dt);u.dash=Math.max(0,u.dash-dt*dashRate);u.x+=u.dx*step*dashSpeed;u.y+=u.dy*step*dashSpeed}
    else if(u===general&&!command)control(u,dt,foes.filter(life));
    else{
@@ -1145,13 +1165,19 @@ function create(s,m,finish,notify,difficulty=1){
    if(list===zones)impact(z,ours,rain);
    if(list===bolts){const v=z.target;if(life(v)&&arrowHits(z,v)){strike(z.src,v,z.dmg,false,z.follow&&z.follow===report.breaks);Fx.emit('arrowhit',v.x,v.y-25)}}
   }
-  route=zones.length?escapeGuide():null;
   if(duel&&report.kills)resolve(true);
   else if(!party.some(life)||cart&&!life(objective))resolve(false);
   else if(duel&&time>=m.limit-1e-8){report.timeout=true;resolve(false)}
+  // Resolve hits due during the cooldown before starting immunity. Movement
+  // starts on the next step, just like a press on the first ready frame.
+  if(pendingRoll){
+   if(command||general!==pendingRoll.hero||!life(general)||general.dash>0)cancelRoll();
+   else if(general.dodge<=0)startRoll()
+  }
+  route=zones.length?escapeGuide():null;
  }
  Fx.clear();return {s,m,units,party,bolts,strokes,zones,loot,labels,keys,player,report,medicineGain,artPreview,canCounter,breakOptions,fireOrder,canIntercept,cartThreat,cartGuarded,escortCount,cartAlert,reliefTarget,raider,chaseBoss,nearby,focusTarget,formation,fireRisk,inFire,lanceRisk,inLance,canLeadRoll,volleyRisk,inVolley,escapeGuide,waiting,action,pick,point,dispatch,tick,objective,
-  rollBounds,get view(){return {time,takeoverAt,flash,shake,ready,fire,wave,next,won,done,command,rate,order,manual,meds,beat,drum,war,streak,general,gate,cart}}}
+  rollBounds,cancelRoll,canQueueRoll,get view(){return {time,takeoverAt,flash,shake,ready,fire,wave,next,won,done,command,rate,order,manual,meds,beat,drum,war,streak,general,gate,cart,rollQueued:!!pendingRoll}}}
 }
 return {create,contains,canHeal,openingTime}
 })();
