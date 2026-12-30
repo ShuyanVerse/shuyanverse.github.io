@@ -251,7 +251,7 @@ function guidePage(i,touch,mission){
  case 8:
   return column('军营会列出在册人数与实际随军人数。招募前先看谁会扣兵，点「查密报」可直达相关案卷。',
    section('选将出征','战报点「武将来投」可查看新将。出征时点画像更换主将，士兵气血和攻击随之更新。所有已招募武将都会随军。士兵属性和战鼓冷却取决于出征主将，战中换将不会改变。'),
-   section('军营与军帐','军营里点「武将操练」可先择将查看收益。等级落后的武将多得 27 点历练。军帐议事时可比较两策对随军人数和士兵攻防的影响。'),
+   section('军营与军帐','军营里点「武将操练」可先择将查看收益。等级落后的武将多得 27 点历练。军帐议事时可对照两策的收支、随军人数和士兵战力。点选一策就会执行。'),
    section('战后清点','点战报中的「在册兵员」可看明细。每退阵 4 名士兵，兵员减少 1 人，其余归队。武将负伤不扣兵员。'));
  case 9:
   return column('二级可定流派，四级且胜两场可选进阶。首次免费，同派换招 15 两，换流派含重选进阶共 20 两。',
@@ -426,21 +426,28 @@ function compareStat(label,from,to,unit=''){
  return `<span class="forecast ${tone}"><i>${label}</i> ${from}${tone?' → <b>'+to+'</b>':''}${unit}</span>`
 }
 function decree(){
- const d=W.decrees[s.decrees.length],plans=W.decreePreview(s);
- const {before,after}=plans.find(o=>!o.disabled);
+ const index=s.decrees.length,[event,story]=W.decrees[index],place=W.missions[index];
+ const plans=W.decreePreview(s),{before,after}=plans.find(o=>!o.disabled);
+ const stock=[['coin','银两',s.silver],['food','粮草',s.food],['flag','军心',s.morale],['crown','威望',s.renown]];
+ const longStats=plans.some(({after:v})=>v.hp>=10000||Number(v.dmg)>=1000);
  const choice=({title,desc,disabled,after:v},i)=>{
-  const gain=v.armyLevel>before.armyLevel?'军伍升至 '+v.armyLevel+' 级':'';
+  const heading='<span class="edict-name"><b>'+title+'</b>'+ic(disabled?'lock':'arrow',17)+'</span>';
+  if(disabled)return btn('choose:'+i,heading+'<small class="edict-blocked">'+desc+'</small>','','disabled');
+  const changes=desc.split('　').map(part=>'<span class="'+(part.includes('−')?'cost':'credit')+'">'+part+'</span>');
+  if(v.armyLevel>before.armyLevel)changes.push('<span class="promote">军伍升至 '+v.armyLevel+' 级</span>');
+  if(v.held&&v.held!==before.held)changes.push('<span class="notice-hold">'+v.officer+'将扣兵 '+v.held+' 人</span>');
   const effect=compareStat('随军',before.deployed,v.deployed,' 人')+
-   compareStat('气血',before.hp,v.hp)+compareStat('攻击',before.dmg,v.dmg);
-  const held=v.held&&v.held!==before.held?'<small class="notice-hold">'+v.officer+'将扣兵 '+v.held+' 人</small>':'';
-  return btn('choose:'+i,`<span class="edict-name"><b>${title}</b>${gain?'<em>'+gain+'</em>':''}${ic('arrow',17)}</span>
-   <small>${desc}</small>${disabled?'':'<span class="edict-effect">'+effect+'</span>'+held}`,'',disabled?'disabled':'')
+   compareStat('士兵气血',before.hp,v.hp)+compareStat('攻击',before.dmg,v.dmg);
+  return btn('choose:'+i,heading+'<small class="edict-change">'+changes.join(' ')+'</small><span class="edict-effect">'+effect+'</span>')
  };
- dialog('decree','军帐议事',`<div class="edict-info"><div class="eyebrow">主公决断　·　${W.ranks[s.chapter]}</div><h3>${d[0]}</h3><p>${d[1]}</p>
-  <div class="decree-stock">${res()}<span>威望 ${s.renown}</span></div>
-  <div class="edict-lead">${face(s.active)}<span>${s.heroes[s.active].name}领军 · <i>在册 ${s.troops} / 18</i>${before.held?' <i>'+before.officer+'扣兵 '+before.held+' 人</i>':''}
-  <small>两策均得内政 +20${after.lordLevel>before.lordLevel?'，主公升至 '+after.lordLevel+' 级':''}</small></span></div></div>
-  <div class="decisions">${plans.map(choice).join('')}</div>`,true,'')
+ const banner=`<div class="edict-banner" style="background-image:linear-gradient(90deg,#0c211f 0%,#12262492 56%,#07131384),url(${A(place.scene)})"></div>
+  <h3>${event}</h3><span class="edict-rank">${W.ranks[s.chapter]}　·　${place.place}</span>`;
+ const inventory=stock.map(([glyph,label,value])=>`<span aria-label="${label} ${value}" title="${label}">${ic(glyph,17)}<em>${label}</em> ${value}</span>`).join('');
+ dialog('decree','军帐议事',`<div class="edict-info">${face(s.active)}
+  <div><p>${story}</p><div class="edict-lead"><span>${s.heroes[s.active].name}领军</span><i>在册 ${s.troops} / 18</i>${before.held?'<i>'+before.officer+'扣兵 '+before.held+' 人</i>':''}</div></div></div>
+  <div class="decree-stock${s.silver>999||s.food>999?' large-stock':''}">${inventory}</div>
+  <div class="decisions${longStats?' large-stats':''}">${plans.map(choice).join('')}</div>
+  <small class="edict-shared">${ic('signet',16)}${plans.some(p=>p.disabled)?'议事后':'两策均得'}内政 +20${after.lordLevel>before.lordLevel?'，主公升至 '+after.lordLevel+' 级':''}</small>`,true,'','',banner)
 }
 function lord(){
  dialog('lord','主公志',`<div class="sovereign"><div><small>${W.ranks[s.chapter]}　·　${W.lordLevel(s)} 级</small><h3>朱元璋</h3><span>濠州钟离人，初名重八</span></div></div>
@@ -2183,7 +2190,7 @@ $('#importFile').onchange=async e=>{
 };
 // A held attack may end over a newly opened report. Ignore the synthetic
 // click from that gesture, while allowing the next tap and keyboard input.
-let downPanel=null,campTap=null,gearTap=null;
+let downPanel=null,campTap=null,panelTap=null;
 document.addEventListener('pointerdown',e=>{
  if(e.isPrimary)downPanel=layer.firstElementChild;
  if(!e.target.closest('[data-a="sound"]'))unlock()
@@ -2212,8 +2219,8 @@ document.addEventListener('click',e=>{
  if(!el.dataset.a)return;
  // Neither the confirmation nor an action under it should receive the
  // second half of a double tap on the panel it just replaced.
- if(e.detail>0&&gearTap?.panel===layer.firstElementChild&&e.timeStamp-gearTap.time<450&&
-    Math.hypot(e.clientX-gearTap.x,e.clientY-gearTap.y)<28)return;
+ if(e.detail>0&&panelTap&&panelTap.panel===layer.firstElementChild&&e.timeStamp-panelTap.time<450&&
+    Math.hypot(e.clientX-panelTap.x,e.clientY-panelTap.y)<28)return;
  const fromGear=modal==='gear';
  // The confirmation can disappear directly above another paid service.
  // Protect only a repeated tap on that spot in the newly rendered panel.
@@ -2221,7 +2228,9 @@ document.addEventListener('click',e=>{
  if(paid&&e.detail>0&&campTap?.panel===layer.firstElementChild&&
     e.timeStamp-campTap.time<450&&Math.hypot(e.clientX-campTap.x,e.clientY-campTap.y)<28)return;
  send(el.dataset.a);
- gearTap=e.detail>0&&(fromGear&&modal==='heroes'||!fromGear&&modal==='gear')?
+ // Continue, a battle report or an import can put a binding choice under
+ // the very same fingertip. Only guard the newly opened panel at this spot.
+ panelTap=e.detail>0&&(modal==='decree'||fromGear&&modal==='heroes'||!fromGear&&modal==='gear')?
   {panel:layer.firstElementChild,time:e.timeStamp,x:e.clientX,y:e.clientY}:null;
  campTap=e.detail>0&&(modal==='camp'||modal==='hire')?
   {panel:layer.firstElementChild,time:e.timeStamp,x:e.clientX,y:e.clientY}:null

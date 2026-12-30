@@ -63,7 +63,7 @@ function norm(s){s.morale=clamp(s.morale,20,100);s.renown=clamp(s.renown,0,100);
 function pay(s,cost,food=0){if(s.silver<cost||s.food<food)return false;s.silver-=cost;s.food-=food;return true}
 const decrees=[
  ['流民叩营','暮色中数十户人家投奔义军。新募的兵也在等着分粮。',['开仓赈济',{food:-20,renown:12,morale:6}],['招募乡勇',{troops:3,morale:-5}]],
- ['缴获的车马','商队献上车马。陆骁提议乘胜招兵，沈砚却担心军粮不足。',['留作军资',{silver:65,morale:4}],['运粮归仓',{food:85,renown:4}]],
+ ['缴获的车马','陆骁想把缴获的车马变卖犒军，沈砚想用它们把粮食运回仓里。',['留作军资',{silver:65,morale:4}],['运粮归仓',{food:85,renown:4}]],
  ['应天新政','城门重开，百姓盼着恢复市集。众将催促论功行赏。',['减赋兴市',{renown:15,food:40}],['犒赏三军',{morale:18,troops:2}]],
  ['战船余烬','鄱阳湖上，敌船残部举起白旗。',['收编水师',{troops:4,morale:-4}],['放归渔户',{renown:12,silver:35}]]
 ];
