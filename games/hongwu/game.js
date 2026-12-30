@@ -297,6 +297,7 @@ function guidePage(i,touch,mission){
  case 7:
   return column('鄱阳湖的连舟火按数字顺序引爆，金色编号是下一击。'+cast+'命中蓄力的首领可截断后续攻击，虚线圈里的火雨和妖火仍会落下。',
    section('弓手带队','柳青鸾带队时，开局可先'+order+'，再'+focus+'。切回亲战后，队友继续集火。你可以点后排弓手，分头迎敌。移师避火会替换集火令。'),
+   section('亲战补令','已有集火令时，若主将无法用绝技破招，三名听令将士靠近首领后，可在亲战中'+input('点亮起的「集火破招」','按 G 补发集火令')+'，不用切换视角。若有人临阵抗命，出手时不足三人，破招就会失败。火雨先到时，先闪避。'),
    section('带队避火','金色折线标出遇险士兵。鄱阳湖出击或集火时，士兵会找空当躲火。队伍被堵住时，'+order+'进入指挥，尽早点队伍附近的圈外空地移师。青线和金箭标出主将的路线。火圈封路时，主将会等火落再前进。落火后点「出击」恢复进攻。'),
    section('火雨战报','展开「在册兵员」，可查士兵躲开火雨和受击的人次。同一轮走出所有火圈才算避开，换到另一个圈里仍会受伤。连舟火另算。'),
    section('先躲哪一招','同一轮落火，每人最多受伤一次。气血条上的条纹预告留在圈内最多会损失的气血。武将名旁出现「危」时，这一击可能让主将退阵。两招重叠时，亲战先用亮起的按键。若即将落火，施放绝技的短暂无敌能挡住这一击，集火没有这层保护。'));
@@ -1424,6 +1425,7 @@ function fight(m=W.missions[selected]){
  <div class="orders strip" hidden>${commandButtons}</div>
  </div><div class="hintline"></div>
  ${m.duel?'':btn('KeyF','','chase-key'+(m.id===1?' chase-archer':''),'hidden aria-keyshortcuts="F"')}
+ ${m.id===3&&!m.duel?btn('KeyG',ic('flag',18)+'集火破招<span></span><kbd>G</kbd>','chase-key quick-focus','hidden aria-keyshortcuts="G"'):''}
  </div></section>`;
  const canvas=$('canvas'),image=new Image();image.src=A(m.scene);let cueUntil=0,stalled=0,receipt='',queuedBeat='',chaseMark=null;
  const relayWindow=.9;
@@ -1565,8 +1567,11 @@ function fight(m=W.missions[selected]){
    releaseMove();syncHolds()
   }
  };
+ // A break can put the chase key or bare terrain under the same fingertip.
+ let focusTap=null;
  canvas.onpointerdown=e=>{
   if(modal||match!==b||e.button!==0||drag||b.view.won!==null)return;
+  if(focusTap&&repeatsTap(e,focusTap))return;
   resumeControl();
   followSlow=0;
   const p=render.target(e.clientX,e.clientY);
@@ -1598,6 +1603,11 @@ function fight(m=W.missions[selected]){
  for(const el of document.querySelectorAll('.stage button:not([data-a="KeyJ"])')){
   el.onpointerdown=e=>{
    if(e.button!==0||modal||match!==b||el.disabled)return;
+   if(el.dataset.a==='KeyG'){
+    if(el.hidden||b.view.command)return;
+    focusTap={x:e.clientX,y:e.clientY,time:e.timeStamp}
+   }
+   if(el.dataset.a==='KeyF'&&focusTap&&repeatsTap(e,focusTap))return;
    if(el.dataset.a==='pause')pause();else b.input(el.dataset.a)
   }
  }
@@ -1614,6 +1624,7 @@ function fight(m=W.missions[selected]){
  let prev=-1,prevMode=null;
  const bossBar=$('#bossLife'),hp=$('#hpfill'),info=$('#bhealth'),goal=$('#goal'),cue=$('#cue'),hint=$('.hintline');
  const chase=$('.chase-key'),modeKey=$('.changemode');
+ const quickKey=m.id===3&&!m.duel?$('.quick-focus'):null;
  const medKey=$('[data-a="KeyR"]'),medCount=medKey.querySelector('span'),medText=medKey.querySelector('i');
  const medResult=$('#med-gain'),combatant=$('.combatant');
  const aim=$('.aim'),heading=$('.aim b');
@@ -1899,7 +1910,7 @@ function fight(m=W.missions[selected]){
   const options=b.breakOptions(boss);
   const {count,near,counter,other,canFocus,returnArt,returnCover}=options;
   if(receipt===keptArrow&&(counter||!boss?.cast||g.kind!=='bow')){receipt='';cueUntil=0}
-  const {fire,first:fireFirst,loss,rescue:saveBoth}=b.fireOrder(boss,options);
+  const {fire,first:fireFirst,loss,rescue:saveBoth,repeatFocus}=b.fireOrder(boss,options);
   const lethal=loss>0&&loss>=g.hp;
   const estimate=loss?(m.id===3?'火雨':'妖火')+'最多造成 '+loss+' 点伤害'+(lethal?'，主将可能退阵':''):'';
   if(hp.title!==estimate){
@@ -1990,7 +2001,8 @@ function fight(m=W.missions[selected]){
   if(modeKey){
    modeKey.classList.toggle('rally-call',offerFocus||offerHold||rally||saveBoth||keepGuard||returnCover||!!(v.command&&alarm&&defending&&v.rate<=.1&&!boss?.cast));
    // Keep the regular label in the layout so the button never moves under a finger.
-   const callout=offerFocus?(touch?'战场指挥\n再点集火':'指挥 Tab\n再按 G 破招'):
+   const callout=repeatFocus?(touch?'战场指挥\n可点集火':'指挥 Tab\nG 可破招'):
+    offerFocus?(touch?'战场指挥\n再点集火':'指挥 Tab\n再按 G 破招'):
     offerHold?(touch?'战场指挥\n再点守粮':'指挥 Tab\n再点守粮'):'';
    const active=!v.command&&!finished&&!callout&&standingOrder(v);
    const call=finished?'':callout||(active?(touch?'战场指挥':'指挥 Tab')+'\n'+active:'');
@@ -2148,6 +2160,11 @@ function fight(m=W.missions[selected]){
    }
   }
   write(hint,advice);
+  if(quickKey){
+   if(hint.hidden!==!!repeatFocus)hint.hidden=!!repeatFocus;
+   if(quickKey.hidden===!!repeatFocus)quickKey.hidden=!repeatFocus;
+   if(repeatFocus)write(quickKey.querySelector('span'),count+' 人近身')
+  }
   hint.classList.toggle('arrow-count',!!arrowCount&&!!counterText&&advice===counterText);
   drumKey?.classList.toggle('drum-call',!!beatHint&&advice===beatHint);
   hint.classList.toggle('drum-aid',!!rescueBeat&&advice===beatHint);

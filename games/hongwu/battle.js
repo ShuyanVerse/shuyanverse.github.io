@@ -259,7 +259,11 @@ function create(s,m,finish,notify,difficulty=1){
   // In slow orders keep the direct counter visible when it can save both.
   const rescue=!!(command&&rate<1&&options.near&&loss>0&&loss>=general.hp&&
    fire.ttl<=artImmunity-.04&&canHitCast(boss,general));
-  return {fire,first,loss,rescue}
+  // Repeat a standing focus order without switching cameras. Leave a
+  // personal counter, urgent roll or already buffered action in charge.
+  const repeatFocus=lake&&order==='focus'&&options.canFocus&&!first&&
+   life(general)&&!pendingRoll&&!pendingArt;
+  return {fire,first,loss,rescue,repeatFocus}
  }
  // Both impacts can cover the cart. Show the next damaging hit, including
  // the first arrow if the boss targeted someone standing beside the cart.
@@ -996,7 +1000,10 @@ function create(s,m,finish,notify,difficulty=1){
   return names.length>1?names.length+' 将抗命':names.length?names[0].name+'抗命':''
  }
  function dispatch(o,p){
-  if(!command||!['hold','group','point','push','focus'].includes(o))return;
+  if(command)issueOrder(o,p)
+ }
+ function issueOrder(o,p){
+  if(!['hold','group','point','push','focus'].includes(o))return;
   const dropGuard=cart&&order==='hold'&&o!=='hold';
   const pin=o==='hold'&&(order==='point'||order==='hold')&&player.pos;
   order=o;player.pos=cart&&o==='hold'?objective:p||pin||{x:general.x,y:general.y};
@@ -1019,7 +1026,7 @@ function create(s,m,finish,notify,difficulty=1){
    const n=nearby(target);
    if(n>=3){
     interrupt(target);
-    if(cart)event(prefix+'集火破招')
+    if(cart||!command)event(prefix+'集火破招')
    }
    else event(prefix+'近身 '+n+'/3 · 未破招');
    return
@@ -1125,6 +1132,12 @@ function create(s,m,finish,notify,difficulty=1){
    return
   }
   if(command){if(k==='Space')rate=rate===0?.1:0;else dispatch(k==='KeyG'?'focus':k);return}
+  if(k==='KeyG'){
+   // Recheck at contact. The cast may have ended since the last paint.
+   const boss=focusTarget();
+   if(boss?.cast&&fireOrder(boss,breakOptions(boss)).repeatFocus)issueOrder('focus');
+   return
+  }
   if(k==='KeyF'){
    const relief=reliefTarget(),target=relief||raider()||chaseBoss(),dir=moveInput();
    if(target&&!dir.x&&!dir.y&&manual?.target!==target){
