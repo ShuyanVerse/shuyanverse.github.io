@@ -713,6 +713,17 @@ function create(s,m,finish,notify,difficulty=1){
   if(order!=='focus')return null;
   return units.find(u=>u.boss&&life(u))||(life(player.focus)?player.focus:closest(general,rivals(true)))||null
  }
+ // Assignment, not the number in striking range. Returning to personal
+ // combat gives the leader an independent target and leaves the escort home.
+ function focusCount(includeLeader=command){
+  if(order!=='focus'||won!==null)return 0;
+  let count=0;
+  for(const u of units){
+   if(!obeys(u)||!includeLeader&&u===general||cart&&u.group===0&&life(objective))continue;
+   count++
+  }
+  return count
+ }
  const soldier=u=>u.ally&&!u.hero&&!u.fixed&&life(u);
  const inFire=u=>soldier(u)&&zones.some(z=>!z.src&&contains(z,u));
  function fireRisk(){
@@ -951,6 +962,10 @@ function create(s,m,finish,notify,difficulty=1){
   general=v;takeoverAt=time;detour=null;manual=null;player.waitFor=player.pursuit=null;
   event(command?v.name+' · 切回亲战接管':'接管 · '+v.name);Fx.sound('click')
  }
+ function refusalNote(){
+  const names=party.filter(u=>life(u)&&u.refuse>0);
+  return names.length>1?names.length+' 将抗命':names.length?names[0].name+'抗命':''
+ }
  function dispatch(o,p){
   if(!command||!['hold','group','point','push','focus'].includes(o))return;
   const dropGuard=cart&&order==='hold'&&o!=='hold';
@@ -967,8 +982,8 @@ function create(s,m,finish,notify,difficulty=1){
   // Count every order sent, even when rapid revisions share one reward.
   report.issued++;
   if(!parry){report.orders=Math.min(report.orders+1,9);parry=1.2}
-  const rejected=party.filter(u=>life(u)&&u.refuse>0).map(u=>u.name);
-  const prefix=(rejected.length?rejected.join('、')+'抗命 · ':dropGuard?'':'军令 · ')+(dropGuard?'已撤守粮 · ':'');
+  const rejected=refusalNote();
+  const prefix=(rejected?rejected+' · ':dropGuard?'':'军令 · ')+(dropGuard?'已撤守粮 · ':'');
   Fx.sound('order');
   const target=player.focus;
   if(target?.cast){
@@ -1270,7 +1285,7 @@ function create(s,m,finish,notify,difficulty=1){
   route=zones.length?escapeGuide():null;
  }
  Fx.clear();return {s,m,units,party,bolts,strokes,zones,loot,labels,keys,player,report,medicineGain,artPreview,canCounter,breakOptions,fireOrder,canIntercept,cartThreat,cartGuarded,escortCount,cartAlert,reliefTarget,raider,chaseBoss,nearby,focusTarget,formation,fireRisk,inFire,lanceRisk,inLance,canLeadRoll,volleyRisk,inVolley,escapeGuide,waiting,action,pick,point,dispatch,tick,objective,
-  threatened,inCut,rollBounds,cancelRoll,canQueueRoll,cancelArt,canQueueArt,get view(){return {time,takeoverAt,flash,shake,ready,fire,wave,next,won,done,command,rate,order,manual,meds,beat,drum,war,streak,general,gate,cart,rollQueued:!!pendingRoll,artQueued:!!pendingArt}}}
+  threatened,inCut,rollBounds,cancelRoll,canQueueRoll,cancelArt,canQueueArt,focusCount,refusalNote,get view(){return {time,takeoverAt,flash,shake,ready,fire,wave,next,won,done,command,rate,order,manual,meds,beat,drum,war,streak,general,gate,cart,rollQueued:!!pendingRoll,artQueued:!!pendingArt}}}
 }
 return {create,contains,canHeal,openingTime}
 })();

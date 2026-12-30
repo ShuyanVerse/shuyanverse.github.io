@@ -1086,6 +1086,8 @@ button.primary:not(:disabled):hover{filter:brightness(1.18);border-color:#f5d29b
 .changemode{position:relative}
 .changemode:has(.break-path:not([hidden]))>span:first-child{visibility:hidden}
 .changemode .break-path{position:absolute;inset:0;display:grid;place-content:center;white-space:pre;font-size:clamp(11px,1.13cqw,1em);line-height:1.12;pointer-events:none}
+.changemode.standing:not(.rally-call){color:#9df5dc;border-color:#6fcbb9;background:linear-gradient(130deg,#113832,#102723)}
+.changemode.standing .break-path{line-height:1.2}
 @media(orientation:portrait){
  .changemode{min-height:44px}
  .changemode .break-path{font-size:clamp(12px,3.2vw,16px)}
@@ -1565,6 +1567,10 @@ button.primary:not(:disabled):hover{filter:brightness(1.18);border-color:#f5d29b
  .stage #cue.blade-risk{left:max(27%,112px);max-width:44%}
 }
 #cue.relief{color:#ceffde;background:linear-gradient(100deg,#092a24f5,#145743f5,#092a24f5);border-color:#8ae0bb}
+#cue.order-receipt{width:max-content;white-space:normal;word-break:keep-all;text-wrap:balance;letter-spacing:.06em;line-height:1.28}
+@media(orientation:portrait),(max-aspect-ratio:6/5) and (min-height:300px) and (max-width:640px){
+ .theatre .stage #cue.order-receipt{left:50%;max-width:94%;padding-inline:1em}
+}
 @media(orientation:portrait){
  #cue:is(.lance,.relief,.rain-alert,.arrow-risk,.blade-risk){left:50%;max-width:94%;font-size:clamp(12px,3.5vw,16px)}
 }
@@ -1810,7 +1816,7 @@ button.primary:not(:disabled):hover{filter:brightness(1.18);border-color:#f5d29b
  }
  .theatre .stage .chase-key{min-height:40px}
  .theatre .stage .hintline{
-  max-width:97vw;white-space:normal;text-wrap:balance;line-height:1.2
+  width:max-content;max-width:97vw;white-space:normal;text-wrap:balance;line-height:max(18px,1.2em)
  }
  .theatre .stage.strategic{--deck:4px}
  .theatre .stage.strategic .hintline{display:block;top:calc(100% + 112px)}
@@ -1831,6 +1837,7 @@ button.primary:not(:disabled):hover{filter:brightness(1.18);border-color:#f5d29b
   color:#fff2cf;border-color:var(--gold);background:#674827;box-shadow:inset 0 0 0 2px #33281d
  }
  .theatre .stage.strategic .speed button:not(.selected):not(:hover){background:#0e211ff5}
+ .theatre .stage.strategic #cue.order-receipt{max-width:calc(96.6vw - 100px);padding-inline:.5em}
  .theatre .stage.strategic .orders button{height:var(--buttons)}
  .theatre .stage.strategic .hintline{top:calc(100% + var(--deck) + var(--buttons) + 9px)}
 }
@@ -1863,6 +1870,44 @@ button.primary:not(:disabled):hover{filter:brightness(1.18);border-color:#f5d29b
  .theatre .stage .wheel .reach:not(:empty){font-size:clamp(12px,3.5cqw,15px)}
  .theatre .stage .wheel :is([data-a="Space"],[data-a="KeyQ"]) i:not(:empty){font-size:15px}
  .theatre .stage .wheel :is([data-a="Space"],[data-a="KeyQ"]) i:not(:empty):before{font-size:12px}
+}
+
+/* Wrap brief orders between the two strips in a very short landscape
+   frame. Neither the speed controls nor the fire markers should be covered. */
+@media (aspect-ratio>6/5),(orientation:landscape) and (max-height:299px){
+ @container (max-width:540px){
+  .theatre:not(.single) .stage .changemode{min-width:66px;padding-inline:4px;font-size:11px}
+  .theatre:not(.single) .stage .btools .icon{width:32px;height:38px}
+  .theatre:not(.single) .stage .btools svg{width:16px}
+  .theatre:not(.single) .stage #cue.order-receipt{
+   left:50%;top:max(21%,43px);font-size:11px;max-width:74%;padding-inline:6px
+  }
+  .theatre:not(.single) .stage.strategic .hintline:not(:empty){
+   left:46.3%;bottom:3%;width:max-content;max-width:26%;white-space:normal;
+   text-wrap:balance;padding:2px 3px;font-size:11px;line-height:15px
+  }
+  @media(pointer:fine){
+   .theatre:not(.single) .stage:not(.strategic) .hintline:not(:empty){
+    bottom:max(48px,16%);font-size:11px;line-height:16px;width:max-content;max-width:84%
+   }
+  }
+  @media(pointer:coarse){
+   .theatre:not(.single) .stage:not(.strategic) .hintline:not(:empty){
+    max-width:33%;white-space:normal;word-break:keep-all;line-height:15px;text-wrap:balance
+   }
+  }
+ }
+ @container(max-width:480px){
+  .theatre:not(.single) .stage.strategic .strip button{padding-inline:0;font-size:10px;letter-spacing:0}
+  .theatre:not(.single) .stage.strategic .orders:not([hidden]){
+   width:max(46.6cqw,152px);display:grid;gap:1px;padding:0;
+   grid-template-columns:repeat(2,1fr) repeat(2,minmax(32px,1fr)) minmax(38px,1fr)
+  }
+  .theatre:not(.single) .stage.strategic .strip.orders button{min-width:0}
+  .theatre:not(.single) .stage.strategic .hintline:not(:empty){
+   left:41.5%;max-width:17.6%;padding-inline:0;line-height:15px
+  }
+ }
 }
 @media (max-aspect-ratio:6/5) and (min-height:300px) and (max-height:316px){
  .theatre .stage,.theatre .stage.strategic{--deck:2px;--buttons:44px}

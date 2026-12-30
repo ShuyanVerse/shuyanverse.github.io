@@ -210,9 +210,9 @@
       flare(g,0,y,46,15,e.c,0.55*strength);
     }
   }
-  // Render one live focus marker, even while orders are edited in a paused frame.
-  function focus(g,target,clock) {
-    const t=clock%1, color='#ffab66';
+  // A double chevron distinguishes a standing order from a personal lock.
+  function focus(g,target,clock,compact) {
+    const t=clock%1, color='#72ffe6';
     g.save();g.translate(target.x,target.y);g.lineJoin='round';
     const a=1,r=(target.fixed?78:target.boss?53:39)+3*sin(t*TAU);
     const q=0.5*TAU*t;
@@ -227,11 +227,18 @@
       arc(g,r+5,r+5,0.12,1.28,3,ivory,0.7*a,0);
     }
     g.restore();
-    const y=-(target.fixed?43:target.boss?96:74)-4*sin(t*TAU);
-    flare(g,0,y,23,27,color,a*0.43);
-    g.globalAlpha=a;g.fillStyle=color;g.strokeStyle=dark;g.lineWidth=1.8;
-    g.beginPath();g.moveTo(0,y);g.lineTo(-12,y-16);g.lineTo(0,y-10);
-    g.lineTo(12,y-16);g.closePath();g.stroke();g.fill();
+    const y=-(target.fixed?38:target.boss?75:68)-3*sin(t*TAU);
+    g.translate(0,y);
+    const k=compact?1.45:1;
+    g.scale(k,k);
+    flare(g,0,-6,23,27,color,a*0.43);
+    g.globalAlpha=a;g.strokeStyle=dark;g.lineWidth=2.6;
+    for(const dy of [-11,0]){
+      g.fillStyle=dy?ivory:color;
+      g.beginPath();g.moveTo(0,dy);g.lineTo(-13,dy-10);g.lineTo(-13,dy-18);
+      g.lineTo(0,dy-10);g.lineTo(13,dy-18);g.lineTo(13,dy-10);
+      g.closePath();g.stroke();g.fill()
+    }
     g.restore();
   }
   function burst(g,e,t) {

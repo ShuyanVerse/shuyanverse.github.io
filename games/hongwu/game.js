@@ -279,7 +279,8 @@ function guidePage(i,touch,mission){
  case 4:
   return column(order+'切到指挥，拉远视角并放慢到一成速度。'+back+'，恢复亲战和常速。',
    section('暂停布阵',input('点调速栏的「暂停」可停下战斗，再选速度继续。右上角的暂停键则打开菜单。','指挥时按空格可在暂停布阵与 0.1 倍速之间切换。按 Esc 打开暂停菜单。')+'布阵时仍可下令和击鼓。按住普攻切换视角，回亲战后会继续连打，中途松开则停止。'+input('另一根手指可调速、换将或下令。','')),
-   section('移师和集火','点地面移师。青旗标出目的地，红旗表示这里有危险。「固守」守住旗位，「出击」恢复进攻。指挥时'+focus+'，可锁定主将附近的敌人，首领出现后改攻首领。'),
+   section('移师和集火','点地面移师。青旗标出目的地，红旗表示这里有危险。「固守」守住旗位，「出击」恢复进攻。指挥时'+focus+'，可锁定主将附近的敌人，首领出现后改攻首领。首领蓄力时，等三名听令友军近身，再下集火令才能破招。'),
+   section('回亲战后谁在集火','指挥键下行显示当前军令。青色双箭头是听令队友的集火目标，金色虚线圈是你追击的敌人。可以分头打。集火人数不含你接管的主将、抗命者和留守粮车的士兵。抗命期间仍能亲自接管该将。'),
    section('战鼓',input('点「击鼓」','按 E 击鼓')+'，亲战、指挥和暂停布阵时都能使用。绿色数字表示可治疗人数。将士立即回复自身气血上限的 15%，脚边亮起绿十字。七秒内我军普攻伤害提高 35%，所受伤害降低 22%。粮车只减伤。战鼓冷却十八秒，主将习得「擂鼓」可缩短到十二秒。'),
    section('何时击鼓','若前几波守得住，可把战鼓留到首领近身。鄱阳湖亲战时，士兵伤重会提示击鼓。可治疗人数包括负伤武将。先避火、破招，等战鼓冷却结束还可再用。战后展开「在册兵员」，对照振奋时段和退阵时刻。冷却中误按战鼓不会取消预按的绝技或闪避。'));
  case 5:
@@ -295,6 +296,7 @@ function guidePage(i,touch,mission){
    section('战报怎么看','战报单列避枪人次，只算蓄力时身处红带、出枪时仍在场且已脱离的士兵。破招另计。'));
  case 7:
   return column('鄱阳湖的连舟火按数字顺序引爆，金色编号是下一击。'+cast+'命中蓄力的首领可截断后续攻击，虚线圈里的火雨和妖火仍会落下。',
+   section('弓手带队','柳青鸾带队时，开局可先'+order+'，再'+focus+'。切回亲战后，队友继续集火。你可以点后排弓手，分头迎敌。移师避火会替换集火令。'),
    section('带队避火',order+'进入指挥。遇险士兵脚下有金色折线，尽早点队伍附近的圈外空地移师，给士兵留出绕火的时间。青线和金箭标出主将的路线。火圈封路时，主将会等火落再前进。落火后点「出击」恢复进攻。'),
    section('先躲哪一招','同一轮落火，每人最多受伤一次。气血条上的条纹预告留在圈内最多会损失的气血。武将名旁出现「危」时，这一击可能让主将退阵。两招重叠时，亲战先用亮起的按键。若即将落火，施放绝技的短暂无敌能挡住这一击，集火没有这层保护。'));
  case 8:
@@ -1436,6 +1438,16 @@ function fight(m=W.missions[selected]){
     queuedBeat=msg;cueUntil=Math.min(cueUntil,now+1050);return
    }
   }
+  if(msg.startsWith('亲战 · ')){
+   if(now<cueUntil&&receipt.endsWith('未破招'))return;
+   const v=b.view;
+   if(v.order==='focus'){
+    // After a break, keep the old danger count off the pursuit prompt.
+    const count=b.focusCount(),target=b.focusTarget();
+    msg=(b.refusalNote()||'亲战')+' · '+(target?.broken>0?'乘势追击':
+     !count?'集火待命':!target?'集火待敌':count+' 人集火')
+   }else if(now<cueUntil&&receipt.includes('抗命'))return
+  }
   chaseMark=msg.endsWith('走位可取消')?b.view.manual?.target:null;
   queuedBeat='';receipt=msg;cueUntil=now+1600
  };
@@ -1668,6 +1680,21 @@ function fight(m=W.missions[selected]){
   return remind?gain:0
  }
  let rallyUntil=0;
+ function lakeOpener(v){
+  return m.id===3&&!m.duel&&s.active===2&&v.general.skin===2&&v.time<3&&v.wave<=1&&
+   !b.report.issued&&v.won===null&&b.units.some(u=>u.ally&&u!==v.general&&u.hp>0)
+ }
+ const enemyTypes={bandit:'刀兵',guard:'盾兵',archer:'弓手',wolf:'野狼'};
+ function standingOrder(v){
+  if(v.order==='focus'){
+   if(!b.focusCount())return '集火待命';
+   const foe=b.focusTarget();
+   return '集火'+(!foe?'待敌':foe.boss?'首领':foe.fixed?'城门':enemyTypes[foe.kind]||'近敌')
+  }
+  if(v.order==='hold')return v.cart?'守粮减伤':'固守减伤';
+  if(v.order==='point')return '移师旗位';
+  return v.order==='group'?'向我集结':''
+ }
  function ordersHint(v,boss,count,formation,threat,guarded,exposed,returnArt,fire,saveBoth,alarm,restoreGuard,returnCover){
   const defending=v.cart&&v.order==='hold';
   if(saveBoth)return (navigator.maxTouchPoints?'回亲战 · 点'+W.arts[v.general.skin].verb:'Tab 回亲战 · Q ')+'破招避火';
@@ -1696,11 +1723,12 @@ function fight(m=W.missions[selected]){
    return name+' · '+formation.ready+'/'+formation.total+' 到位'
   }
   if(v.order==='focus'){
-   const foe=b.focusTarget();
-   if(!foe)return '集火 · 等待接敌';
-   return (foe.boss?'集火首领':foe.fixed?'集火城门':'集火近敌')+(v.cart?' · 留守 '+b.escortCount()+' 人':'')
+   if(!b.focusTarget())return '集火 · 等待接敌';
+   if(!b.focusCount(false))return '集火 · 回亲战后待命';
+   return standingOrder(v)+(v.cart?' · 留守 '+b.escortCount()+' 人':' · 回亲战仍有效')
   }
   if(v.order==='group')return '向'+v.general.name+'集结';
+  if(lakeOpener(v))return (navigator.maxTouchPoints?'点集火':'按 G 集火')+' · 回亲战仍有效';
   return !v.rate?'暂停布阵 · 点地移师':navigator.maxTouchPoints?'点击地面调兵':'点地移师 · 空格暂停'
  }
  // Update the label in place. The original button sets the hit area at all times.
@@ -1956,10 +1984,13 @@ function fight(m=W.missions[selected]){
   if(modeKey){
    modeKey.classList.toggle('rally-call',offerFocus||offerHold||rally||saveBoth||keepGuard||returnCover||!!(v.command&&alarm&&defending&&v.rate<=.1&&!boss?.cast));
    // Keep the regular label in the layout so the button never moves under a finger.
-   const call=offerFocus?(touch?'战场指挥\n再点集火':'指挥 Tab\n再按 G 破招'):
+   const callout=offerFocus?(touch?'战场指挥\n再点集火':'指挥 Tab\n再按 G 破招'):
     offerHold?(touch?'战场指挥\n再点守粮':'指挥 Tab\n再点守粮'):'';
+   const active=!v.command&&!finished&&!callout&&standingOrder(v);
+   const call=finished?'':callout||(active?(touch?'战场指挥':'指挥 Tab')+'\n'+active:'');
+   modeKey.classList.toggle('standing',!!active);
    if(modeKey.lastChild.hidden!==!call)modeKey.lastChild.hidden=!call;
-   if(call)write(modeKey.lastChild,call)
+   write(modeKey.lastChild,call)
   }
   const protectedCart=guarded&&!counter&&!other&&!inDanger&&!near;
   const saveLine=!!lance&&!v.command&&(canFocus||!!other);
@@ -2091,6 +2122,7 @@ function fight(m=W.missions[selected]){
     g.ward>0?'护阵减伤三成 · '+Math.ceil(g.ward)+' 秒':
     step?step.text:
     v.war>0?'普攻 +35% · 承伤 −22%':
+    lakeOpener(v)?(touch?'点战场指挥 · 可选集火':'Tab → G · 可下令集火'):
     m.duel&&!b.report.breaks&&v.won===null?(touch?'长按普攻 · 亮起时点'+W.arts[g.skin].verb+'破甲':'按住 J 追击 · 绝技亮起时按 Q 破甲'):
     touch&&!firstFight&&v.time<7&&!v.cart?(held.has('mouse')?'连打中 · 另一指拖动走位':'拖动移动 · 长按普攻追击'):'');
   const coaching=step&&advice===step.text;
@@ -2156,7 +2188,9 @@ function fight(m=W.missions[selected]){
   const bladeAlert=endangered?(cut==='fan'?'刀路':cut==='outer'?'外环':'内圈')+' · '+endangered+' 名士兵遇险':'';
   cue.classList.toggle('blade-risk',!!endangered);
   const plan=arrows&&boss?.cast?(near?'指挥 · 先破招再守粮':'指挥 · 集火破招需三人近身'):receipt;
-  write(cue,rainAlert||arrowAlert||bladeAlert||(lance?warning:plan));
+  const notice=rainAlert||arrowAlert||bladeAlert||(lance?warning:plan);
+  cue.classList.toggle('order-receipt',notice===receipt&&/抗命|集火|军令|未破招|已撤守粮/.test(receipt));
+  write(cue,notice);
   cue.hidden=!rainAlert&&!lance&&!volley&&!endangered&&now>cueUntil;
   return loss
  }

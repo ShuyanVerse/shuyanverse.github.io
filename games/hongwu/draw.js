@@ -1028,9 +1028,11 @@ function battlefield(canvas,battle,image){
   for(const h of b.zones)warning(h,t,g,next);
   if(preview?.counter&&g.kind==='bow')arrowSight(g,preview.shape,t);
   const flag=v.command&&commandMark(b,v,t);
-  if(v.command){
+  // The troop order survives a camera change. Keep this separate from
+  // the current fighter's gold pursuit arc, even when both target one foe.
+  if(v.order==='focus'&&b.focusCount()){
    const target=b.focusTarget();
-   if(target)Fx.focus(c,target,t)
+   if(target)Fx.focus(c,target,t,compact)
   }
   for(const h of b.zones)if(!h.src)fireRain(h,b.m.id===7);
   for(const l of b.loot){ellipse(l.x,l.y,20,8,'#8ac49066');let y=l.y-10-Math.sin(5*t)*4;ellipse(l.x,y,10,10,'#2b8661','#b7f7b2',2);box(l.x-5,y-1.5,10,3,'#f1fad7');box(l.x-1.5,y-5,3,10,'#f1fad7')}
