@@ -798,7 +798,10 @@ function battlefield(canvas,battle,image){
   }
   c.globalAlpha=.97;c.beginPath();c.moveTo(0,0);c.lineTo(-33,-13);
   c.lineTo(-23,0);c.lineTo(-33,13);c.closePath();
-  c.fillStyle='#137968';c.fill();stroke(gold,2.4);
+  c.fillStyle=guide.counterStep?'#ca6a22':'#137968';c.fill();stroke(gold,2.4);
+  if(guide.counterStep){
+   c.beginPath();c.moveTo(-45,-12);c.lineTo(-35,0);c.lineTo(-45,12);stroke(gold,4)
+  }
   c.beginPath();c.moveTo(-3,0);c.lineTo(-28,-9);c.lineTo(-21,0);
   c.fillStyle='#fff5c2';c.fill();c.restore();
   const mx=guide.x-16*k*dx/d,my=guide.y-16*k*dy/d,r=23*k;

@@ -291,6 +291,8 @@ function guidePage(i,touch,mission){
  case 5:
   return column(input('亲战出击时点「守粮」','亲战出击时按 H')+'，士兵围车列阵，全军和粮车减伤两成。也可'+order+'，再点「守粮」。改令会撤销减伤。',
    section('前两波守住粮道','士兵回防后，主将追得太远就会落单。别让弓手一直射车，校尉现身时留好绝技。胜利时粮车耐久超过六成，参战武将可觉醒「护粮」。'),
+   section('闪到侧面再破招','守粮时，近战主将气血至少一半，长按普攻遇到第一箭，留意金色双箭头。看到「闪避近身」就'+input('点闪避','按空格')+'，落地后等绝技亮金再'+input('点绝技','按 Q')+'。自己选方向时按你的方向闪避。'),
+   section('中箭后稳住阵脚','两箭落完后，'+input('点「击鼓」','按 E 击鼓')+'能回血减伤。看下方的拉弓倒计时，留好绝技等下一轮。气血不足时先服药。'),
    section('打不到校尉时截箭','断粮箭分两次落下。主将绝技能命中校尉时，回亲战破招可保留守粮。用集火破招后，要重新点「守粮」。若打不到校尉，在车旁'+input('点青色亮起的绝技','等绝技亮青色再按 Q')+'截箭。截箭只保护粮车，武将仍需避开红圈。'),
    section('回援粮车','末波粮车耐久降至 65% 或以下，有敌兵攻车时会亮起警示。先回亲战，出现「追击弓手」或「回援粮车」时，'+input('点该按钮','按 F')+'追击攻车敌人，移动可取消。校尉倒下后仍要清剿余敌。'),
    section('布阵避箭','守粮时，弓手还击敌方射手，武将在外围接敌。车上方显示已到位的士兵人数。金色折角标出落点内的士兵。截箭或守粮后，士兵会提前散开，箭落后再归队。点地移师时把旗插在圈外。战报按人次记录成功避箭。同一名士兵在预警时位于圈内、两箭都避开，这一轮计一次。'));
@@ -1869,10 +1871,11 @@ function fight(m=W.missions[selected]){
   if(m.id===0&&teaching&&broken&&!keyboard&&navigator.maxTouchPoints&&!held.size&&
      !v.manual&&!b.player.stick&&v.general.hp/v.general.max>=.32)followSlow=.8
  }
- b.resetInput=()=>{b.cancelRoll();b.cancelArt();releaseMove();held.clear();releaseAttack();b.player.pursuit=null;bowShot=null};
+ b.resetInput=()=>{b.cancelRoll();b.cancelArt();releaseMove();held.clear();releaseAttack();b.player.stepUntil=0;b.player.pursuit=null;bowShot=null};
  b.keyUp=k=>{if(held.delete(k))syncHolds()};
  b.input=(k,keyboard=false)=>{
   if(b.view.won!==null)return;
+  if(k!=='Space')b.player.stepUntil=0;
   if(k==='KeyH'){
    if(!guardKey||guardKey.hidden||!b.canEscort())return;
    b.action(k);guardKey.hidden=true;return
@@ -1948,6 +1951,7 @@ function fight(m=W.missions[selected]){
  canvas.onpointerdown=e=>{
   if(modal||match!==b||e.button!==0||drag||b.view.won!==null)return;
   if(shortcutTap&&repeatsTap(e,shortcutTap))return;
+  b.player.stepUntil=0;
   resumeControl();
   followSlow=0;
   const p=render.target(e.clientX,e.clientY);
@@ -2008,12 +2012,20 @@ function fight(m=W.missions[selected]){
  }
  hit.onpointerdown=e=>{
   if(modal||match!==b||b.view.command||attackId!==null||e.button!==0||b.view.won!==null)return;
+  b.player.stepUntil=0;
   resumeControl();
   // The attack button disappears during orders. Keep its contact on the stage.
   stage.setPointerCapture(e.pointerId);attackId=e.pointerId;
   held.add('mouse');syncHolds();b.action('KeyJ')
  };
- stage.onpointerup=stage.onpointercancel=e=>{if(e.pointerId===attackId)releaseAttack()};
+ stage.onpointerup=stage.onpointercancel=e=>{
+  if(e.pointerId!==attackId)return;
+  // A thumb must leave attack before reaching roll. Retain the visible
+  // exit for that transfer only. Neither pursuit nor attacks keep running.
+  if(convoy&&e.type==='pointerup'&&e.pointerType==='touch'&&b.escapeGuide()?.counterStep)
+   b.player.stepUntil=b.view.time+.25;
+  releaseAttack()
+ };
  stage.onlostpointercapture=e=>{if(e.target===stage&&e.pointerId===attackId)releaseAttack()};
  stage.oncontextmenu=e=>e.preventDefault();
  let prev=-1,prevMode=null;
@@ -2093,7 +2105,7 @@ function fight(m=W.missions[selected]){
  const rollKey=$('[data-a="Space"]'),leadNote=document.createElement('b');
  rollKey.setAttribute('aria-keyshortcuts','Space');
  rollKey.setAttribute('aria-label','闪避');
- if(m.id===2&&!m.duel||m.id===6||m.id===7){
+ if(convoy||m.id===2&&!m.duel||m.id===6||m.id===7){
   leadNote.className='reach';leadNote.dataset.verb=m.id===2?'带队':'闪避';
   rollKey.append(leadNote)
  }
@@ -2483,13 +2495,14 @@ function fight(m=W.missions[selected]){
   const walkIn=cut==='outer'&&inDanger&&!v.command&&(!rollReady||!b.escapeGuide());
   // Label the same landing the arrow and Space use. A direction held
   // into the fire, a blocked exit or an unavailable roll gets no promise.
-  const landing=(burning||tide&&inDanger)&&rollReady&&b.escapeGuide();
-  const exitName=!landing?'':lamp?(Battle.distanceToAxis(lamp,landing)<lamp.inner?'入阵':'出阵'):
+  const landing=(burning||(tide||defending)&&inDanger)&&rollReady&&b.escapeGuide();
+  const flank=!!landing?.counterStep&&!other&&!canFocus&&!blockReady&&!taking;
+  const exitName=convoy?(flank?'近身':''):!landing?'':lamp?(Battle.distanceToAxis(lamp,landing)<lamp.inner?'入阵':'出阵'):
    Battle.distanceToAxis(tide,landing)>=tide.r?'出圈':shock?(middle?'移位':'出圈'):'入圈';
   const leadTide=tide&&exitName&&!m.duel&&!far&&v.order!=='point'&&v.order!=='hold'&&
    b.units.some(u=>u.ally&&!u.hero&&!u.fixed&&u.hp>0);
   const rollNote=leadTide?'闪避':exitName;
-  if((m.id===6||m.id===7)&&leadNote.textContent!==rollNote){
+  if((convoy||m.id===6||m.id===7)&&leadNote.textContent!==rollNote){
    rollKey.dataset.range=exitName?'ward':'';
    leadNote.dataset.verb=leadTide?'带队':'闪避';
    write(leadNote,rollNote);
@@ -2623,7 +2636,15 @@ function fight(m=W.missions[selected]){
   const rescueBeat=m.id===3&&!m.duel&&(hurtSoldiers>=2||criticalSoldier)&&foes>0&&
    !v.command&&!boss?.cast&&!opening&&!inDanger&&!exposed&&!taking&&!g.rolling&&!g.dash&&
    !v.artQueued&&!v.rollQueued&&!dose;
-  const beatHint=meetBoss||rescueBeat?(touch?'点「击鼓」':'按 E 击鼓')+
+  // Only the officer actually hit gets the recovery cue. Keep both arrow
+  // warnings intact. If the player has spent the drum, show the next draw.
+  const regroup=defending&&boss?.turn>0&&g.volleyHit===boss.turn&&!boss.cast&&!opening&&
+   !finished&&!v.command&&!taking&&!inDanger&&!dose&&!g.rolling&&!g.dash&&!v.artQueued&&!v.rollQueued;
+  const heal=regroup&&b.drumGain();
+  const drawIn=regroup&&Math.max(boss.special,boss.hold);
+  const prepare=drawIn>0&&g.cd<=drawIn?'距拉弓 '+tenths(drawIn)+'\u00a0秒 · 留'+(touch?W.arts[g.skin].verb:' Q'):'';
+  const beatHint=heal?(touch?'点「击鼓」':'按 E 击鼓')+' · 主将 +'+heal:
+   meetBoss||rescueBeat?(touch?'点「击鼓」':'按 E 击鼓')+
    (rescueBeat?' · 可治 '+wounded+' 人':preview?' · 留绝技破招':' · 迎战守将'):'';
   const brace=defending&&!finished&&!v.command&&(v.wave===2&&v.next>0||boss?.turn===0&&!boss.cast)&&
    !v.artQueued&&!v.rollQueued&&!guarded&&g.cd<=0;
@@ -2633,6 +2654,7 @@ function fight(m=W.missions[selected]){
     b.report.axe&&g.skin===0&&inDanger&&g.cd>nextHit&&!v.rollQueued?'横扫冷却 · '+evade:
     focusHelp?(inDanger&&!breakFirst?evade+' 或 ':'')+focusHelp:
     swapHelp?(inDanger?evade+' 或 ':'')+swapHelp:
+    flank?(touch?'点闪避近身 · 再点'+W.arts[g.skin].verb:'空格近身 · 再按 Q'):
     inDanger?(!rollReady?'躲开红区':leadRoll?evade+' · 带兵散开':touch?'点闪避 · 拖动战场选方向':'空格闪避 · 可按方向键'):
     cartHelp?cartHelp:
     boss?.cast&&!v.cart&&g.cd<=0&&g.dash<=0?'靠近首领 · 绝技'+counterVerb:
@@ -2643,6 +2665,7 @@ function fight(m=W.missions[selected]){
     artNote?(preview.present?'再靠近些':'等待接敌')+' · 绝技未消耗':
     doseTip?doseTip:
     beatHint?beatHint:
+    prepare?prepare:
     brace?'别追太远 · 留'+(touch?W.arts[g.skin].verb:' Q ')+'破招':
     boss?.turn===0&&preview&&!v.cart&&!m.duel?'先留绝技 · 等首领蓄力':
     g.ward>0?'护阵减伤三成 · '+Math.ceil(g.ward)+' 秒':
@@ -2687,7 +2710,11 @@ function fight(m=W.missions[selected]){
   }
   hint.classList.toggle('arrow-count',!!arrowCount&&!!counterText&&advice===counterText);
   drumKey?.classList.toggle('drum-call',!!beatHint&&advice===beatHint);
-  hint.classList.toggle('drum-aid',!!rescueBeat&&advice===beatHint);
+  hint.classList.toggle('drum-aid',!!(rescueBeat||heal)&&advice===beatHint);
+  if(convoy){
+   hint.classList.toggle('flank',flank&&warnEvade);
+   hint.classList.toggle('next-draw',!!prepare&&advice===prepare)
+  }
   const hitName=prompt||coaching&&step.key===hit?(touch?'普攻 · 长按追击':'普攻 · 按住 J 追击'):hitLabel.textContent;
   if(hit.getAttribute('aria-label')!==hitName)hit.setAttribute('aria-label',hitName);
   hint.classList.toggle('med-ready',!!doseTip&&!costTip&&hint.textContent===doseTip);

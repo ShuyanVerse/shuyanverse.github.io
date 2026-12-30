@@ -22,6 +22,7 @@ const canHeal=u=>u.ally&&life(u)&&!u.fixed&&u.hp<u.max;
 // from a wounded teammate for a change invisible on that scale.
 const missingHP=u=>Math.ceil(u.max)-Math.ceil(u.hp);
 const afterDose=u=>Math.min(u.max,u.hp+u.max*.45);
+const afterDrum=u=>Math.min(u.max,u.hp+u.max*.15);
 function axePractice(s,mode,approach=0){
  if(mode!=='break'&&mode!=='roll')throw new RangeError('Unknown axe practice mode');
  return create({...s,active:0},World.missions[0],()=>{},()=>{},1.32,{mode,approach})
@@ -137,6 +138,7 @@ function create(s,m,finish,notify,difficulty=1,practice=null){
   }
   d=Math.min(d,u.hp);u.hp-=d;u.hurt=1;
   if(cart&&u===objective&&wave)report.wagon.damage[wave-1]+=d;
+  if(cart&&hazard&&src?.boss&&u.hero)u.volleyHit=src.turn;
   if(report.axe&&hazard&&src?.boss&&u===party[0]){
    report.axe.hits++;report.axe.damage+=d;
    if(u.cd>0)report.axe.cooling++
@@ -690,6 +692,17 @@ function create(s,m,finish,notify,difficulty=1,practice=null){
   }
   return risk
  }
+ // A healthy officer already pursuing on foot can sidestep the first
+ // arrow and still reach the bowman. Never trade an immediate break or
+ // a cart interception for a roll. Leave time to press the art on landing.
+ function volleyTarget(u){
+  if(!cart||order!=='hold'||command||manual||u.range>240||u.hp<u.max*.5||
+     u.cd>0||u.dash>0||!life(objective)||!life(u)||won!==null||
+     !(keys.has('KeyJ')||keys.has('mouse')||player.stepUntil>time&&route?.counterStep&&route.hero===u))return null;
+  const arrow=zones.find(z=>z.src?.boss&&!z.wagon&&z.ttl>1/dashRate+.2&&contains(z,u));
+  if(!arrow||!life(arrow.src)||!arrow.src.cast||canHitCast(arrow.src,u)||canCover(u))return null;
+  return arrow.src
+ }
  // Preview and actual roll use the same destination. Stick, keys and an
  // explicit ground click always take priority over an assisted escape.
  function rollPlan(pressed=null){
@@ -705,18 +718,22 @@ function create(s,m,finish,notify,difficulty=1,practice=null){
   const later=m.id===7&&zones.find(z=>z.tide==='surge'&&zones.includes(z.first));
   // A healthy melee fighter holding attack is deliberately closing in.
   // Keep the usual forward exit in that case; don't kite on their behalf.
-  const attacking=assist&&(keys.has('KeyJ')||keys.has('mouse')||life(manual?.target));
+  const archer=assist&&cart&&volleyTarget(u);
+  const attacking=assist&&(archer||keys.has('KeyJ')||keys.has('mouse')||life(manual?.target));
   const evadeEnemies=assist&&!(attacking&&u.range<=240&&u.hp>=u.max*.5);
+  // Leave a small margin for bodies separating at the end of the dash.
+  const reachable=p=>archer&&D(p,archer)<u.st.reach-12;
   let keep=null;
-  if(assist&&route?.hero===u&&!route.directed){
+  if(assist&&route?.hero===u&&!route.directed&&(!route.counterStep||archer)){
    const p=landing(route.dx,route.dy);
-   if(!zones.some(z=>contains(z,p)&&!(z===later&&D(z,p)<=z.inner+62))){
+   if((!archer||reachable(p))&&!zones.some(z=>contains(z,p)&&!(z===later&&D(z,p)<=z.inner+62))){
     const risk=evadeEnemies?landingRisk(p):0;
     keep={...route,...p,risk};
+    if(archer)keep.counterStep=true;
     if(!risk||time<route.holdUntil)return keep
    }
   }
-  let best;
+  let best,flank;
   for(let i=0;i<(assist?16:1);i++){
    const a=start+i*Math.PI/8,rx=Math.cos(a),ry=Math.sin(a);
    const p=landing(rx,ry),{x,y}=p;
@@ -744,9 +761,16 @@ function create(s,m,finish,notify,difficulty=1,practice=null){
    const safe=!exposure,risk=evadeEnemies&&safe?landingRisk(p,1.12):0;
    const inRange=evadeEnemies&&attacking&&safe&&units.some(e=>!e.ally&&life(e)&&D(e,p)<=u.range+5);
    const score=-1000*exposure-returnCost+Math.min(45,margin)+room*.45+Math.cos(a-start)*12-risk*90+(inRange?24:0);
+   if(safe&&reachable(p)){
+    // Prefer the side of the bowman facing the escort, outside his
+    // normal swing when possible. A marked landing is always clear.
+    const side=score-.32*D(p,objective)-Math.max(0,archer.range+15-D(p,archer));
+    if(!flank||side>flank.score)flank={x,y,dx:rx,dy:ry,safe,score:side,risk,directed,hero:u,counterStep:true}
+   }
    if(!best||(safe!==best.safe?safe:score>best.score))
     best={x,y,dx:directed?dx:rx,dy:directed?dy:ry,safe,score,risk,directed,hero:u}
   }
+  if(flank)return flank;
   if(keep){
    if(!best.safe||keep.risk<=best.risk)return keep;
    // Give a changed arrow time to be read. Fresh red zones and manual
@@ -1214,6 +1238,10 @@ function create(s,m,finish,notify,difficulty=1,practice=null){
   if(!meds||command||!life(general)||won!==null||done||duel&&report.kills)return 0;
   return Math.ceil(afterDose(general))-Math.ceil(general.hp)
  }
+ function drumGain(){
+  if(drum>0||duel||won!==null||done||!canHeal(general))return 0;
+  return Math.ceil(afterDrum(general))-Math.ceil(general.hp)
+ }
  // A tap in the last displayed tenth reserves one roll. Only keep the
  // player's direction, never an escape route that could go stale.
  let pendingRoll=null;
@@ -1308,7 +1336,7 @@ function create(s,m,finish,notify,difficulty=1,practice=null){
     u.drumGain=0;
     if(!canHeal(u))continue;
     const before=u.hp;
-    u.hp=Math.min(u.max,before+u.max*.15);
+    u.hp=afterDrum(u);
     u.drumGain=u.hp-before;
     beat.healed+=u.drumGain;beat.count++
    }
@@ -1551,7 +1579,7 @@ function create(s,m,finish,notify,difficulty=1,practice=null){
   else windup(boss,general)
  }
  Fx.clear();return {s,m,units,party,openingRanks,bolts,strokes,zones,loot,labels,keys,player,report,medicineGain,artPreview,canCounter,breakOptions,fireOrder,canIntercept,cartThreat,cartGuarded,escortCount,cartAlert,reliefTarget,raider,chaseBoss,nearby,focusTarget,formation,fireRisk,inFire,lanceRisk,inLance,canLeadRoll,volleyRisk,inVolley,escapeGuide,waiting,action,pick,point,movePin,dispatch,tick,objective,
-  canEscort,canRiposte,threatened,inCut,inTide,tideRisk,rollBounds,cancelRoll,canQueueRoll,cancelArt,canQueueArt,focusCount,refusalNote,support,get view(){return {time,takeoverAt,flash,shake,ready,fire,wave,next,won,done,command,rate,order,manual,meds,beat,drum,war,streak,general,gate,cart,rollQueued:!!pendingRoll,artQueued:!!pendingArt}}}
+  drumGain,canEscort,canRiposte,threatened,inCut,inTide,tideRisk,rollBounds,cancelRoll,canQueueRoll,cancelArt,canQueueArt,focusCount,refusalNote,support,get view(){return {time,takeoverAt,flash,shake,ready,fire,wave,next,won,done,command,rate,order,manual,meds,beat,drum,war,streak,general,gate,cart,rollQueued:!!pendingRoll,artQueued:!!pendingArt}}}
 }
 return {create,axePractice,contains,distanceToAxis,canHeal,openingTime}
 })();
