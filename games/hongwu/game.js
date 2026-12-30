@@ -33,11 +33,17 @@ const face=i=>`<span class="face f${i}"></span>`,seal=t=>`<span class="seal">${t
 const cn='零一二三四五六七八九十',stages=['初入乱世','粮道伏兵','渡江取城','鄱阳烈焰','平江决战','开国大明'],modes=['游历','征战','铁血'];
 const key='hongwu.campaign.v1';let s=null,prefs={music:true,fx:true,diff:1},view='title',modal='',match=null,frame=0,lastFocus,playing=false,soundtrack,toastID,storageFail='',selected=-1,over=null,returnToBattlePlan=null;
 const esc=t=>String(t).replace(/[&<>"']/g,x=>'&#'+x.charCodeAt(0)+';');
+// This optional bookmark belongs to one campaign. Never infer recency from best scores.
+function lastMatch(data){
+ const k=data.lastDuel;
+ return Number.isInteger(k)&&k>=0&&k<32?W.duel(data,Math.floor(k/4),k%4):null
+}
 function loadSave(str){
  const o=JSON.parse(str);if(!o||o.version!==1||!Number.isInteger(o.chapter)||o.chapter<0||o.chapter>5||!Array.isArray(o.heroes)||o.heroes.length!==4||o.heroes.some((h,i)=>h.name!==W.heroNames[i]||h.kind!==W.kinds[i]||h.open!==(i<=o.chapter)||![-1,0,1,2].includes(h.path)||![-1,0,1,2].includes(h.gear)||!Array.isArray(h.feats))||!o.heroes[o.active]?.open||!Array.isArray(o.wins)||o.wins.length!==8||o.intel?.cases?.length!==o.chapter+1||!Array.isArray(o.decrees)||!Array.isArray(o.logs)||!Array.isArray(o.holdings)||!o.army||!o.lord||!Number.isInteger(o.troops)||o.troops<3||o.troops>18)throw Error('存档格式不符');
  const num=(n,max=1e8)=>Number.isInteger(n)&&n>=0&&n<=max;
  const valid=(a,length,check)=>Array.isArray(a)&&a.length===length&&a.every(check);
  if(o.duels!==undefined&&!W.validDuels(o.duels))throw Error('演武战绩格式不符');
+ if(o.lastDuel!==undefined&&!lastMatch(o))delete o.lastDuel;
  const d=o.intel;
  if(!num(o.active,3)||!num(d.seed,4294967295)||d.v!==1||!num(d.focus,o.chapter)||!num(d.quietThrough??0,6)||
     !valid(o.wins,8,n=>num(n))||!valid(o.holdings,3,n=>num(n,3))||
@@ -128,7 +134,7 @@ function title(){
  <div class="leaves" aria-hidden="true">${Array.from({length:14},(_,i)=>`<i style="--i:${i};--x:${(i*37)%98}%;--s:${8+i%7}s"></i>`).join('')}</div></section>`
 }
 function hide(){inquiry=null;lesson=null;gearDraft=null;modal='';layer.hidden=true;layer.innerHTML='';app.inert=false;if(lastFocus?.isConnected)lastFocus.focus({preventScroll:true});lastFocus=null;match?.resetInput?.()}
-function dialog(id,heading,content,narrow=false,close='close',back=''){
+function dialog(id,heading,content,narrow=false,close='close',back='',shortcut=''){
  if(id!=='lesson')lesson=null;
  if(id!=='gear')gearDraft=null;
  if(id!=='intel'&&id!=='ruling')inquiry=null;
@@ -137,7 +143,7 @@ function dialog(id,heading,content,narrow=false,close='close',back=''){
  if(!modal)lastFocus=document.activeElement;
  const focused=old&&document.activeElement.dataset?.a;
  modal=id;app.inert=true;layer.hidden=false;match?.resetInput?.();
- layer.innerHTML=`<div role="dialog" aria-modal="true" aria-label="${heading}" class="paper ${narrow?'narrow':''} panel-${id}"><header><h2>${heading}</h2>${back?btn(close,ic('back',16)+back,'back-link'):close?icon('cross','关闭',close):''}</header><div class="paperbody">${content}</div></div>`;
+ layer.innerHTML=`<div role="dialog" aria-modal="true" aria-label="${heading}" class="paper ${narrow?'narrow':''} panel-${id}"><header><h2>${heading}</h2>${shortcut}${back?btn(close,ic('back',16)+back,'back-link'):close?icon('cross','关闭',close):''}</header><div class="paperbody">${content}</div></div>`;
  if(['mission','arena','result','load','conflict','start','drill','heroes','lesson','gear','ruling','hire'].includes(id)||layer.querySelector('.duel-actions')){
   const panel=layer.firstElementChild,footer=panel.querySelector('.actions');
   if(id!=='mission'&&id!=='arena')panel.classList.add('fixed-panel');
@@ -171,7 +177,7 @@ function help(){
  dialog('help','征战指南',`<div class="guide"><div><h3>亲自出战</h3>${[
  ['WASD / 方向键','移动武将'],['J / 点敌人','按住追击连打，点敌锁定'],['空格','闪避，方向可自选'],['Q','横扫、突斩、箭雨或护阵'],['E','击鼓，振奋七秒并治疗将士'],['R','服药，每战两瓶，演武一瓶'],['1 – 4','切换在场武将'],['Esc','暂停或返回']].map(([k,v])=>`<div class="between"><kbd>${k}</kbd><span>${v}</span></div>`).join('')}<p>游历、征战首战时，长按普攻或按住 J 追击。两只狼进入金圈时会亮起横扫键，追击中还有一次短暂慢放。点横扫或按 Q，出招后看命中数。松手换键后，长按普攻继续追击。</p></div>
  <div><h3>调兵遣将</h3><p>金疮药由上阵武将共用，每瓶最多回复当前武将气血上限的 45%。药键显示余量和可回复的点数，半血时亮起。演武想拿「疾战」星，需在时限内不服药取胜。</p><p>亲战中主将退阵，下一位武将自动接管。若接管时气血不超过一半，战斗会短暂慢放，出招或走位即可恢复常速。若从低血主将切到轻伤武将，刚换将时误点药键会保留药瓶，再点一次即可服药。</p><p>绝技就绪后，地面的虚线标出攻击范围。横扫、突斩和箭雨会显示可击中的目标数。没有目标时不耗绝技，也不会获得短暂无敌。护阵显示可保护的人数，包含自己，「护车」表示粮车也在范围内。截箭和破招优先显示。</p><p>头像左上角的数字是绝技冷却秒数，金菱表示已就绪。换将会保留各人的冷却。首领蓄力时，陆骁和柳青鸾会优先瞄准射程内的首领。若首领稍远，又没有手选目标，他们会先找能同时打到首领的敌兵。</p><p>金色弧线标出箭雨的破招方向。刚亮起破招时，若瞄准的敌兵已退阵，箭雨可能会保留。想打其他敌人，再按一次即可。长按普攻时，为了不错过破招，主将追兵途中有时会停步四分之一秒。手动走位和闪避随时生效。</p><p>竖屏亲战时，点战场边缘的标记可追击画面外的敌人、攻城或回防粮车。切到指挥可看全场。</p><p>末波粮车耐久降至 65% 或以下，有敌兵攻车时会亮起警示。切到指挥，点「守粮」再回亲战，粮车仍减伤两成。改令会撤销减伤，集火留守的士兵也不例外。主将绝技能命中校尉时，回亲战破招可保留守粮。用集火破招后，可再点「守粮」。校尉倒下后，点「回援粮车」或按 F 追击攻车敌兵，移动可取消。</p><p>触屏拖动战场即可移动，松手停步。轻点敌人时，以手指按下时的目标为准。长按普攻可自动追击，同时拖动能控制走位。脚下出现红区时，青色箭头标出闪避落点。松开方向时，闪避会尽量避开追兵和弓手。近战武将还有一半以上气血且正在连打时，会保持攻势。按住方向可自行选点。长按普攻会等这招落下后再追击，期间仍能攻击和走位。想马上追击可松开再按。</p><p>亲战、指挥和暂停布阵时都能击鼓。绿色数字表示可治疗人数。七秒内我军普攻伤害提高 35%，所受伤害降低 22%。将士立即回复自身气血上限的 15%，实际回血者脚边亮起绿十字。粮车只减伤。战鼓冷却十八秒，主将习得「擂鼓」可缩短到十二秒。</p><p>按 <kbd>Tab</kbd> 拉远视角，战场放慢到一成速度。空格暂停布阵，切回亲战恢复常速。按住 J 或「普攻」切到指挥，切回后会继续连打。中途松开就会停止。触屏上可用另一根手指调速、换将或下令。点地面移师，青旗标出目的地，红旗提示该处有危险。遇到火雨或妖火，士兵会就近避火。指挥时，遇险的士兵脚下会出现金色折线。越早点队伍附近的圈外空地，越有时间绕开火圈。主将绕火时，青线和金箭标出路线。火圈封路时，主将会等火落再前进。落火后点「出击」恢复进攻。再点「固守」守住旗位，护粮时按 F 或点「追击弓手」，可锁定瞄准粮车的弓手。走位即可取消。下令「守粮」，士兵会在车旁列成环阵，弓手还击敌方射手，武将在外围接敌。车上方显示已到位的士兵人数。切回亲战后粮车仍减伤两成。断粮箭来袭时，车旁的主将可以用青色亮起的绝技截箭。截箭只保护粮车，武将仍需避开红圈。金色折角标出落点内的士兵。截箭或下令「守粮」后，士兵会提前散开，箭落后再归队。点地移师时士兵听从旗令，注意把旗插在圈外。战报按人次记录成功避箭。同一名士兵在预警时位于圈内、两箭都避开，这一轮计一次。</p><p>指挥时点「集火」或按 <kbd>G</kbd>，可锁定主将附近的敌人，首领出现后改攻首领。</p><p>首领蓄力时，看上方的招式和倒计时。横屏时，顶端金线越短，下一击就越近。断粮箭分两次落下，第一箭过后还要留意粮车。</p><p>鄱阳湖的连舟火按数字顺序引爆，金色编号是下一击。破招能截断剩下的攻击。虚线圈里的火雨和妖火仍会落下。同一轮落火，每人最多受伤一次。气血条上的条纹预告留在圈内最多会损失的气血。武将名旁出现「危」时，这一击可能让主将退阵。两招重叠时，亲战先用亮起的按键。若落火就在一瞬间，施放绝技的短暂无敌能挡住这一击。集火没有这层保护。</p><p>应天守将使出贯阵枪时，金色折线标出枪路上的士兵。士兵会向红带两侧避让。来不及破招时，主将在红带内尽早闪避，可带队提前散开。移师和固守时，士兵听从旗令，注意把旗插在红带外。战报单列避枪人次，只算蓄力时身处红带、出枪时仍在场且已脱离的士兵。破招另计。</p><p>首次攻取应天时，若第一枪瞄准至少三名士兵，亲战会短暂慢放，方便你出招。铁血难度和演武保持原速。用绝技命中正在蓄力的首领即可破招。切入慢速指挥时，武将会保留能命中首领的绝技，切回亲战可手动出招。若已有三名听令友军近身，也可直接下令「集火」破招。破招后，青色倒计时表示首领多受五成伤害的 1.6 秒。首战教学中，单指破招后会短暂慢放，按住普攻立即恢复常速。点普攻或按住 J，原地优先打攻击范围内的首领。若距离不够，点「追击首领」或按 F 可上前锁定，走位即可取消。青色箭尾表示追击箭，须在倒计时结束前命中。战报会列出这段时间内，你亲自操控武将用普攻击中首领的次数和伤害。</p><p>将领抗命时，头像会显示剩余秒数。这时可以换将并切回亲战来接管。积案和误判可能导致抗命、扣兵。可在密报阁安抚将领或收回兵权。密报阁中三条线索有一条是假的，可交叉查证。</p>
- <h3>从乡勇到开国</h3><p>红印为下一场主线，青印通往志怪秘境。完成五场主线回到应天登基。败退保留历练，可重打，已克复的地点可再战。通关后可在「演武台」单挑首领，每名武将分别记录最高星级和最快时间。</p><p>军帐议事时可比较两策对随军人数和士兵攻防的影响。军营会列出在册人数与实际随军人数。招募前先看谁会扣兵，点「查密报」可直达相关案卷。军营里点「武将操练」可先择将查看收益。等级落后的武将多得 27 点历练。战报点「武将来投」可查看新将。出征时点画像更换主将，士兵气血和攻击随之更新。所有已招募武将都会随军。</p><p>战报和出征页可直接修习，主将优先。修习副将不换主将。进「武将」可预览各派及进阶，确认后才修习。二级可定流派，四级且胜两场可选进阶。首次免费，同派换招 15 两，换流派含重选进阶共 20 两。</p><p>武学预览按当前装备对照修习前后。普攻间隔以未修习时为 100%，数值越小出手越快。「低血首领」指气血不足三成的首领。切换流派会保留各自预选的进阶。点「还原」清除本次预选，确认只结算眼前这一套。士兵属性和战鼓冷却取决于出征主将，战中换将不会改变。</p><p>攻城要打破城门，护粮战要保住粮车。脚下见红圈请及时闪避，拾取绿色药包回血。</p><h3>奇珍换装</h3><p>通关志怪支线可得奇珍。在「武将」中选好接收人，再点奇珍预览。两人都有奇珍时，「转赠」将接收人的原装备放回库中，「互换」则把它交给对方。确认前可随时取消。</p><p>主将换装会影响士兵。定风古印最多让士兵按 100 军心计算攻击，不改变舆图上的军心。</p><h3>审案与调兵</h3><p>战前点「查密报」直达扣兵案。查齐三路共需 24 两，可辨出伪证。银两不足可稍后再查，已查的线索会保留。也可提前选判词，核对出战人数和抗命率后再落印。明断任一案可让扣兵归队。急需兵力时可安抚或收回兵符，原案仍可查阅。</p><p>抗命率是将领在一次军令判定中拒绝听令的概率。开战超过 1.5 秒、且该将距上次接令超过 1.5 秒才会判定。抗命持续 5.5 秒，期间不会重复判定。</p></div></div>
+ <h3>从乡勇到开国</h3><p>红印为下一场主线，青印通往志怪秘境。完成五场主线回到应天登基。败退保留历练，可重打，已克复的地点可再战。通关后可在「演武台」单挑首领，每名武将分别记录最高星级和最快时间。点「上次对阵」可选回上场武将和对手，战役主将不变。</p><p>军帐议事时可比较两策对随军人数和士兵攻防的影响。军营会列出在册人数与实际随军人数。招募前先看谁会扣兵，点「查密报」可直达相关案卷。军营里点「武将操练」可先择将查看收益。等级落后的武将多得 27 点历练。战报点「武将来投」可查看新将。出征时点画像更换主将，士兵气血和攻击随之更新。所有已招募武将都会随军。</p><p>战报和出征页可直接修习，主将优先。修习副将不换主将。进「武将」可预览各派及进阶，确认后才修习。二级可定流派，四级且胜两场可选进阶。首次免费，同派换招 15 两，换流派含重选进阶共 20 两。</p><p>武学预览按当前装备对照修习前后。普攻间隔以未修习时为 100%，数值越小出手越快。「低血首领」指气血不足三成的首领。切换流派会保留各自预选的进阶。点「还原」清除本次预选，确认只结算眼前这一套。士兵属性和战鼓冷却取决于出征主将，战中换将不会改变。</p><p>攻城要打破城门，护粮战要保住粮车。脚下见红圈请及时闪避，拾取绿色药包回血。</p><h3>奇珍换装</h3><p>通关志怪支线可得奇珍。在「武将」中选好接收人，再点奇珍预览。两人都有奇珍时，「转赠」将接收人的原装备放回库中，「互换」则把它交给对方。确认前可随时取消。</p><p>主将换装会影响士兵。定风古印最多让士兵按 100 军心计算攻击，不改变舆图上的军心。</p><h3>审案与调兵</h3><p>战前点「查密报」直达扣兵案。查齐三路共需 24 两，可辨出伪证。银两不足可稍后再查，已查的线索会保留。也可提前选判词，核对出战人数和抗命率后再落印。明断任一案可让扣兵归队。急需兵力时可安抚或收回兵符，原案仍可查阅。</p><p>抗命率是将领在一次军令判定中拒绝听令的概率。开战超过 1.5 秒、且该将距上次接令超过 1.5 秒才会判定。抗命持续 5.5 秒，期间不会重复判定。</p></div></div>
  <div class="actions">${btn(view==='battle'?'pause':'close','我知道了','primary')}</div>`,false,view==='battle'?'pause':'close')
 }
 const coords=[[13.7,57],[30,29],[52,45],[71,29],[87,48],[19,20],[38,68],[73,70]];
@@ -747,6 +753,7 @@ let challenger=0,rival=0;
 const elapsed=ms=>(ms/1000).toFixed(3)+' 秒';
 const stars=n=>`<span class="duel-stars" aria-label="${n} 星">${'★'.repeat(n)}<i>${'☆'.repeat(3-n)}</i></span>`;
 const mark=(id,hero)=>s.duels?.[4*id+hero];
+const duelBest=d=>d?'最高 '+d.stars+' 星 · 最快 '+elapsed(d.ms):'尚未击败';
 function duelTargets(m,r=null){
  const goals=[['独胜',m.limit+' 秒内取胜',r?.win],['破势','破招至少 2 次',r?.win&&r.breaks>=2],['疾战',m.par+' 秒内获胜且不用药',r?.win&&!r.medsUsed&&r.time<=m.par+1e-9]];
  return '<div class="duel-targets">'+goals.map(([name,desc,met])=>
@@ -756,6 +763,10 @@ function arena(id=rival,hero=challenger){
  const m=W.duel(s,id,hero);if(!m)return;
  challenger=hero;rival=id;
  const best=mark(id,hero);
+ const last=lastMatch(s),same=last?.id===id&&last.hero===hero;
+ const previous=last?W.heroNames[last.hero]+' 对 '+last.boss:'';
+ const shortcut=last?btn('lastduel',`<b>上次对阵</b><span>${previous}</span>${same?'<i aria-hidden="true">✓</i>':ic('right',16)}`,'duel-recall',
+  `aria-pressed="${same}" aria-label="选用上次对阵，${previous}，${duelBest(mark(last.id,last.hero))}"`):'';
  const total=W.duelOrder.reduce((sum,j)=>sum+(mark(j,hero)?.stars||0),0);
  const field=`<div class="duel-scene" style="background-image:linear-gradient(90deg,#101d1ef2,#111c1b77 48%,#1421200c),url(${A(m.scene)})">
   <div><small>${m.place}　·　${W.tactics[id][0]}</small><strong>${m.boss}</strong>
@@ -763,19 +774,23 @@ function arena(id=rival,hero=challenger){
   <canvas width="460" height="380" aria-hidden="true"></canvas></div>`;
  dialog('arena','演武台',`<div class="duel-grid"><div class="duel-pick">
  <div class="between"><h4>出战武将</h4><small>${W.heroNames[hero]}　${total} / 24 星</small></div>
- <div class="roster">${s.heroes.map((h,i)=>btn('champ:'+i,face(i)+h.name,i===hero?'selected':'','aria-pressed="'+(i===hero)+'"')).join('')}</div>
+ <div class="roster" role="group" aria-label="选择出战武将">${s.heroes.map((h,i)=>{
+   const d=mark(id,i);
+   return btn('champ:'+i,face(i)+h.name+stars(d?.stars||0),i===hero?'selected':'',
+    `aria-pressed="${i===hero}" aria-label="${h.name} 对 ${m.boss}，${duelBest(d)}"`)
+  }).join('')}</div>
  <div class="between"><h4>选择对手</h4><small>${s.wins.some(w=>!w)?'打赢对应关卡后解锁':'四将共 '+(s.duels||[]).reduce((n,d)=>n+(d?.stars||0),0)+' / 96 星'}</small></div>
- <div class="duel-list">${W.duelOrder.map((j,k)=>{
+ <div class="duel-list" role="group" aria-label="选择对手">${W.duelOrder.map((j,k)=>{
    const d=W.missions[j],open=s.wins[j]>0;
    const meta=open?stars(mark(j,hero)?.stars||0):'<small>先胜'+d.place+'</small>';
-   return btn('rival:'+j,`<em>${open?cn[k+1]:ic('lock',16)}</em><span>${d.boss}${meta}</span>`,j===id?'selected':'',open?'aria-label="'+d.boss+' · '+(mark(j,hero)?.stars||0)+' 星" aria-pressed="'+(j===id)+'"':'disabled')
+   return btn('rival:'+j,`<em>${open?cn[k+1]:ic('lock',16)}</em><span>${d.boss}${meta}</span>`,j===id?'selected':'',open?`aria-label="${d.boss}，${W.heroNames[hero]} · ${duelBest(mark(j,hero))}" aria-pressed="${j===id}"`:'disabled')
   }).join('')}</div></div>
  <div class="duel-card">${field}
  <p class="dim">${m.hint}</p>
  ${duelTargets(m)}
  </div></div>
  <div class="duel-rules"><b>单骑迎战</b>　统一八级武备，仅带一瓶药。趁首领蓄力用绝技破甲，解除其 55% 减伤。胜负不耗兵粮。</div>
- <div class="actions"><span>${W.heroNames[hero]} 对 ${m.boss}</span>${btn('duelfight',ic('sword')+'开始挑战','primary')}</div>`,false);
+ <div class="actions"><div class="duel-pair" id="duel-pair">${W.heroNames[hero]} 对 ${m.boss}<small>${best?duelBest(best):'暂无胜绩'}</small></div>${btn('duelfight',ic('sword')+'开始挑战','primary','aria-describedby="duel-pair"')}</div>`,false,'close','',shortcut);
  const canvas=$('.duel-scene canvas'),ctx=canvas.getContext('2d');
  const actor={kind:m.type,boss:true,face:-1,skin:id,x:230,y:304,seed:1.6};
  let lastPaint=-Infinity;
@@ -794,7 +809,7 @@ function enterArena(){
  const hero=s.active;
  const next=W.duelOrder.find(id=>s.wins[id]&&!mark(id,hero));
  if(view!=='map'||modal)map();
- arena(next??0,hero)
+ arena(next??W.duelOrder.find(id=>s.wins[id]),hero)
 }
 function followAdvice(){
  return '破招后，普攻没打中首领。趁青色倒计时还在，'+(navigator.maxTouchPoints?'长按普攻':'按住 J')+'追击，或点首领锁定。'
@@ -804,21 +819,28 @@ function duelResult(m,r,c){
  const next=W.duelOrder.slice(W.duelOrder.indexOf(m.id)+1).find(j=>s.wins[j]);
  const ms=rec?.ms??Math.ceil(r.time*1000);
  const past=mark(m.id,m.hero);
+ const raised=rec?.past&&rec.stars>rec.past.stars;
+ const title=!rec?'个人最佳':!rec.past?'首胜':raised?(rec.pb?'双项刷新':'星级提升'):rec.pb?'用时缩短':'个人最佳';
+ const gains=[];
+ if(raised)gains.push('提升 '+(rec.stars-rec.past.stars)+' 星');
+ if(rec?.past&&rec.pb)gains.push('快了 '+elapsed(rec.past.ms-rec.ms));
  const advice=!r.breaks?'首领蓄力时，用亮起的绝技键破甲。':!r.win&&!r.followHits?followAdvice():!r.win?'绝技冷却时，等红区快满再闪避。':rec.stars===3?'三星齐获。换一名武将，也有独立战绩。':r.medsUsed?'已使用金疮药。下次尝试不服药取胜。':r.breaks<2?'等对手再次蓄力，抓住第二次破招的机会。':'趁破招后的 1.6 秒追击，争取更快取胜。';
  dialog('result','演武台 · 战报',`<div class="summary duel-summary">
   <div class="eyebrow">${W.heroNames[m.hero]}　对阵　${m.boss}</div>
   <h3>${r.win?'胜出':r.timeout?'时限已到':'惜败'}</h3>${stars(rec?.stars||0)}
   <div class="duel-tally"><span>${elapsed(ms)}</span><span>破招 ${r.breaks} 次</span><span>${r.medsUsed?'已服药':'未服药'}</span></div></div>
+  ${past?`<div class="duel-best"><b>${title}</b><span>${duelBest(past)}</span>${gains.length?'<small>比原纪录'+gains.join('，')+'</small>':''}</div>`:''}
   ${r.followHits?'<div class="follow-report">破招追击 '+r.followHits+' 次 · 造成 '+Math.max(1,Math.round(r.followDamage))+' 点伤害</div>':''}
   ${duelTargets(m,r)}
-  ${past?`<div class="duel-best">${rec?.pb?(rec.past?'刷新纪录':'首胜'):'个人最佳'}　${elapsed(past.ms)}　·　最高 ${past.stars} 星</div>`:''}
   <p class="dim">${advice}</p>
   <div class="actions">${btn('arena','选对手')}${btn('duelfight','再挑战',r.win&&next!==undefined?'':'primary')}${r.win&&next!==undefined?btn('nextduel:'+next,'下一位'+ic('right',16),'primary'):''}</div>`,true,'arena')
 }
 
 function clearBattle(){cancelAnimationFrame(frame);if(match){match.resetInput?.();match.hudObserver?.disconnect();Fx.clear()}match=null}
 function finish(m,r){
- const conclusion=W.settle(s,m,r);over={m,r,conclusion};persist();clearBattle();view='report';music();showResult()
+ const conclusion=W.settle(s,m,r);
+ if(m.duel&&W.duel(s,m.id,m.hero))s.lastDuel=m.id*4+m.hero;
+ over={m,r,conclusion};persist();clearBattle();view='report';music();showResult()
 }
 function retreatAdvice(m,r){
  if(m.id===1&&r.cart<=0&&r.bossDefeated)return '校尉虽败，余敌仍能毁车。粮车受袭时，点「指挥」再点「守粮」，回到亲战后仍可减伤两成。点「回援粮车」追击攻车敌兵。';
@@ -1692,7 +1714,8 @@ function dismiss(){
   return
  }
  if(view==='map'){
-  const trigger=lastFocus?.dataset?.a,foot=lastFocus?.closest?.('.destination')?'.destination ':'';
+  // The report and coronation replace their own launch buttons when they rebuild the map.
+  const trigger=modal==='arena'?'duels':lastFocus?.dataset?.a,foot=lastFocus?.closest?.('.destination')?'.destination ':'';
   map();if(trigger)app.querySelector(foot+'[data-a="'+trigger+'"]')?.focus({preventScroll:true});return
  }
  hide()
@@ -1722,6 +1745,11 @@ function send(action){
  case 'latest':if(readCampaign()){pending=null;over=null;if(s)map();else title()}else tip('暂时无法读取，请先导出本页进度');break;
  case 'help':help();break;
  case 'duels':enterArena();break;
+ case 'lastduel':{
+  const prev=lastMatch(s);
+  if(modal==='arena'&&prev)arena(prev.id,prev.hero);
+  break
+ }
  case 'arena':map();arena();break;
  case 'champ':arena(rival,n);break;
  case 'rival':arena(n);break;
