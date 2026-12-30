@@ -30,7 +30,7 @@ const gear=[
 const tactics=[
  ['裂地斧','寨主高举巨斧后猛砸一处，离开红圈再回身出枪。'],
  ['断粮箭','先射人，再射粮车。两处红圈重叠时，第一箭就可能命中粮车。绝技能打到校尉时优先破招，在车旁截箭只护粮车。守粮或截箭时，士兵会提前散开。'],
- ['贯阵枪','长枪贯穿整条红带。闪避只能保住自己。士兵脚下亮起金色折线时，优先打断守将。若已下过集火令，要在蓄力时再下一次。来不及破招就横向闪开。'],
+ ['贯阵枪','金色折线标出枪路上的士兵。优先用绝技破招，或等三人近身再下集火令。亲战时，看到「带队闪避」就尽早闪出红带，士兵会提前散开。'],
  ['连舟火','按 1、2、3 依次引爆，金圈先落。破招能截断余火，虚线圈里的火雨仍会落下。'],
  ['八方斩','扇形刀阵与内外轮斩交替。先贴身躲过外圈，再冲出内圈。'],
  ['饿虎扑','山君蓄势后直扑，侧向闪避，绕到它背后。'],
@@ -330,6 +330,7 @@ function settle(s,m,r){
  const report=(k,v)=>rows.push([k,v]);
  if(r.breaks){const bonus=5*Math.min(3,r.breaks);s.lord.wit+=bonus;report('破招 '+r.breaks+' 次','谋略 +'+bonus)}
  if(m.id===2&&r.lanceCover)report('截断贯阵枪','单次最多护住 '+r.lanceCover+' 名士兵');
+ if(m.id===2&&r.lanceEscapes)report('士兵避开贯阵枪',r.lanceEscapes+' 人次');
  if(r.followHits)report('破招追击 '+r.followHits+' 次','造成 '+Math.max(1,Math.round(r.followDamage))+' 点伤害');
  if(r.dodges)report('闪避 '+r.dodges+' 次','谋略 +'+r.dodges);
  if(m.id===1)report('粮车剩余 '+Math.ceil(r.cart)+'%',r.intercepts?'截下断粮箭 '+r.intercepts+' 次':r.cart<=0?'粮车失守':r.cart>60?'守住六成以上':'粮道告急');

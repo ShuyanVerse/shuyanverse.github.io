@@ -26,8 +26,9 @@ function create(s,m,finish,notify,difficulty=1){
  const units=[],bolts=[],strokes=[],zones=[],loot=[],labels=[],party=[],keys=new Set(),player={};
  let rainId=0;
  const duel=!!m.duel,gate=!duel&&m.scene==='wall',cart=!duel&&m.id===1;
+ const lanceWarning=.6;
  if(duel)difficulty=1;
- const report={drums:0,drumHealing:0,medHealing:0,warded:0,breaks:0,followHits:0,followDamage:0,intercepts:0,arrowEscapes:0,time:0,issued:0,orders:0,refusals:[],wounded:[],casualties:[],saved:0,kills:0,losses:0,dodges:0,cart:0,performance:s.heroes.map(()=>({used:false,taken:0,damage:0,dodges:0,kills:0,lead:0}))};
+ const report={drums:0,drumHealing:0,medHealing:0,warded:0,breaks:0,followHits:0,followDamage:0,intercepts:0,arrowEscapes:0,lanceEscapes:0,time:0,issued:0,orders:0,refusals:[],wounded:[],casualties:[],saved:0,kills:0,losses:0,dodges:0,cart:0,performance:s.heroes.map(()=>({used:false,taken:0,damage:0,dodges:0,kills:0,lead:0}))};
  let time=0,flash=0,shake=0,ready=1,fire=4,wave=0,next=-1,won=null,done=false,command=false,rate=1,order='push',manual=null,meds=duel?1:2,beat=null,drum=0,war=0,parry=0,zoom=1,streak=0,streakCD=0,holding=0,unitId=1,hover=null;
  const resistance=s.heroes.map((h,i)=>h.open&&!duel?Intel.refuse(s,i):0);
  const active=duel?m.hero:s.active,stats=duel?World.duelStats(active):World.stats(s,active);
@@ -387,12 +388,15 @@ function create(s,m,finish,notify,difficulty=1){
   if(!(dx||dy))dx=u.face;const f=Math.hypot(dx,dy);
   if(u.st?.skill===2){u.cd=Math.max(0,u.cd-2);u.cool=0;u.attack=0}
   u.evadeFrom=u===general&&!command?zones.filter(z=>contains(z,u)):[];
+  // A personal roll inside the lane cues the ranks to move immediately.
+  for(const z of u.evadeFrom)if(z.lanceRanks)z.scatter=true;
   if(u===general)player.waitFor=u.evadeFrom.length?u:null;
   u.dash=1;u.dx=dx/f;u.dy=dy/f;u.rolling=rollImmunity;u.immune=rollImmunity;u.dodge=u.fast?1.15:1.7;u.evadeCount=(u.evadeCount||0)+1;u.face=dx===0?u.face:Math.sign(dx);
   Fx.emit('dash',u.x,u.y,u.face);Fx.sound('dash')
  }
  function zone(u,p,rad,dmg,delay=.99,more={}){
-  zones.push({x:p.x,y:p.y,r:rad,ttl:delay,max:delay,dmg,src:u,...more});
+  const z={x:p.x,y:p.y,r:rad,ttl:delay,max:delay,dmg,src:u,...more};
+  zones.push(z);return z
  }
  function clearCast(u){
   if(cart&&u.boss)exposedAtDraw=null;
@@ -406,6 +410,11 @@ function create(s,m,finish,notify,difficulty=1){
  }
  function lanceRisk(){
   return m.id===2&&!duel&&won===null&&zones.length?units.filter(inLance).length:0
+ }
+ function canLeadRoll(){
+  const z=zones[0];
+  return !!z?.lanceRanks&&!z.scatter&&!command&&life(general)&&general.dodge<=0&&general.dash<=0&&
+   order!=='point'&&order!=='hold'&&z.ttl>lanceWarning&&contains(z,general)&&lanceRisk()>0
  }
  function interrupt(u){
   const atRisk=lanceRisk();
@@ -427,7 +436,7 @@ function create(s,m,finish,notify,difficulty=1){
   const line=(length,r,angle=0,jump=false)=>{
    const a=Math.atan2(p.y-u.y,p.x-u.x)+angle;
    const target={x:C(u.x+Math.cos(a)*length,43,1237),y:C(u.y+Math.sin(a)*length,197,604)};
-   zone(u,target,r,damage,delay,{from:start,jump})
+   return zone(u,target,r,damage,delay,{from:start,jump})
   };
   const circle=(center,r,mul=1,wait=0,inner=0)=>zone(u,center,r,damage*mul,delay+wait,{inner});
   // Multi-part attacks cannot hit a unit twice during the same impact.
@@ -438,7 +447,12 @@ function create(s,m,finish,notify,difficulty=1){
    zone(u,target,92,damage*.62,delay+.4,{wagon:cart});u.hold+=.4;
    if(cart)exposedAtDraw=new Set(units.filter(inVolley))
   }
-  if(m.id===2)line(525,83);
+  if(m.id===2){
+   const z=line(525,83);
+   // Keep this snapshot on the cast itself. An interruption or a slain
+   // commander removes it along with the telegraph, without scoring escapes.
+   if(!duel)z.lanceRanks=new Set(units.filter(v=>soldier(v)&&contains(z,v)))
+  }
   if(m.id===3){
    for(let j=-1;j<=1;j++)zone(u,{x:C(p.x+j*182,38,1242),y:p.y},91,damage*.92,delay+(j+1)*.18,{salvo:j+2});
    u.hold+=.36
@@ -484,10 +498,12 @@ function create(s,m,finish,notify,difficulty=1){
   }
   Fx.emit('burst',z.x,z.y);Fx.sound('burst');shake=6;
   if(z.from)Fx.emit('burst',(z.from.x+z.x)/2,(z.from.y+z.y)/2);
+  let escaped=0;
   for(const u of ours){
    if(!contains(z,u)){
     // Only a resolved threat counts. An interrupted cast never enters impact().
     if(u.hero&&life(u)&&u.evadeFrom?.includes(z))creditDodge(u);
+    if(z.lanceRanks?.has(u)&&soldier(u))escaped++;
     continue
    }
    if(repeated(u,boss,time))continue;
@@ -499,6 +515,10 @@ function create(s,m,finish,notify,difficulty=1){
    }
    if(boss&&exposedAtDraw)exposedAtDraw.delete(u);
    receive(boss,u,z.dmg,true,true)
+  }
+  if(escaped){
+   report.lanceEscapes+=escaped;
+   event(escaped+' 名士兵避开贯阵枪')
   }
   // Only credit soldiers who were in danger at the start, survived both
   // impacts untouched by the volley, and actually saw the second arrow land.
@@ -664,18 +684,24 @@ function create(s,m,finish,notify,difficulty=1){
   return count
  }
  // Only redirect the next ordinary step. A safe pin gives the column time to
- // skirt the fire. Neither fire nor arrows override a pin in the blast.
+ // skirt the danger. An explicit pin inside the hazard takes precedence.
  const headings=Array.from({length:12},(_,i)=>[Math.cos(i*Math.PI/6),Math.sin(i*Math.PI/6)]);
  function skirtZones(u,dt,areas,speed=u.speed,goal=null,warning=.42){
   const directed=order==='point'||order==='hold'&&!cart;
   const ttl=areas[0].ttl;
-  if(!goal&&(ttl>(directed?1.1:warning)||directed&&areas.some(z=>contains(z,player.pos))))return;
+  if(!goal&&(ttl>(directed?Math.max(1.1,warning):warning)||directed&&areas.some(z=>contains(z,player.pos))))return;
   const x=u.x-u.vx*dt,y=u.y-u.vy*dt;
   const remaining=goal?Math.hypot(x-goal.x,y-goal.y)/speed:Infinity;
-  const horizon=Math.max(dt,Math.min(ttl,.45,remaining)),reach=speed*horizon;
+  // Trapped between the spear and a wall, a short step towards the
+  // open side can initially bring a soldier closer to the spear's axis.
+  const crossing=areas[0].lanceRanks&&contains(areas[0],{x,y});
+  const horizon=Math.max(dt,Math.min(ttl,crossing?ttl:.45,remaining)),reach=speed*horizon;
   function clearance(a,b){
    let d=Infinity;
-   for(const z of areas)d=Math.min(d,Math.hypot(a-z.x,(b-z.y)*1.15)-z.r);
+   for(const z of areas){
+    const gap=z.from?distanceToAxis(z,{x:a,y:b}):Math.hypot(a-z.x,(b-z.y)*1.15);
+    d=Math.min(d,gap-z.r)
+   }
    return d
   }
   const current=clearance(x,y);
@@ -690,7 +716,7 @@ function create(s,m,finish,notify,difficulty=1){
    const a=C(x+hx*reach,43,1237),b=C(y+hy*reach,197,604);
    const gap=clearance(a,b);
    const advance=((a-x)*u.vx+(b-y)*u.vy)/(pace||1);
-   const danger=!cart&&zones.some(z=>z.src&&z.ttl<=ttl+.25&&contains(z,{x:a,y:b}));
+   const danger=!cart&&zones.some(z=>z.src&&!areas.includes(z)&&z.ttl<=ttl+.25&&contains(z,{x:a,y:b}));
    // Keep the same side of a circle when two tangents score nearly alike.
    const bias=u.evadeAt>=time-.09?(hx*u.evadeX+hy*u.evadeY)*18:0;
    const score=Math.min(buffer,gap)*5+advance+bias-(danger?reach:0);
@@ -1037,8 +1063,11 @@ function create(s,m,finish,notify,difficulty=1){
   // order gives an earlier signal to scatter. A map pin takes precedence.
   const arrows=cart&&order!=='point'&&zones.length?zones.filter(z=>z.src?.boss&&life(z.src)):null;
   const scatter=arrows?.length&&(order==='hold'||arrows.some(z=>z.intercepted));
-  const hazards=arrows?.length?arrows:rain;
-  const warning=scatter ? .88 : .42;
+  // Ying Tian has one fixed spear lane per cast. Give a personal roll
+  // the whole remaining windup, leaving ordinary movement and attacks live.
+  const lane=zones[0]?.lanceRanks&&zones[0];
+  const hazards=lane?zones:arrows?.length?arrows:rain;
+  const warning=lane?(lane.scatter?lane.max:lanceWarning):scatter ? .88 : .42;
   // When standing at the very edge of a ready art, let the crowd yield
   // the last fraction of a step. Actual movement and hit geometry stay live.
   const braced=!command&&!manual&&general.cd<=0&&!general.dash&&foes.find(e=>e.cast&&inReach(general,general,e));
@@ -1115,7 +1144,7 @@ function create(s,m,finish,notify,difficulty=1){
   else if(!party.some(life)||cart&&!life(objective))resolve(false);
   else if(duel&&time>=m.limit-1e-8){report.timeout=true;resolve(false)}
  }
- Fx.clear();return {s,m,units,party,bolts,strokes,zones,loot,labels,keys,player,report,medicineGain,artPreview,canCounter,breakOptions,fireOrder,canIntercept,cartThreat,cartGuarded,escortCount,cartAlert,reliefTarget,raider,chaseBoss,nearby,focusTarget,formation,fireRisk,inFire,lanceRisk,inLance,volleyRisk,inVolley,escapeGuide,waiting,action,pick,point,dispatch,tick,objective,
+ Fx.clear();return {s,m,units,party,bolts,strokes,zones,loot,labels,keys,player,report,medicineGain,artPreview,canCounter,breakOptions,fireOrder,canIntercept,cartThreat,cartGuarded,escortCount,cartAlert,reliefTarget,raider,chaseBoss,nearby,focusTarget,formation,fireRisk,inFire,lanceRisk,inLance,canLeadRoll,volleyRisk,inVolley,escapeGuide,waiting,action,pick,point,dispatch,tick,objective,
   get view(){return {time,takeoverAt,flash,shake,ready,fire,wave,next,won,done,command,rate,order,manual,meds,beat,drum,war,streak,general,gate,cart}}}
 }
 return {create,contains,canHeal,openingTime}
