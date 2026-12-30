@@ -183,7 +183,7 @@ function dialog(id,heading,content,narrow=false,close='close',back='',shortcut='
  if(old&&id==='intel')layer.firstElementChild.classList.add('reading');
  $('.paperbody').scrollTop=top;
  const selectedBtn=focused&&layer.querySelector('[data-a="'+focused+'"]:not(:disabled)');
- (selectedBtn||layer.querySelector('button:not(:disabled)'))?.focus({preventScroll:true})
+ (selectedBtn||layer.querySelector(id==='mission'?'header .icon':'button:not(:disabled)'))?.focus({preventScroll:true})
 }
 let newDifficulty;
 function start(diff=prefs.diff){
@@ -420,35 +420,68 @@ function studyIndex(){
 function studyButton(){
  const i=studyIndex(),h=s.heroes[i];
  if(!h)return btn('study','','study-now','hidden');
- return btn('study',face(i)+'<span><small>'+h.name+' · '+W.level(h)+' 级</small><b>免费'+studyLabel(h)+'</b></span>'+ic('right',14),'study-now')
+ const rank=W.level(h);
+ return btn('study',face(i)+'<span><small>'+h.name+(rank<100?' · '+rank+' 级':'')+'</small><b>免费'+studyLabel(h)+'</b></span>'+ic('right',14),'study-now')
 }
 function memberButton(h,i,leader,chosen){
- const mode=leader?'lead':'hero',selected=i===chosen,study=studyLabel(h);
+ const selected=i===chosen,study=studyLabel(h);
  const tag=h.open?(study?'可'+study:''):'主线第'+cn[i]+'战后加入';
- const name=h.name+(h.open?' '+W.level(h)+' 级':'');
+ const rank=W.level(h),name=h.name+(h.open?' '+rank+' 级':'');
  const status=study?'<small>'+tag+'</small>':!h.open?ic('lock',14):'';
- return btn(mode+':'+i,face(i)+'<span>'+h.name+status+'</span>',selected?'selected':'',
-  'aria-pressed="'+selected+'" aria-label="'+(leader?'选择主将 ':'')+name+(tag?' · '+tag:'')+'"'+(!h.open?' disabled title="'+tag+'"':''))
+ const body=leader?'<span class="officer"><b>'+h.name+'</b><em>'+W.weapons[i]+(rank<100?' · '+rank+'级':'')+'</em>'+status+'</span>'+ic('check',14):
+  '<span>'+h.name+status+'</span>';
+ const label=(leader?'选择主将 '+name+' · '+W.weapons[i]:name)+(tag?' · '+tag:'');
+ return btn((leader?'lead:':'hero:')+i,face(i)+body,selected?'selected':'',
+  'aria-pressed="'+selected+'" aria-label="'+label+'"'+(!h.open?' disabled title="'+tag+'"':''))
 }
 function commandStats(){
  const h=s.heroes[s.active],st=W.stats(s,s.active);
  return '<div class="command-stats" aria-live="polite"><b>主将 '+h.name+' · '+st.lv+' 级</b><span>士兵气血 '+Math.ceil(st.troopHp)+'　攻击 '+st.troopDmg.toFixed(1)+'</span></div>'
 }
+// Keep the compact shortcut and native disclosure in sync. Restoring a
+// preparation from camp must preserve the exact reading position.
+function setScout(open,restore=false){
+ const scout=$('.scout'),jump=$('.scout-jump');
+ scout.open=open;
+ if(jump){
+  jump.textContent=open?'收起':'探报';
+  jump.ariaExpanded=String(open)
+ }
+ if(restore)return;
+ const body=$('.paperbody');
+ if(!open)body.scrollTop=0;
+ else if(scout.getBoundingClientRect().bottom>body.getBoundingClientRect().bottom||
+         scout.getBoundingClientRect().top<body.getBoundingClientRect().top)scout.scrollIntoView({block:'start'})
+}
 function mission(i){
  const m=W.missions[i],off=W.unlocks[i]>s.chapter;
  if(off){tip('先完成「'+W.missions[W.unlocks[i]-1].name+'」');return}
  const hint=navigator.maxTouchPoints&&i===0?'长按普攻追击，拖动走位。等绝技键显示目标数再出招。首领蓄力时，点金色绝技键破招，或闪出红圈。':
-  navigator.maxTouchPoints&&i===1?'点「战场指挥」再点「守粮」，士兵围车列阵、提早避箭，回亲战仍减伤两成。车旁点青色绝技截箭只护粮车，自己要闪出红圈。':m.hint;
+  navigator.maxTouchPoints&&i===1?'点「战场指挥」再点「守粮」，士兵围车列阵、提早避箭，回亲战仍减伤两成。车旁点青色绝技截箭只护粮车，自己要闪出红圈。':
+  i===3?'闪避穿过火场，柳青鸾可用角弓远射。':i===6?'幽灯阵伤及外圈。贴身避开鬼火，再用绝技反击。':m.hint;
  const muster=W.deployment(s,m);
  selected=i;const reward=m.side&&!s.wins[i]?W.gear[i-5][0]:s.wins[i]?'银两、粮草与历练':i<3?'武将 · '+W.heroNames[i+1]:i===3?'晋封吴王':'应天登基';
- dialog('mission',m.name,`<div class="landscape" style="background-image:url(${A(m.scene)})"><span>${m.place}</span><small>${m.age}</small></div>
- <p>${m.story}</p><div class="rules"><div>目标　<b>${m.goal}</b></div><div>战功　<b>${reward}</b></div></div><p class="dim">${hint}</p>
- <details class="scout"><summary>探报 · ${m.boss}的「${W.tactics[i][0]}」</summary>
- <p>${W.tactics[i][1]}</p><p>蓄力时首领会格挡。亲战用绝技命中，或三名听令友军近身后切到指挥，点「集火」或按 G 破招。破招后有 1.6 秒反击时间。</p></details><div class="march">随军兵员 ${muster.deployed} 人${muster.reserves?`　·　${muster.reserves} 人留守村口`:''}${muster.held?btn('intel','扣兵 '+muster.held+' 人 · 查密报'):''}</div>
+ const cue=[
+  navigator.maxTouchPoints?'长按普攻追击，首领蓄力时点绝技破招':'按住 J 追击，首领蓄力时按 Q 破招',
+  navigator.maxTouchPoints?'点「战场指挥」选守粮，截箭只护车':'按 Tab 选守粮，截箭只护车',
+  '先破城门，第三波留绝技破贯阵枪',
+  '金色编号先炸，破招后仍要躲虚线火圈',
+  '先破城门，遇轮斩先贴身再外撤',
+  '侧闪躲开扑击，绕到山君背后',
+  '幽灯阵亮起时，冲进青色内圈',
+  '先出圈再进圈躲叠浪，当心妖火'
+ ][i];
+ const banner=`<div class="mission-sky" style="background-image:linear-gradient(90deg,#091b1aee,#12241e59 70%,#081813aa),url(${A(m.scene)})"></div><span class="mission-age">${m.place}　${m.age}</span>`+
+  btn('scout','探报','scout-jump','aria-expanded="false" aria-controls="scout-report"');
+ dialog('mission',m.name,`<section class="objective"><div class="rules">目标　<b>${m.goal}</b></div><p class="dim">${cue}</p></section>
+ <section class="formation"><div class="march">随军兵员 ${muster.deployed} 人${muster.reserves?`　·　${muster.reserves} 人留守村口`:''}${muster.held?btn('intel','扣兵 '+muster.held+' 人 · 查密报'):''}</div>
  <div class="lineup-title"><b>选择主将</b><span>已招募武将全部随军</span></div>
- <div class="roster lineup">${s.heroes.map((h,j)=>h.open?memberButton(h,j,true,s.active):'').join('')}</div>
- ${commandStats()+artInfo(s.active)}
- <div class="actions">${studyButton()+btn('camp','整备')+btn('fight',ic('sword')+(s.wins[i]?'再战':'出战')+' · '+modes[prefs.diff],'primary')}</div>`,true)
+ <div class="roster lineup" role="group" aria-label="选择主将">${s.heroes.map((h,j)=>h.open?memberButton(h,j,true,s.active):'').join('')}</div>
+ ${commandStats()+artInfo(s.active)}</section>
+ <section class="briefing"><div class="rules">战功　<b>${reward}</b></div><p>${m.story}</p>
+ <p class="dispatch">${hint}</p><div id="scout-report"><details class="scout"><summary>探报 · ${m.boss}的「${W.tactics[i][0]}」</summary>
+ <p class="scout-tip">${hint}</p><p>${W.tactics[i][1]}</p><p>蓄力时首领会格挡。亲战用绝技命中，或三名听令友军近身后切到指挥，点「集火」或按 G 破招。破招后有 1.6 秒反击时间。</p></details></div></section>
+ <div class="actions">${studyButton()+btn('camp','整备')+btn('fight',ic('sword')+(s.wins[i]?'再战':'出战')+' · '+modes[prefs.diff],'primary')}</div>`,true,'close','',banner)
 }
 function res(){return `<div class="balance"><span>${ic('coin',17)} 银两 ${s.silver}</span><span>${ic('food',17)} 粮草 ${s.food}</span><span>${ic('flag',17)} 军心 ${s.morale}</span></div>`}
 function compareStat(label,from,to,unit=''){
@@ -2032,10 +2065,12 @@ function dismiss(){
  }
  if(view==='map'&&returnToBattlePlan&&['intel','camp','heroes'].includes(modal)){
   const from=returnToBattlePlan;returnToBattlePlan=null;mission(selected);
-  $('.scout').open=from.scout;
+  setScout(from.scout,true);
   $('.paperbody').scrollTop=from.top;
   const origin=layer.querySelector('[data-a="'+from.action+'"]:not([hidden])');
-  (origin||layer.querySelector('[data-a="fight"]'))?.focus({preventScroll:true});
+  const target=origin||layer.querySelector('[data-a="lead:'+s.active+'"]');
+  target?.focus({preventScroll:true});
+  if(!origin)target?.scrollIntoView?.({block:'nearest'});
   return
  }
  if(view==='map'){
@@ -2087,6 +2122,7 @@ function send(action){
  case 'duelfight':fight(W.duel(s,rival,challenger));break;
  case 'nextduel':map();arena(n);break;
  case 'mission':mission(n);break;
+ case 'scout':if(modal==='mission')setScout(!$('.scout').open);break;
  case 'hero':if(s.heroes[n]?.open)heroes(n);break;
  case 'appoint':
   if(modal==='heroes'&&profile===n&&s.heroes[n]?.open){W.manage(s,'select',n);persist();heroes(n)}
@@ -2119,7 +2155,6 @@ function send(action){
   const info=$('.panel-mission .artinfo');
   info.outerHTML=artInfo(n);
   $('.panel-mission .study-now').outerHTML=studyButton();
-  $('.panel-mission .artinfo').scrollIntoView({block:'nearest'});
   break
  }
  case 'choose':{const option=W.decreeOptions(s)[n];if(!option||option.disabled)break;W.choose(s,n);persist();map();tip(option.title+' · '+option.desc);break}
@@ -2250,6 +2285,9 @@ document.addEventListener('pointerdown',e=>{
 },{capture:true});
 document.addEventListener('click',e=>{
  if(e.detail>0&&downPanel!==layer.firstElementChild)return;
+ if(modal==='mission'&&e.target.tagName==='SUMMARY'&&e.target.closest('.scout')){
+  e.preventDefault();send('scout');return
+ }
  const el=e.target.closest('button');if(!el){if(e.target===layer)dismiss();return}
  if(el.dataset.a!=='sound')unlock();if(el.disabled)return;
  // A fresh report or the seal can open under the finger that chose it.
@@ -2274,7 +2312,7 @@ document.addEventListener('click',e=>{
  // second half of a double tap on the panel it just replaced.
  if(e.detail>0&&panelTap&&panelTap.panel===layer.firstElementChild&&e.timeStamp-panelTap.time<450&&
     Math.hypot(e.clientX-panelTap.x,e.clientY-panelTap.y)<28)return;
- const fromGear=modal==='gear';
+ const fromGear=modal==='gear',fromMission=modal==='mission';
  // The confirmation can disappear directly above another paid service.
  // Protect only a repeated tap on that spot in the newly rendered panel.
  const paid=/^(confirmHire|recruit|feast|trade|build)(:|$)/.test(el.dataset.a);
@@ -2283,7 +2321,7 @@ document.addEventListener('click',e=>{
  send(el.dataset.a);
  // Continue, a battle report or an import can put a binding choice under
  // the very same fingertip. Only guard the newly opened panel at this spot.
- panelTap=e.detail>0&&(modal==='decree'||modal==='load'||fromGear&&modal==='heroes'||!fromGear&&modal==='gear')?
+ panelTap=e.detail>0&&(!fromMission&&modal==='mission'||modal==='decree'||modal==='load'||fromGear&&modal==='heroes'||!fromGear&&modal==='gear')?
   {panel:layer.firstElementChild,time:e.timeStamp,x:e.clientX,y:e.clientY}:null;
  campTap=e.detail>0&&(modal==='camp'||modal==='hire')?
   {panel:layer.firstElementChild,time:e.timeStamp,x:e.clientX,y:e.clientY}:null
