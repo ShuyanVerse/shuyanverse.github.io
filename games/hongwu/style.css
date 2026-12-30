@@ -920,10 +920,17 @@ button.primary:not(:disabled):hover{filter:brightness(1.18);border-color:#f5d29b
  content:attr(data-verb);color:#d8c8aa;font:600 clamp(11px,1.04cqw,17px)/1.16 var(--serif)
 }
 .stage .wheel [data-a="Space"] i:not(:empty):before{content:"闪避"}
-.stage .wheel [data-a="Space"].bufferable i:not(:empty):before{content:"可预按";color:#fff1ca}
+.stage .wheel .bufferable i:not(:empty):before{content:"可预按";color:#fff1ca}
+.stage .wheel [data-a="KeyQ"].bufferable i:not(:empty):before{content:"预按" attr(data-verb);letter-spacing:0}
 .stage .wheel [data-a="Space"].queued i:not(:empty):before{content:"待闪避";color:#cdfff2}
-.stage .wheel [data-a="Space"].bufferable i:not(:empty){background:#583815;box-shadow:inset 0 0 0 1px #e7b671}
-.stage .wheel [data-a="Space"].queued i:not(:empty){background:#134b43;box-shadow:inset 0 0 0 1px #8effdc}
+.stage .wheel [data-a="KeyQ"].queued i:not(:empty):before{content:"待" attr(data-verb);color:#cdfff2}
+.stage .wheel .bufferable i:not(:empty){background:#583815;box-shadow:inset 0 0 0 1px #e7b671}
+.stage .wheel .queued i:not(:empty){background:#134b43;box-shadow:inset 0 0 0 1px #8effdc}
+@media(orientation:landscape){
+ @container (max-width:550px){
+  .stage .wheel .skill[data-a="KeyQ"]{min-width: max(10cqw,49px)}
+ }
+}
 @media(orientation:landscape) and (min-width:1001px) and (min-height:531px){
  .stage .wheel :is([data-a="Space"],[data-a="KeyQ"]) small{position:relative;z-index:1}
  .stage .wheel [data-a="Space"] i:not(:empty){padding-left:3.4cqw}

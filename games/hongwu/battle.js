@@ -181,16 +181,17 @@ function create(s,m,finish,notify,difficulty=1){
  }
  // Plan once from live positions. The HUD, auto-caster and damage all use
  // the same footprint. A charging boss takes priority over a manual lock.
- function aimArt(u,enemies){
+ function aimArt(u,enemies,plan){
   const r=u.st.splash;
   if(u.kind==='spear'||u.kind==='guard')return {x:u.x,y:u.y,r};
   const bow=u.kind==='bow',shape=v=>bow?{x:v.x,y:v.y,r}:thrust(u,v,r);
+  const select=v=>{if(plan)plan.mark=v;return shape(v)};
   let options=enemies.filter(v=>inReach(u,u,v));
   if(!options.length)return null;
   const lock=u===general&&!command?manual?.target:null;
   const boss=enemies.find(v=>v.cast);
-  if(boss&&options.includes(boss))return shape(boss);
-  if(life(lock))return options.includes(lock)?shape(lock):null;
+  if(boss&&options.includes(boss))return select(boss);
+  if(life(lock))return options.includes(lock)?select(lock):null;
   // A legal aim point can catch a more distant boss in the actual blast
   // or dash lane. Preserve player locks and normal group scoring otherwise.
   if(boss&&(!command||rate<1)){
@@ -205,7 +206,7 @@ function create(s,m,finish,notify,difficulty=1){
     if(score>best){target=v;best=score}
    }
   }
-  return shape(target||closest(u,options))
+  return select(target||closest(u,options))
  }
  function canHitCast(boss,u){
   if(!boss?.cast||!life(boss)||!u||!life(u)||u.cd>0||u.dash>0)return false;
@@ -321,10 +322,11 @@ function create(s,m,finish,notify,difficulty=1){
  // Preview and cast share the ground footprint, including the sweep's true
  // radius after training. Recompute on input in case the target has moved.
  function artPlan(u,enemies){
-  const shape=aimArt(u,enemies);
-  const hits=shape?enemies.filter(v=>contains(shape,v)):[];
-  const wards=u.kind==='guard'?units.filter(v=>v.ally&&life(v)&&contains(shape,v)):[];
-  return {shape,hits,wards}
+  const plan={};
+  const shape=plan.shape=aimArt(u,enemies,plan);
+  plan.hits=shape?enemies.filter(v=>contains(shape,v)):[];
+  plan.wards=u.kind==='guard'?units.filter(v=>v.ally&&life(v)&&contains(shape,v)):[];
+  return plan
  }
  function artPreview(){
   const u=general;
@@ -333,9 +335,9 @@ function create(s,m,finish,notify,difficulty=1){
   return {shape,count:hits.length,present:enemies.length>0,ward:wards.filter(v=>!v.fixed).length,
    cart:cart&&wards.includes(objective),counter:hits.some(v=>v.cast),cover:canIntercept(u)}
  }
- function art(u,enemies=rivals(true),ai=false){
+ function art(u,enemies=rivals(true),ai=false,plan){
   if(!life(u)||u.cd>0||u.dash>0)return;
-  const {shape:z,hits,wards}=artPlan(u,enemies);
+  const {shape:z,hits,wards}=plan||artPlan(u,enemies);
   const cover=!ai&&canIntercept(u);
   if(!hits.length&&!wards.length&&!cover){
    if(!ai)return enemies.length?'far':'empty';
@@ -915,7 +917,7 @@ function create(s,m,finish,notify,difficulty=1){
  let takeoverAt=-1;
  function switchTo(i){
   const v=party[i];if(!v||!life(v))return;
-  cancelRoll();
+  cancelRoll();cancelArt();
   general=v;takeoverAt=time;detour=null;manual=null;player.waitFor=player.pursuit=null;
   event(command?v.name+' · 切回亲战接管':'接管 · '+v.name);Fx.sound('click')
  }
@@ -968,9 +970,57 @@ function create(s,m,finish,notify,difficulty=1){
   const {dx,dy}=rollPlan(pendingRoll?.direction);
   cancelRoll();manual=null;player.pursuit=null;dodge(general,dx,dy)
  }
- function action(k){
+ // A queued skill is tied to the intended strike, not just to a timer.
+ // Keep normal previews and AI strictly limited to abilities that are ready.
+ let pendingArt=null;
+ function cancelArt(){pendingArt=null}
+ function artIntent(){
+  const enemies=rivals(true),plan=artPlan(general,enemies);
+  const {hits,wards,mark}=plan;
+  const counter=hits.find(v=>v.cast);
+  const cover=!counter&&cart&&D(general,objective)<=coverRadius&&cartThreat()?.src;
+  if(!hits.length&&!wards.length&&!cover)return null;
+  return {hero:general,enemies,plan,mark,counter,cover,turn:(counter||cover)?.turn}
+ }
+ function queueTarget(){
+  if(command||won!==null||done||duel&&report.kills||!life(general)||general.dash>0||
+     general.cd<=0||general.cd>.1+1e-9)return null;
+  return artIntent()
+ }
+ function canQueueArt(){return !!queueTarget()}
+ function sameArt(a,b){
+  if(!b)return false;
+  // A missed interrupt or an expired volley must never become a normal hit.
+  if(a.counter)return a.counter===b.counter&&a.turn===b.turn;
+  if(a.cover)return a.cover===b.cover&&a.turn===b.turn;
+  if(a.mark&&a.mark!==b.mark)return false;
+  if(cart&&a.plan.wards.includes(objective)&&!b.plan.wards.includes(objective))return false;
+  if(a.plan.hits.length)return a.plan.hits.some(v=>b.plan.hits.includes(v));
+  // The guard can deliberately shield just himself. Do not silently trade
+  // the last ally in the original formation for self protection.
+  const allies=a.plan.wards.filter(v=>v!==general);
+  return !allies.length||allies.some(v=>b.plan.wards.includes(v))
+ }
+ function finishArt(){
+  const a=pendingArt;cancelArt();
+  const now=artIntent();
+  if(!sameArt(a,now)){a.onReady?.(null);return}
+  const before=report.breaks;
+  art(general,now.enemies,false,now.plan);
+  a.onReady?.({count:now.plan.hits.length,broken:report.breaks>before})
+ }
+ function action(k,onReady){
   if(won!==null||done||duel&&report.kills)return;
   if(duel&&(k==='Tab'||k==='KeyE'||k.startsWith('Digit')))return;
+  if(k==='KeyQ'&&general.cd>0){
+   if(!pendingArt){
+    const aim=queueTarget();
+    if(aim){cancelRoll();pendingArt={...aim,onReady}}
+   }
+   return
+  }
+  if(pendingArt&&(['Tab','KeyJ','KeyE','KeyR','KeyF'].includes(k)||
+     k==='Space'&&(general.dodge<=0||canQueueRoll())))cancelArt();
   if(pendingRoll&&['Tab','KeyJ','KeyQ','KeyE','KeyR','KeyF'].includes(k))cancelRoll();
   if(k==='Tab'){
    // Switching views is not a new attack. Keep waiting for a dodged strike.
@@ -1044,10 +1094,10 @@ function create(s,m,finish,notify,difficulty=1){
   // is an empty patch of ground, even if an enemy runs under the finger.
   const target=marked===undefined?pick(x,y):marked;
   if(target&&(!life(target)||target.ally))return;
-  cancelRoll();
+  cancelRoll();cancelArt();
   player.waitFor=player.pursuit=null;manual=target?{target}:{x,y};
  }
- function resolve(ok){cancelRoll();won=ok;ready=.75;rate=1;report.win=ok;report.cart=cart?100*objective.hp/objective.max:0;report.time=duel?Math.min(m.limit,time):time;report.medsUsed=(duel?1:2)-meds;report.saved=Math.floor(Math.min(30,holding));keys.clear();Fx.sound(ok?'win':'lose')}
+ function resolve(ok){cancelRoll();cancelArt();won=ok;ready=.75;rate=1;report.win=ok;report.cart=cart?100*objective.hp/objective.max:0;report.time=duel?Math.min(m.limit,time):time;report.medsUsed=(duel?1:2)-meds;report.saved=Math.floor(Math.min(30,holding));keys.clear();Fx.sound(ok?'win':'lose')}
  function tick(dt){
   if(done)return;
   if(won!==null){ready-=dt;if(ready<=0){done=true;finish(report)}return}
@@ -1105,6 +1155,9 @@ function create(s,m,finish,notify,difficulty=1){
    if(u.fixed)continue;
    u.vx=u.vy=0;u.attack=Math.max(0,u.attack-dt*3.1);u.hurt=Math.max(0,u.hurt-dt*6.4);
    for(const k of ['cool','cd','immune','hold','special','refuse','rolling','comboT'])u[k]=Math.max(0,u[k]-dt);
+   // A floating-point remainder must not cost the player another input
+   // frame. Keep autonomous casts on their existing simulation clock.
+   if(u===general&&!command&&u.cd<1e-9)u.cd=0;
    u.dodge=u.dodge>dt+1e-9?u.dodge-dt:0;
    if(u.dash>0){const step=Math.min(u.dash/dashRate,dt);u.dash=Math.max(0,u.dash-dt*dashRate);u.x+=u.dx*step*dashSpeed;u.y+=u.dy*step*dashSpeed}
    else if(u===general&&!command)control(u,dt,foes.filter(life));
@@ -1174,10 +1227,17 @@ function create(s,m,finish,notify,difficulty=1){
    if(command||general!==pendingRoll.hero||!life(general)||general.dash>0)cancelRoll();
    else if(general.dodge<=0)startRoll()
   }
+  if(pendingArt){
+   if(command||general!==pendingArt.hero||!life(general)||general.dash>0)cancelArt();
+   else if(general.cd<=0){
+    finishArt();
+    if(duel&&report.kills)resolve(true)
+   }
+  }
   route=zones.length?escapeGuide():null;
  }
  Fx.clear();return {s,m,units,party,bolts,strokes,zones,loot,labels,keys,player,report,medicineGain,artPreview,canCounter,breakOptions,fireOrder,canIntercept,cartThreat,cartGuarded,escortCount,cartAlert,reliefTarget,raider,chaseBoss,nearby,focusTarget,formation,fireRisk,inFire,lanceRisk,inLance,canLeadRoll,volleyRisk,inVolley,escapeGuide,waiting,action,pick,point,dispatch,tick,objective,
-  rollBounds,cancelRoll,canQueueRoll,get view(){return {time,takeoverAt,flash,shake,ready,fire,wave,next,won,done,command,rate,order,manual,meds,beat,drum,war,streak,general,gate,cart,rollQueued:!!pendingRoll}}}
+  rollBounds,cancelRoll,canQueueRoll,cancelArt,canQueueArt,get view(){return {time,takeoverAt,flash,shake,ready,fire,wave,next,won,done,command,rate,order,manual,meds,beat,drum,war,streak,general,gate,cart,rollQueued:!!pendingRoll,artQueued:!!pendingArt}}}
 }
 return {create,contains,canHeal,openingTime}
 })();

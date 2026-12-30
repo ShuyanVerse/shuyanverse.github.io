@@ -176,7 +176,7 @@ function settings(){
 function help(){
  dialog('help','征战指南',`<div class="guide"><div><h3>亲自出战</h3>${[
  ['WASD / 方向键','移动武将'],['J / 点敌人','按住追击连打，点敌锁定'],['空格','闪避，方向可自选'],['Q','横扫、突斩、箭雨或护阵'],['E','击鼓，振奋七秒并治疗将士'],['R','服药，每战两瓶，演武一瓶'],['1 – 4','切换在场武将'],['Esc','暂停或返回']].map(([k,v])=>`<div class="between"><kbd>${k}</kbd><span>${v}</span></div>`).join('')}<p>游历、征战首战时，长按普攻或按住 J 追击。两只狼进入金圈时会亮起横扫键，追击中还有一次短暂慢放。点横扫或按 Q，出招后看命中数。松手换键后，长按普攻继续追击。</p></div>
- <div><h3>调兵遣将</h3><p>闪避冷却剩 0.1 秒时可提前按一次，冷却结束就会闪避。先拖动战场或按方向键可指定方向。暂停、换将或改用其他招式会取消这次闪避。</p><p>金疮药由上阵武将共用，每瓶最多回复当前武将气血上限的 45%。药键显示余量和可回复的点数，半血时亮起。演武想拿「疾战」星，需在时限内不服药取胜。半血时，金色药键提醒服药会失去疾战星，气血告急时变红。暂停可查看剩余时间和破招进度。</p><p>亲战中主将退阵，下一位武将自动接管。若接管时气血不超过一半，战斗会短暂慢放，出招或走位即可恢复常速。若从低血主将切到轻伤武将，刚换将时误点药键会保留药瓶，再点一次即可服药。</p><p>绝技就绪后，地面的虚线标出攻击范围。横扫、突斩和箭雨会显示可击中的目标数。没有目标时不耗绝技，也不会获得短暂无敌。护阵显示可保护的人数，包含自己，「护车」表示粮车也在范围内。截箭和破招优先显示。</p><p>头像左上角的数字是绝技冷却秒数，金菱表示已就绪。换将会保留各人的冷却。首领蓄力时，陆骁和柳青鸾会优先瞄准射程内的首领。若首领稍远，又没有手选目标，他们会先找能同时打到首领的敌兵。</p><p>金色弧线标出箭雨的破招方向。刚亮起破招时，若瞄准的敌兵已退阵，箭雨可能会保留。想打其他敌人，再按一次即可。长按普攻时，为了不错过破招，主将追兵途中有时会停步四分之一秒。手动走位和闪避随时生效。</p><p>竖屏亲战时，点战场边缘的标记可追击画面外的敌人、攻城或回防粮车。切到指挥可看全场。</p><p>末波粮车耐久降至 65% 或以下，有敌兵攻车时会亮起警示。切到指挥，点「守粮」再回亲战，粮车仍减伤两成。改令会撤销减伤，集火留守的士兵也不例外。主将绝技能命中校尉时，回亲战破招可保留守粮。用集火破招后，可再点「守粮」。校尉倒下后，点「回援粮车」或按 F 追击攻车敌兵，移动可取消。</p><p>触屏拖动战场即可移动，松手停步。轻点敌人时，以手指按下时的目标为准。长按普攻可自动追击，同时拖动能控制走位。脚下出现红区时，青色箭头标出闪避落点。松开方向时，闪避会尽量避开追兵和弓手。近战武将还有一半以上气血且正在连打时，会保持攻势。按住方向可自行选点。长按普攻会等这招落下后再追击，期间仍能攻击和走位。想马上追击可松开再按。</p><p>亲战、指挥和暂停布阵时都能击鼓。绿色数字表示可治疗人数。七秒内我军普攻伤害提高 35%，所受伤害降低 22%。将士立即回复自身气血上限的 15%，实际回血者脚边亮起绿十字。粮车只减伤。战鼓冷却十八秒，主将习得「擂鼓」可缩短到十二秒。</p><p>按 <kbd>Tab</kbd> 拉远视角，战场放慢到一成速度。空格暂停布阵，切回亲战恢复常速。按住 J 或「普攻」切到指挥，切回后会继续连打。中途松开就会停止。触屏上可用另一根手指调速、换将或下令。点地面移师，青旗标出目的地，红旗提示该处有危险。遇到火雨或妖火，士兵会就近避火。指挥时，遇险的士兵脚下会出现金色折线。越早点队伍附近的圈外空地，越有时间绕开火圈。主将绕火时，青线和金箭标出路线。火圈封路时，主将会等火落再前进。落火后点「出击」恢复进攻。再点「固守」守住旗位，护粮时按 F 或点「追击弓手」，可锁定瞄准粮车的弓手。走位即可取消。下令「守粮」，士兵会在车旁列成环阵，弓手还击敌方射手，武将在外围接敌。车上方显示已到位的士兵人数。切回亲战后粮车仍减伤两成。断粮箭来袭时，车旁的主将可以用青色亮起的绝技截箭。截箭只保护粮车，武将仍需避开红圈。金色折角标出落点内的士兵。截箭或下令「守粮」后，士兵会提前散开，箭落后再归队。点地移师时士兵听从旗令，注意把旗插在圈外。战报按人次记录成功避箭。同一名士兵在预警时位于圈内、两箭都避开，这一轮计一次。</p><p>指挥时点「集火」或按 <kbd>G</kbd>，可锁定主将附近的敌人，首领出现后改攻首领。</p><p>首领蓄力时，看上方的招式和倒计时。横屏时，顶端金线越短，下一击就越近。断粮箭分两次落下，第一箭过后还要留意粮车。</p><p>鄱阳湖的连舟火按数字顺序引爆，金色编号是下一击。破招能截断剩下的攻击。虚线圈里的火雨和妖火仍会落下。同一轮落火，每人最多受伤一次。气血条上的条纹预告留在圈内最多会损失的气血。武将名旁出现「危」时，这一击可能让主将退阵。两招重叠时，亲战先用亮起的按键。若落火就在一瞬间，施放绝技的短暂无敌能挡住这一击。集火没有这层保护。</p><p>应天守将使出贯阵枪时，金色折线标出枪路上的士兵。士兵会向红带两侧避让。来不及破招时，主将在红带内尽早闪避，可带队提前散开。移师和固守时，士兵听从旗令，注意把旗插在红带外。战报单列避枪人次，只算蓄力时身处红带、出枪时仍在场且已脱离的士兵。破招另计。</p><p>首次攻取应天时，若第一枪瞄准至少三名士兵，亲战会短暂慢放，方便你出招。铁血难度和演武保持原速。用绝技命中正在蓄力的首领即可破招。切入慢速指挥时，武将会保留能命中首领的绝技，切回亲战可手动出招。若已有三名听令友军近身，也可直接下令「集火」破招。破招后，青色倒计时表示首领多受五成伤害的 1.6 秒。首战教学中，单指破招后会短暂慢放，按住普攻立即恢复常速。点普攻或按住 J，原地优先打攻击范围内的首领。若距离不够，点「追击首领」或按 F 可上前锁定，走位即可取消。青色箭尾表示追击箭，须在倒计时结束前命中。战报会列出这段时间内，你亲自操控武将用普攻击中首领的次数和伤害。</p><p>将领抗命时，头像会显示剩余秒数。这时可以换将并切回亲战来接管。积案和误判可能导致抗命、扣兵。可在密报阁安抚将领或收回兵权。密报阁中三条线索有一条是假的，可交叉查证。</p>
+ <div><h3>调兵遣将</h3><p>闪避冷却剩 0.1 秒时可提前按一次，冷却结束就会闪避。先拖动战场或按方向键可指定方向。暂停、换将或改用其他招式会取消这次闪避。</p><p>绝技冷却剩 0.1 秒且目标有效时也可预按。看到「预按横扫」等提示，点绝技或按 Q，出现「待横扫」就表示已收到。原目标离开、破招或截箭时机已过，绝技会保留。闪避和绝技都预按时，只执行最后一个有效指令。</p><p>金疮药由上阵武将共用，每瓶最多回复当前武将气血上限的 45%。药键显示余量和可回复的点数，半血时亮起。演武想拿「疾战」星，需在时限内不服药取胜。半血时，金色药键提醒服药会失去疾战星，气血告急时变红。暂停可查看剩余时间和破招进度。</p><p>亲战中主将退阵，下一位武将自动接管。若接管时气血不超过一半，战斗会短暂慢放，出招或走位即可恢复常速。若从低血主将切到轻伤武将，刚换将时误点药键会保留药瓶，再点一次即可服药。</p><p>绝技就绪后，地面的虚线标出攻击范围。横扫、突斩和箭雨会显示可击中的目标数。没有目标时不耗绝技，也不会获得短暂无敌。护阵显示可保护的人数，包含自己，「护车」表示粮车也在范围内。截箭和破招优先显示。</p><p>头像左上角的数字是绝技冷却秒数，金菱表示已就绪。换将会保留各人的冷却。首领蓄力时，陆骁和柳青鸾会优先瞄准射程内的首领。若首领稍远，又没有手选目标，他们会先找能同时打到首领的敌兵。</p><p>金色弧线标出箭雨的破招方向。刚亮起破招时，若瞄准的敌兵已退阵，箭雨可能会保留。想打其他敌人，再按一次即可。长按普攻时，为了不错过破招，主将追兵途中有时会停步四分之一秒。手动走位和闪避随时生效。</p><p>竖屏亲战时，点战场边缘的标记可追击画面外的敌人、攻城或回防粮车。切到指挥可看全场。</p><p>末波粮车耐久降至 65% 或以下，有敌兵攻车时会亮起警示。切到指挥，点「守粮」再回亲战，粮车仍减伤两成。改令会撤销减伤，集火留守的士兵也不例外。主将绝技能命中校尉时，回亲战破招可保留守粮。用集火破招后，可再点「守粮」。校尉倒下后，点「回援粮车」或按 F 追击攻车敌兵，移动可取消。</p><p>触屏拖动战场即可移动，松手停步。轻点敌人时，以手指按下时的目标为准。长按普攻可自动追击，同时拖动能控制走位。脚下出现红区时，青色箭头标出闪避落点。松开方向时，闪避会尽量避开追兵和弓手。近战武将还有一半以上气血且正在连打时，会保持攻势。按住方向可自行选点。长按普攻会等这招落下后再追击，期间仍能攻击和走位。想马上追击可松开再按。</p><p>亲战、指挥和暂停布阵时都能击鼓。绿色数字表示可治疗人数。七秒内我军普攻伤害提高 35%，所受伤害降低 22%。将士立即回复自身气血上限的 15%，实际回血者脚边亮起绿十字。粮车只减伤。战鼓冷却十八秒，主将习得「擂鼓」可缩短到十二秒。</p><p>按 <kbd>Tab</kbd> 拉远视角，战场放慢到一成速度。空格暂停布阵，切回亲战恢复常速。按住 J 或「普攻」切到指挥，切回后会继续连打。中途松开就会停止。触屏上可用另一根手指调速、换将或下令。点地面移师，青旗标出目的地，红旗提示该处有危险。遇到火雨或妖火，士兵会就近避火。指挥时，遇险的士兵脚下会出现金色折线。越早点队伍附近的圈外空地，越有时间绕开火圈。主将绕火时，青线和金箭标出路线。火圈封路时，主将会等火落再前进。落火后点「出击」恢复进攻。再点「固守」守住旗位，护粮时按 F 或点「追击弓手」，可锁定瞄准粮车的弓手。走位即可取消。下令「守粮」，士兵会在车旁列成环阵，弓手还击敌方射手，武将在外围接敌。车上方显示已到位的士兵人数。切回亲战后粮车仍减伤两成。断粮箭来袭时，车旁的主将可以用青色亮起的绝技截箭。截箭只保护粮车，武将仍需避开红圈。金色折角标出落点内的士兵。截箭或下令「守粮」后，士兵会提前散开，箭落后再归队。点地移师时士兵听从旗令，注意把旗插在圈外。战报按人次记录成功避箭。同一名士兵在预警时位于圈内、两箭都避开，这一轮计一次。</p><p>指挥时点「集火」或按 <kbd>G</kbd>，可锁定主将附近的敌人，首领出现后改攻首领。</p><p>首领蓄力时，看上方的招式和倒计时。横屏时，顶端金线越短，下一击就越近。断粮箭分两次落下，第一箭过后还要留意粮车。</p><p>鄱阳湖的连舟火按数字顺序引爆，金色编号是下一击。破招能截断剩下的攻击。虚线圈里的火雨和妖火仍会落下。同一轮落火，每人最多受伤一次。气血条上的条纹预告留在圈内最多会损失的气血。武将名旁出现「危」时，这一击可能让主将退阵。两招重叠时，亲战先用亮起的按键。若落火就在一瞬间，施放绝技的短暂无敌能挡住这一击。集火没有这层保护。</p><p>应天守将使出贯阵枪时，金色折线标出枪路上的士兵。士兵会向红带两侧避让。来不及破招时，主将在红带内尽早闪避，可带队提前散开。移师和固守时，士兵听从旗令，注意把旗插在红带外。战报单列避枪人次，只算蓄力时身处红带、出枪时仍在场且已脱离的士兵。破招另计。</p><p>首次攻取应天时，若第一枪瞄准至少三名士兵，亲战会短暂慢放，方便你出招。铁血难度和演武保持原速。用绝技命中正在蓄力的首领即可破招。切入慢速指挥时，武将会保留能命中首领的绝技，切回亲战可手动出招。若已有三名听令友军近身，也可直接下令「集火」破招。破招后，青色倒计时表示首领多受五成伤害的 1.6 秒。首战教学中，单指破招后会短暂慢放，按住普攻立即恢复常速。点普攻或按住 J，原地优先打攻击范围内的首领。若距离不够，点「追击首领」或按 F 可上前锁定，走位即可取消。青色箭尾表示追击箭，须在倒计时结束前命中。战报会列出这段时间内，你亲自操控武将用普攻击中首领的次数和伤害。</p><p>将领抗命时，头像会显示剩余秒数。这时可以换将并切回亲战来接管。积案和误判可能导致抗命、扣兵。可在密报阁安抚将领或收回兵权。密报阁中三条线索有一条是假的，可交叉查证。</p>
  <h3>从乡勇到开国</h3><p>红印为下一场主线，青印通往志怪秘境。完成五场主线回到应天登基。败退保留历练，可重打，已克复的地点可再战。通关后可在「演武台」单挑首领，每名武将分别记录最高星级和最快时间。点「上次对阵」可选回上场武将和对手，战役主将不变。</p><p>军帐议事时可比较两策对随军人数和士兵攻防的影响。军营会列出在册人数与实际随军人数。招募前先看谁会扣兵，点「查密报」可直达相关案卷。军营里点「武将操练」可先择将查看收益。等级落后的武将多得 27 点历练。战报点「武将来投」可查看新将。出征时点画像更换主将，士兵气血和攻击随之更新。所有已招募武将都会随军。</p><p>战报和出征页可直接修习，主将优先。修习副将不换主将。进「武将」可预览各派及进阶，确认后才修习。二级可定流派，四级且胜两场可选进阶。首次免费，同派换招 15 两，换流派含重选进阶共 20 两。</p><p>武学预览按当前装备对照修习前后。普攻间隔以未修习时为 100%，数值越小出手越快。「低血首领」指气血不足三成的首领。切换流派会保留各自预选的进阶。点「还原」清除本次预选，确认只结算眼前这一套。士兵属性和战鼓冷却取决于出征主将，战中换将不会改变。</p><p>攻城要打破城门，护粮战要保住粮车。脚下见红圈请及时闪避，拾取绿色药包回血。</p><h3>奇珍换装</h3><p>通关志怪支线可得奇珍。在「武将」中选好接收人，再点奇珍预览。两人都有奇珍时，「转赠」将接收人的原装备放回库中，「互换」则把它交给对方。确认前可随时取消。</p><p>主将换装会影响士兵。定风古印最多让士兵按 100 军心计算攻击，不改变舆图上的军心。</p><h3>审案与调兵</h3><p>战前点「查密报」直达扣兵案。查齐三路共需 24 两，可辨出伪证。银两不足可稍后再查，已查的线索会保留。也可提前选判词，核对出战人数和抗命率后再落印。明断任一案可让扣兵归队。急需兵力时可安抚或收回兵符，原案仍可查阅。</p><p>抗命率是将领在一次军令判定中拒绝听令的概率。开战超过 1.5 秒、且该将距上次接令超过 1.5 秒才会判定。抗命持续 5.5 秒，期间不会重复判定。</p></div></div>
  <div class="actions">${btn(view==='battle'?'pause':'close','我知道了','primary')}</div>`,false,view==='battle'?'pause':'close')
 }
@@ -1062,13 +1062,24 @@ function fight(m=W.missions[selected]){
  function resumeControl(){
   if(relay){relay.slow=0;relay.protect=0}
  }
- b.resetInput=()=>{b.cancelRoll();releaseMove();held.clear();releaseAttack();b.player.pursuit=null;bowShot=null};
+ function afterArt(count,broken,keyboard){
+  const v=b.view;
+  if(firstFight&&!sweepHits&&count&&v.general.skin===0&&v.wave===1){
+   sweepHits=count;sweepUntil=v.time+1.45;resumeAfterSweep=true
+  }
+  // Only slow the tutorial once a touch actually interrupts the first axe.
+  if(m.id===0&&teaching&&broken&&!keyboard&&navigator.maxTouchPoints&&!held.size&&
+     !v.manual&&!b.player.stick&&v.general.hp/v.general.max>=.32)followSlow=.8
+ }
+ b.resetInput=()=>{b.cancelRoll();b.cancelArt();releaseMove();held.clear();releaseAttack();b.player.pursuit=null;bowShot=null};
  b.keyUp=k=>{if(held.delete(k))syncHolds()};
  b.input=(k,keyboard=false)=>{
   if(k==='Space'){
    const {general:g,command}=b.view;
    if(!command&&(g.dodge>0||g.dash>0)&&!b.canQueueRoll())return
   }
+  const earlyArt=k==='KeyQ'&&b.view.general.cd>0;
+  if(earlyArt&&(b.view.artQueued||!b.canQueueArt()))return;
   if(relay){
    const v=b.view,now=performance.now();
    if(k==='KeyR'&&now<relay.protect&&relay.hero===v.general&&v.general.hp>.75*v.general.max&&b.medicineGain()){
@@ -1098,15 +1109,12 @@ function fight(m=W.missions[selected]){
   const beforeBreak=b.report.breaks;
   // Sample on contact, not at the previous paint. A wolf may have moved or fallen.
   const targets=firstFight&&!sweepHits&&k==='KeyQ'&&b.view.general.skin===0&&b.view.wave===1&&b.artPreview()?.count;
-  const gain=b.action(k);
+  const gain=b.action(k,earlyArt?result=>{
+   if(result)afterArt(result.count,result.broken,keyboard);
+   else artNote={hero:b.view.general,retained:true,until:performance.now()+900}
+  }:undefined);
   if(sweepSlow&&(k==='Tab'||k==='Space'||k==='KeyQ'||movement.includes(k)))sweepSlow=0;
-  if(targets&&b.view.general.cd>0){
-   sweepHits=targets;sweepUntil=b.view.time+1.45;resumeAfterSweep=true
-  }
-  // Only the first guided axe: give a free thumb time to travel back to
-  // attack. Never synthesize a press or slow a player already fighting.
-  if(m.id===0&&teaching&&k==='KeyQ'&&!keyboard&&navigator.maxTouchPoints&&b.report.breaks>beforeBreak&&
-     !held.size&&!b.view.manual&&!b.player.stick&&b.view.general.hp/b.view.general.max>=.32)followSlow=.8;
+  if(k==='KeyQ'&&!earlyArt&&b.view.general.cd>0)afterArt(targets,b.report.breaks>beforeBreak,keyboard);
   if(k==='KeyQ'&&gain)artNote={hero:b.view.general,until:performance.now()+1200};
   if(k==='KeyR'&&gain!==undefined){
    // Keep healing feedback off the shared boss and command announcements.
@@ -1276,15 +1284,19 @@ function fight(m=W.missions[selected]){
   return !v.rate?'暂停布阵 · 点地移师':navigator.maxTouchPoints?'点击地面调兵':'点地移师 · 空格暂停'
  }
  // Update the label in place. The original button sets the hit area at all times.
- function artHUD(g,preview,now,counterVerb){
+ function artHUD(g,preview,now,counterVerb,queued){
   const a=W.arts[g.skin];
-  if(!preview||preview.count||artNote?.hero!==g||now>=artNote.until)artNote=null;
+  const bufferable=!queued&&b.canQueueArt();
+  artKey.classList.toggle('bufferable',bufferable);
+  artKey.classList.toggle('queued',queued);
+  if(!preview||preview.count&&!artNote?.retained||artNote?.hero!==g||now>=artNote.until)artNote=null;
   let note='',state='';
   if(preview){
    const {count,ward,cover,counter,cart,present}=preview;
    if(counter){note=counterVerb;state='counter'}
    else if(preview.lostAim){note='目标已退';state='held'}
    else if(cover){note='截箭';state='cover'}
+   else if(artNote?.retained){note='已保留';state='held'}
    else if(count&&receipt===keptArrow&&now<cueUntil&&b.zones.some(z=>!z.src)){note='已保留';state='hit'}
    else if(ward){note=m.duel?'护自身':cart?'护车+'+ward:'护'+ward+'人';state='ward'}
    else if(count){note=count+'个目标';state='hit'}
@@ -1292,7 +1304,8 @@ function fight(m=W.missions[selected]){
   }
   if(artKey.dataset.range!==state)artKey.dataset.range=state;
   write(reach,note);
-  const label='Q 绝技 · '+a.name+(note?' · '+(state==='ward'&&preview.cart?'保护粮车及'+preview.ward+'人':note):g.cd>0?' · 冷却中':'');
+  const cool=queued?' · 待'+a.verb:bufferable?' · 还剩 0.1 秒，可提前按绝技':g.cd>0?' · 冷却中':'';
+  const label='Q 绝技 · '+a.name+(note?' · '+(state==='ward'&&preview.cart?'保护粮车及'+preview.ward+'人':note):cool);
   if(artKey.getAttribute('aria-label')!==label)artKey.setAttribute('aria-label',label)
  }
  // Read the current controls every frame. Releasing an input must never
@@ -1487,7 +1500,7 @@ function fight(m=W.missions[selected]){
   const dose=medicineHUD(v,g,now,fastDuel);
   const counterVerb=m.duel&&!b.report.breaks?'破甲':'破招';
   trackShot(v,boss,preview,now,counter&&!fireFirst);
-  artHUD(g,preview,now,counterVerb);
+  artHUD(g,preview,now,counterVerb,v.artQueued);
   const inDanger=!!fire||b.zones.some(z=>z.src&&Battle.contains(z,g));
   const formation=v.command?b.formation():null;
   const threat=b.cartThreat(),guarded=b.cartGuarded(),cover=!!preview?.cover;
@@ -1607,6 +1620,7 @@ function fight(m=W.missions[selected]){
     needsMed?medHelp:
     cartAdvice?cartAdvice:
     resumeAttack?(touch?'城门已破 · 长按普攻追击':'城门已破 · 按住 J 追击'):
+    artNote?.retained?'目标有变 · 绝技保留':
     artNote?(preview.present?'再靠近些':'等待接敌')+' · 绝技未消耗':
     doseTip?doseTip:
     boss?.turn===0&&preview&&!v.cart&&!m.duel?'先留绝技 · 等首领蓄力':
@@ -1672,7 +1686,7 @@ function fight(m=W.missions[selected]){
   return loss
  }
  let last=performance.now(),frozen=null;
- b.resize=()=>{b.cancelRoll();releaseMove();releaseAttack();render.resize();bounds=null;frozen=null};
+ b.resize=()=>{b.cancelRoll();b.cancelArt();releaseMove();releaseAttack();render.resize();bounds=null;frozen=null};
  function loop(t){
   if(match!==b)return;
   const dt=Math.min(.1,(t-last)*.001);last=t;
