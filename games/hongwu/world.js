@@ -357,6 +357,9 @@ function settle(s,m,r){
  if(r.drums)report('击鼓 '+r.drums+' 次',r.drumHealing?'共回复 '+Math.max(1,Math.round(r.drumHealing))+' 点气血':'将士满血 · 仅振奋');
  if(r.medsUsed)report('服药 '+r.medsUsed+' 次','共回复 '+r.medHealing+' 点气血');
  if(r.warded)report('震山河 · 护阵','为我方抵挡 '+Math.round(r.warded)+' 点伤害');
+ // Snapshot this battle's gains. The roster and equipment may change while
+ // the player inspects a new officer or studies before returning to the report.
+ const rewards={tactics:rows.slice(),growth:[],treasure:null};
  award(s,'time',Math.round(r.time));award(s,'orders',r.orders);
  award(s.lord,'command',r.orders*3+Math.min(20,r.saved)+(r.win?9:2));award(s.lord,'wit',r.win?12:3);
  award(s.army,'attack',Math.round(r.kills*1.7));award(s.army,'hold',Math.min(35,r.saved)+(m.id===1&&r.win?40:0));award(s.army,'practice',r.win?27:10);
@@ -368,18 +371,23 @@ function settle(s,m,r){
   if(d.kills>=7&&!h.feats.includes('破阵'))h.feats.push('破阵');
   if(d.dodges>=3&&!h.feats.includes('踏风'))h.feats.push('踏风');
   if(r.win&&m.id===1&&r.cart>60&&!h.feats.includes('护粮'))h.feats.push('护粮');
-  report(h.name+' · '+(old<level(h)?'升至 '+level(h)+' 级':'历练'),gains.join('　'));
-  if(before<h.feats.length)report('天赋觉醒',h.feats.slice(before).join('、'));
+  const to=level(h),feats=h.feats.slice(before);
+  rewards.growth.push({i,from:old,to,gains,feats});
+  report(h.name+' · '+(old<to?'升至 '+to+' 级':'历练'),gains.join('　'));
+  if(feats.length)report('天赋觉醒',feats.join('、'));
  }
  const coin=r.win?Math.floor((first?92+m.tier*14:41)+r.kills*1.3):18,grain=r.win?(first?43:20):8;
  const silver=award(s,'silver',coin+(r.win?s.holdings[1]*18:0)),food=award(s,'food',grain+(r.win?s.holdings[0]*16:0));
+ Object.assign(rewards,{silver,food});
  report('战功所得',rewardText('银两',silver)+'　'+rewardText('粮草',food));
  s.morale+=r.win?5:-4;s.renown+=r.win?(first?7:1):0;s.troops-=Math.floor(r.losses/4);
  if(!r.win){award(s,'defeats',1);log(s,m.name+' · 兵退重整，保留历练');}
  else{
   award(s.wins,m.id,1);
   if(m.side&&first){
-   const n=m.id-5;report('获得奇珍',gear[n][0]+' · '+gear[n][2]);if(s.heroes[s.active].gear===-1)s.heroes[s.active].gear=n;
+   const n=m.id-5,wearer=s.heroes[s.active].gear===-1?s.active:-1;
+   rewards.treasure={index:n,wearer};
+   report('获得奇珍',gear[n][0]+' · '+gear[n][2]);if(wearer!==-1)s.heroes[wearer].gear=n;
   }
   if(advanced){
    s.chapter++;recruits=Math.min(2,18-s.troops);s.troops+=recruits;
@@ -392,7 +400,7 @@ function settle(s,m,r){
  if(r.losses||advanced)report('归营兵员',beforeTroops+' → '+s.troops+' 人'+(recruits?'　新募 '+recruits+' 人':advanced?'　已满编':''));
  const lost=beforeTroops+recruits-s.troops;
  Object.assign(roster,{losses:r.losses,lost,returned:r.losses-lost,recruits,after:s.troops});
- return {rows,advanced,newcomers,roster}
+ return {rows,advanced,newcomers,roster,rewards}
 }
 return {progressLimit,duel,duelStats,duelOrder,validDuels,arts,tactics,branches,canStudy,deploy,deployment,strength,missions,heroNames,traits,kinds,weapons,ranks,campNames,deeds,styles,gear,level,lordLevel,armyLevel,init,log,norm,manage,gearPlan,campPlan,studyPlan,studyImpact,study,studyStats,trainingPlan,stats,settle,unlocks,decrees,decreeOptions,decreePreview,choose,clamp};
 })();

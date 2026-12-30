@@ -402,8 +402,9 @@ function closeGuide(){
 }
 const coords=[[13.7,57],[30,29],[52,45],[71,29],[87,48],[19,20],[38,68],[73,70]];
 const nav=[['user','主公','lord'],['team','武将','heroes'],['camp','军营','camp'],['eye','密报阁','intel'],['scroll','纪事','logs']];
+function campaignReport(){return modal==='result'&&!over?.m.duel}
 function map(){
- const focusDestination=view==='title'||modal==='decree';
+ const focusDestination=view==='title'||modal==='decree'||campaignReport();
  returnToBattlePlan=null;drillState=null;parentCamp=null;clearBattle();hide();view='map';music();const end=s.chapter===5;
  const nodes=W.missions.map((m,i)=>{
   const off=s.chapter<W.unlocks[i],won=!!s.wins[i],cur=i===s.chapter&&!end;
@@ -1246,18 +1247,54 @@ function newcomerIndex(){
  const name=over?.conclusion?.newcomers?.[0];
  return name?s.heroes.findIndex(h=>h.name===name&&h.open):-1
 }
+function battleBanner(m,r){
+ return `<div class="battle-landscape" style="background-image:url(${A(m.scene)})"></div>
+ <span class="battle-time">${m.place} · ${reportSeconds(r.time)} 秒</span>
+ <h3 class="battle-seal${r.win?'':' retreat'}">${r.win?'大捷':'兵退重整'}</h3>
+ <div class="battle-tally"><span>击退 ${r.kills} 人</span><span>士兵退阵 ${r.losses} 人</span><span>下令 ${r.issued} 次</span></div>`
+}
+function battlePay(c,win){
+ const {silver,food,growth,treasure}=c.rewards;
+ const promoted=growth.filter(h=>h.to>h.from).length,awakened=growth.reduce((n,h)=>n+h.feats.length,0);
+ const honor=!win?'已保留本次历练':c.advanced?'主公晋为「'+W.ranks[s.chapter]+'」':
+  treasure?'获得奇珍 · '+W.gear[treasure.index][0]:'再战告捷';
+ return `<div class="battle-pay"><b>战功所得</b>
+  <span>${ic('coin')}${silver?'银两 +'+silver:'银两已满'}</span><span>${ic('food')}${food?'粮草 +'+food:'粮草已满'}</span>
+ </div>
+ <div class="battle-honors"><strong>${ic(treasure?'signet':c.advanced?'crown':'flag',19)}${honor}</strong>
+  ${promoted?'<span>'+promoted+' 人升级</span>':''}${awakened?'<span>觉醒 '+awakened+' 项</span>':''}
+ </div>`
+}
+function battleGrowth({growth,treasure}){
+ const loot=treasure&&W.gear[treasure.index];
+ return `<section class="battle-growth">
+ ${loot?`<div class="battle-loot">${ic(['armor','blade','signet'][treasure.index],27)}<div><b>${loot[0]}</b> · ${treasure.wearer<0?'战后入库':'战后由'+W.heroNames[treasure.wearer]+'佩戴'}<small>${loot[2]}</small></div></div>`:''}
+ ${growth.length?'<h4>武将历练</h4>':''}
+ ${growth.map(({i,from,to,gains,feats})=>`<div class="growth-row">
+  ${face(i)}<div class="officer-gains"><div class="growth-head"><b>${W.heroNames[i]}</b>
+   ${to>from?`<strong>${from} 级 · 升至 ${to} 级</strong>`:`<span>${to} 级</span>`}</div>
+   <div class="growth-gains">${gains.map(g=>'<span>'+g+'</span>').join('')}</div>
+   ${feats.length?`<div class="growth-feats">${ic('burst',15)}天赋觉醒 · ${feats.join('、')}</div>`:''}
+  </div></div>`).join('')}
+ </section>`
+}
 function showResult(from=null){
  const {m,r,conclusion:c}=over;
  if(m.duel){duelResult(m,r,c);return}
  const joined=newcomerIndex();
- dialog('result',m.name+' · 战报',`<div class="summary"><div class="eyebrow">${m.place}　·　${reportSeconds(r.time)} 秒</div><h3>${r.win?'大捷':'兵退重整'}</h3><div class="battle-tally"><span>击退 ${r.kills} 人</span><span>士兵退阵 ${r.losses} 人</span><span>下令 ${r.issued} 次</span></div></div>
+ dialog('result',m.name+' · 战报',`${battlePay(c,r.win)}
+ ${!r.win?`<p class="battle-advice">${retreatAdvice(m,r)}</p>`:''}
+ <div class="battle-ledger"><div class="battle-officers">
  ${joined<0?'':btn('newcomer',face(joined)+'<span><b>武将来投 · '+s.heroes[joined].name+'</b><small>'+W.weapons[joined]+'　'+W.arts[joined].name+'</small></span><em><span>查看</span>列传</em>'+ic('right',15),'newcomer')}
+ ${battleGrowth(c.rewards)}</div>
+ <section class="battle-review"><h4>战场纪要</h4>
  ${musterReport(m,r,c.roster)}
- ${!r.win?`<p>${retreatAdvice(m,r)}已保留本次历练。</p>`:c.advanced?`<p>主公晋为「${W.ranks[s.chapter]}」。${s.chapter===5?'班师应天，准备登基。':'密报阁收到一封新的军情。'}</p>`:''}
+ ${c.advanced?`<p>${s.chapter===5?'班师应天，准备登基。':'密报阁收到一封新的军情。'}</p>`:''}
  ${r.refusals?.length?`<div class="study-tip refused-tip">${ic('flag',17)}<span>${r.refusals.map(esc).join('、')}曾抗命。回营后可到密报阁查案、安抚或收符。</span></div>`:''}
  ${r.issued>r.orders?`<p class="dim">下令 ${r.issued} 次，${r.orders} 道计功。战场每过 1.2 秒可再计一道，上限九道。</p>`:''}
- <div class="reward">${c.rows.filter(([k])=>k!=='归营兵员'&&(joined<0||k!=='武将来投')).map(([k,d])=>`<div class="between"><b>${k}</b><span>${d}</span></div>`).join('')}</div>
- <div class="actions">${studyButton()}${!r.win?btn('map','返回舆图')+btn('fight','再战','primary'):btn(c.advanced&&s.chapter===5?'ending':'map',c.advanced&&s.chapter===5?'应天登基':c.advanced?'军帐议事':'返回舆图','primary')}</div>`,true,'')
+ <div class="reward">${c.rewards.tactics.map(([k,d])=>`<div class="between"><b>${k}</b><span>${d}</span></div>`).join('')}</div>
+ </section></div>
+ <div class="actions">${studyButton()}${!r.win?btn('map','返回舆图')+btn('fight','再战','primary'):btn(c.advanced&&s.chapter===5?'ending':'map',c.advanced&&s.chapter===5?'应天登基':c.advanced?'军帐议事':'返回舆图','primary')}</div>`,false,'','',battleBanner(m,r))
  const book=$('.muster'),body=$('.paperbody');
  let reopening=!!from?.expanded;
  if(reopening)book.open=true;
@@ -2381,7 +2418,7 @@ document.addEventListener('click',e=>{
   if(panelTap.focus?.isConnected)panelTap.focus.focus({preventScroll:true});
   return
  }
- const fromEnding=modal==='ending',fromCouncil=modal==='decree',homePanel=view==='title'?modal:null;
+ const fromReport=campaignReport(),fromEnding=modal==='ending',fromCouncil=modal==='decree',homePanel=view==='title'?modal:null;
  if(modal==='mission'&&e.target.tagName==='SUMMARY'&&e.target.closest('.scout')){
   e.preventDefault();send('scout');return
  }
@@ -2389,7 +2426,7 @@ document.addEventListener('click',e=>{
  if(!el){
   if(e.target===layer){
    dismiss();
-   if(e.detail>0&&(fromEnding||homePanel!==null&&modal!==homePanel))panelTap=rememberPanelTap(e)
+   if(e.detail>0&&(fromEnding||!fromReport&&campaignReport()||homePanel!==null&&modal!==homePanel))panelTap=rememberPanelTap(e)
   }
   return
  }
@@ -2422,7 +2459,8 @@ document.addEventListener('click',e=>{
  // Continue, a battle report or an import can put a binding choice under
  // the very same fingertip. Only guard the newly opened panel at this spot.
  const homeTransition=homePanel!==(view==='title'?modal:null);
- panelTap=e.detail>0&&(homeTransition||fromEnding||modal==='ending'||fromCouncil||modal==='decree'||
+ const reportTransition=!match&&fromReport!==campaignReport();
+ panelTap=e.detail>0&&(homeTransition||reportTransition||fromEnding||modal==='ending'||fromCouncil||modal==='decree'||
   !fromMission&&modal==='mission'||modal==='load'||fromGear&&modal==='heroes'||!fromGear&&modal==='gear')?
   rememberPanelTap(e):null;
  campTap=e.detail>0&&(modal==='camp'||modal==='hire')?
