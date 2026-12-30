@@ -263,7 +263,7 @@ function guidePage(i,touch,mission){
    section('提前出招','闪避冷却剩 0.1 秒时可提前按一次，冷却结束就会闪避。暂停、换将或改用其他招式会取消这次闪避。'),
    section('绝技预按','绝技冷却剩 0.1 秒且目标有效时也可预按。看到「预按横扫」等提示，'+cast+'。出现「待横扫」表示已收到。原目标全部离开、破招或截箭时机已过，绝技会保留。闪避和绝技都预按时，只执行最后一个有效指令。'),
    section('看准范围','绝技就绪后，地面虚线标出攻击范围。横扫、突斩和箭雨会显示可击中的目标数。没有目标时不耗绝技，也不会获得短暂无敌。护阵显示可保护的人数，包含自己。「护车」表示粮车也在范围内。截箭和破招优先显示。'),
-   section('闪避后继续追击','松开方向时，闪避会尽量避开追兵和弓手。近战武将还有一半以上气血且正在连打时，会保持攻势。'+attack+'时，武将会等这招落下后再追击，期间仍能攻击和走位。想马上追击可松开再按。'));
+   section('闪避后继续追击','松开方向时，闪避会尽量避开追兵和弓手。近战武将还有一半以上气血且正在连打时，会保持攻势。'+attack+'时，武将会等这招落下后再追击，期间仍能攻击和走位。单指点闪避后，按回普攻也会等。想马上追击可松开再按。'));
  case 2:
   return column('首领蓄力时，等「破招」亮起就'+cast+'。破招后的 1.6 秒内，首领多受五成伤害，立即'+attack+'。',
    section('看倒计时','绝技必须命中正在蓄力的首领。横屏时，顶端金线越短，下一击就越近。首战教学中，单指破招后会短暂慢放，按住普攻立即恢复常速。'),
@@ -1358,6 +1358,23 @@ function lossReview(m,r){
   ${btn('axe-drill',ic('sword',17)+'练一招')}
   <span>${advice}</span></section>`
 }
+// Resolve movement, cooldowns and collisions in the same increments on
+// every display. Round to the nearest tick and carry the signed remainder:
+// a 16.6 / 16.7 ms display should take two steps every frame, not 1, 3, 2.
+function combatClock(b){
+ let carry=0;
+ return (elapsed,rate=1)=>{
+  if(!(elapsed>0)||rate<=0)return;
+  // Keep slow command input responsive. Fast forward runs more steps
+  // rather than lengthening the interval in which a hit can land.
+  const step=Math.min(1,rate)/120;
+  carry+=elapsed;
+  const count=Math.floor(carry/step+.5+1e-9);
+  if(count<=0)return;
+  carry-=count*step;
+  for(let i=0;i<count;i++)b.tick(step)
+ }
+}
 // Keep practice outside the campaign battle lifecycle. Returning reopens
 // the same settlement, without spending resources or granting rewards.
 let axeLesson=null;
@@ -1371,10 +1388,11 @@ function openAxe(){
   <div class="axe-keys">${btn('axe-switch','')}${btn('axe-go','','primary')}</div>`,false,'close','战报');
  const canvas=$('.axe-field canvas'),meter=$('.axe-field i'),note=$('.axe-note');
  const go=$('[data-a="axe-go"]'),swap=$('[data-a="axe-switch"]');
- let b,render,roll,last,raf,phase,spent,after,speed;
+ let b,advance,render,roll,last,raf,phase,spent,after,speed;
  function prepare(){
   cancelAnimationFrame(raf);
   b=Battle.axePractice(s,roll?'roll':'break',.7+Math.random()*.45);
+  advance=combatClock(b);
   render=battlefield(canvas,b,image);
   go.classList.remove('lit')
  }
@@ -1394,9 +1412,7 @@ function openAxe(){
  }
  function update(t){
   const dt=Math.max(0,Math.min(.1,(t-last)/1000))*(phase==='live'?speed:1);last=t;
-  for(let left=dt;left>0;){
-   const step=Math.min(1/60,left);b.tick(step);left-=step
-  }
+  advance(dt);
   paint(dt);
   if(phase==='wait'&&b.zones.length){
    phase='live';go.classList.add('lit');
@@ -2132,7 +2148,9 @@ function fight(m=W.missions[selected]){
   }
   const protectedCart=guarded&&!counter&&!other&&!inDanger&&!near;
   const saveLine=!!lance&&!v.command&&(canFocus||!!other);
-  const waitHint=holdingBack&&!counter&&!other&&!canFocus;
+  const waitAxe=holdingBack&&touch&&m.id===0&&!m.duel&&boss?.cast;
+  const waitHint=holdingBack&&!counter&&!other&&(!canFocus||waitAxe);
+  const waitText=waitAxe?'落斧后追击 · 再点普攻可提前':'暂缓追击 · 仍可走位';
   const medHelp=touch?'气血告急 · 点药键':'气血告急 · R 服药';
   const waitMed=waitHint&&needsMed&&!blockReady;
   hint.classList.toggle('roll-wait',!!waitHint&&!blockReady&&!protectedCart&&!rally);
@@ -2243,7 +2261,7 @@ function fight(m=W.missions[selected]){
    !v.artQueued&&!v.rollQueued&&!dose;
   const beatHint=meetBoss||rescueBeat?(touch?'点「击鼓」':'按 E 击鼓')+
    (rescueBeat?' · 可治 '+wounded+' 人':preview?' · 留绝技破招':' · 迎战守将'):'';
-  let advice=advance||helpCart?'':v.command?ordersHint(v,boss,count,formation,threat,guarded,exposed,backToArt,fire,saveBoth,alarm,restoreGuard,returnCover):dangerText||guardText||fireHelp||rescue||swordHelp||(waitHint?(waitMed?medHelp:'暂缓追击 · 仍可走位'):follow?follow:counter?counterText+(m.id===0&&teaching&&inDanger&&rollReady?(touch?' 或点闪避':' 或空格闪避'):''):
+  let advice=advance||helpCart?'':v.command?ordersHint(v,boss,count,formation,threat,guarded,exposed,backToArt,fire,saveBoth,alarm,restoreGuard,returnCover):dangerText||guardText||fireHelp||rescue||swordHelp||(waitHint?(waitMed?medHelp:waitText):follow?follow:counter?counterText+(m.id===0&&teaching&&inDanger&&rollReady?(touch?' 或点闪避':' 或空格闪避'):''):
     b.report.axe&&g.skin===0&&inDanger&&g.cd>nextHit&&!v.rollQueued?'横扫冷却 · '+evade:
     focusHelp?(inDanger&&!breakFirst?evade+' 或 ':'')+focusHelp:
     swapHelp?(inDanger?evade+' 或 ':'')+swapHelp:
@@ -2338,6 +2356,7 @@ function fight(m=W.missions[selected]){
   cue.hidden=!rainAlert&&!lance&&!volley&&!endangered&&now>cueUntil;
   return loss
  }
+ const advanceClock=combatClock(b);
  let last=performance.now(),frozen=null;
  b.resize=()=>{b.cancelRoll();b.cancelArt();releaseMove();releaseAttack();render.resize();bounds=null;frozen=null};
  function loop(t){
@@ -2370,8 +2389,7 @@ function fight(m=W.missions[selected]){
   // Use the general and health that were visible before this frame. A
   // single volley can retire more than one general before the next paint.
   const low=v.general.hp<=v.general.max*.5;
-  let left=elapsed;
-  while(left>0&&match===b){const step=Math.min(1/60,left);b.tick(step);left-=step}
+  advanceClock(elapsed,v.rate);
   if(match!==b)return;
   if(!m.duel&&v.general.hp<=0&&v.won===null){
    const after=b.view,next=after.general;

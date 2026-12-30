@@ -413,7 +413,11 @@ function create(s,m,finish,notify,difficulty=1,practice=null){
   u.evadeFrom=u===general&&!command?zones.filter(z=>contains(z,u)):[];
   // A personal roll inside the lane cues the ranks to move immediately.
   for(const z of u.evadeFrom)if(z.lanceRanks)z.scatter=true;
-  if(u===general)player.waitFor=u.evadeFrom.length?u:null;
+  if(u===general){
+   player.waitFor=u.evadeFrom.length?u:null;
+   // A single finger must leave the attack button to reach dodge.
+   player.resumeOnHold=!!player.waitFor&&!keys.has('mouse')&&!keys.has('KeyJ')
+  }
   u.dash=1;u.dx=dx/f;u.dy=dy/f;u.rolling=rollImmunity;u.immune=rollImmunity;u.dodge=u.fast?1.15:1.7;u.evadeCount=(u.evadeCount||0)+1;u.face=dx===0?u.face:Math.sign(dx);
   Fx.emit('dash',u.x,u.y,u.face);Fx.sound('dash')
  }
@@ -1183,7 +1187,11 @@ function create(s,m,finish,notify,difficulty=1,practice=null){
    return gain
   }
   if(k==='KeyJ'){
-   player.waitFor=null;
+   // Reconnecting that hold is like keeping J down. A second press,
+   // a fresh keyboard attack or a manual target still overrides the wait.
+   const resume=player.resumeOnHold&&keys.has('mouse')&&!keys.has('KeyJ')&&waiting();
+   player.resumeOnHold=false;
+   if(!resume)player.waitFor=null;
    const enemies=rivals(true),dir=moveInput();
    const opening=!manual&&!dir.x&&!dir.y&&openingInReach(general,enemies);
    const target=manual?.target||opening||closest(general,enemies);

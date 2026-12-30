@@ -161,7 +161,10 @@ function battlefield(canvas,battle,image){
   dirty=false
  }
  const {clamp}=World;const cam={x:0,y:0,k:1};
- const particles=Array.from({length:42},()=>[Math.random()*1280,Math.random()*720,Math.random()*.8+.2,Math.random()*6]);
+ // Dust and camera motion must never consume the next combat roll.
+ let dustSeed=(battle.view.general.seed*65536)|0;
+ const dust=()=>((dustSeed=Math.imul(1664525,dustSeed)+1013904223)>>>0)/4294967296;
+ const particles=Array.from({length:42},()=>[dust()*1280,dust()*720,dust()*.8+.2,dust()*6]);
  function text(msg,x,y,size=16,color='#fff2c8',align='center'){
   c.font='bold '+size+'px "Songti SC", "SimSun", serif';c.fillStyle=color;c.textAlign=align;c.lineWidth=4;c.lineJoin='round';c.strokeStyle='#101716de';c.strokeText(msg,x,y);c.fillText(msg,x,y);
  }
@@ -983,7 +986,7 @@ function battlefield(canvas,battle,image){
   }
   const z=cam.k;
   const shake=dt>0&&v.won===null?v.shake:0;
-  panX=cam.x+(Math.random()-.5)*shake;panY=cam.y+(Math.random()-.5)*shake;
+  panX=cam.x+Math.sin(t*109)*shake*.5;panY=cam.y+Math.sin(t*137)*shake*.5;
   // Apply to the whole scene, including hit testing. Never move just the
   // arrow: the point under its tip is the actual destination of the roll.
   if(frame){
