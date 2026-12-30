@@ -283,6 +283,7 @@ function guidePage(i,touch,mission){
   return column(order+'切到指挥，立即看全场，战斗放慢到一成速度。'+back+'，恢复亲战和常速。',
    section('暂停布阵',input('点调速栏的「暂停」可停下战斗，再选速度继续。右上角的暂停键则打开菜单。','指挥时按空格可在暂停布阵与 0.1 倍速之间切换。按 Esc 打开暂停菜单。')+'布阵时仍可下令和击鼓。按住普攻切换视角，回亲战后会继续连打，中途松开则停止。'+input('另一根手指可调速、换将或下令。','')),
    section('移师和集火','点地面立即移师。按住不放，拖动可调整同一面旗的位置，松手停在最后一处。头像挡住目的地时，可从旁边空地拖过去。青旗标出目的地，红旗表示这里有危险。「固守」守住旗位，「出击」恢复进攻。指挥时'+focus+'，可锁定主将附近的敌人，首领出现后改攻首领。首领蓄力时，等三名听令友军近身，再下集火令才能破招。'),
+   section('把队伍召回来','移师后切回亲战，队友仍会赶往旗位。主将远离旗位、身边没有听令队友时，看到「向我集结」就能'+input('点它','按 V')+'召回队伍。按住普攻也能下令。青色短箭从援军来向指向主将。集结时，前一个数字是身边人数，后一个是听令总数，都不含主将和抗命者。遇险先闪避，也可随时切到指挥下令。'),
    section('回亲战后谁在集火','指挥键下行显示当前军令。青色双箭头是听令队友的集火目标，金色虚线圈是你追击的敌人。可以分头打。集火人数不含你接管的主将、抗命者和留守粮车的士兵。抗命期间仍能亲自接管该将。'),
    section('战鼓',input('点「击鼓」','按 E 击鼓')+'，亲战、指挥和暂停布阵时都能使用。绿色数字表示可治疗人数。将士立即回复自身气血上限的 15%，脚边亮起绿十字。七秒内我军普攻伤害提高 35%，所受伤害降低 22%。粮车只减伤。战鼓冷却十八秒，主将习得「擂鼓」可缩短到十二秒。'),
    section('何时击鼓','若前几波守得住，可把战鼓留到首领近身。鄱阳湖亲战时，士兵伤重会提示击鼓。可治疗人数包括负伤武将。先避火、破招，等战鼓冷却结束还可再用。战后展开「在册兵员」，对照振奋时段和退阵时刻。冷却中误按战鼓不会取消预按的绝技或闪避。'));
@@ -1668,6 +1669,8 @@ function fight(m=W.missions[selected]){
  </div><div class="hintline"></div>
  ${m.duel?'':btn('KeyF','','chase-key'+(m.id===1?' chase-archer':''),'hidden aria-keyshortcuts="F"')}
  ${m.id===3&&!m.duel?btn('KeyG',ic('flag',18)+'集火破招<span></span><kbd>G</kbd>','chase-key quick-focus','hidden aria-keyshortcuts="G"'):''}
+ ${m.duel?'':btn('KeyV',ic('flag',18)+'向我集结<span></span><kbd>V</kbd>','chase-key recall','hidden aria-keyshortcuts="V" title="撤销移师，命队友向主将集结"')+
+  '<div class="chase-key arrivals" hidden>'+ic('flag',18)+'<b></b><span></span></div>'}
  </div></section>`;
  const canvas=$('canvas'),image=new Image();image.src=A(m.scene);let cueUntil=0,stalled=0,receipt='',queuedBeat='',chaseMark=null;
  const relayWindow=.9;
@@ -1757,6 +1760,7 @@ function fight(m=W.missions[selected]){
  b.keyUp=k=>{if(held.delete(k))syncHolds()};
  b.input=(k,keyboard=false)=>{
   if(b.view.won!==null)return;
+  if(k==='KeyV'&&(!recall||recall.hidden||offeredPin!==b.player.pos||offeredHero!==b.view.general||!b.support()?.canCall))return;
   // A disabled drum is not a new order. Keep relay protection and queued inputs.
   if(k==='KeyE'&&(m.duel||b.view.drum>0))return;
   if(k==='Space'){
@@ -1798,6 +1802,10 @@ function fight(m=W.missions[selected]){
    if(result)afterArt(result.count,result.broken,keyboard);
    else artNote={hero:b.view.general,retained:true,until:performance.now()+900}
   }:undefined);
+  if(k==='KeyV'&&b.view.order==='group'){
+   recall.hidden=true;
+   inbound={pin:b.player.pos,hero:b.view.general,until:b.view.time+9}
+  }
   if(sweepSlow&&(k==='Tab'||k==='Space'||k==='KeyQ'||movement.includes(k)))sweepSlow=0;
   if(k==='KeyQ'&&!earlyArt&&b.view.general.cd>0)afterArt(targets,b.report.breaks>beforeBreak,keyboard);
   if(k==='KeyQ'&&gain)artNote={hero:b.view.general,until:performance.now()+1200};
@@ -1813,11 +1821,11 @@ function fight(m=W.missions[selected]){
    releaseMove();syncHolds()
   }
  };
- // A break can put the chase key or bare terrain under the same fingertip.
- let focusTap=null;
+ // An order can put a different shortcut or bare terrain under the same fingertip.
+ let shortcutTap=null;
  canvas.onpointerdown=e=>{
   if(modal||match!==b||e.button!==0||drag||b.view.won!==null)return;
-  if(focusTap&&repeatsTap(e,focusTap))return;
+  if(shortcutTap&&repeatsTap(e,shortcutTap))return;
   resumeControl();
   followSlow=0;
   const p=render.target(e.clientX,e.clientY);
@@ -1868,11 +1876,11 @@ function fight(m=W.missions[selected]){
  for(const el of document.querySelectorAll('.stage button:not([data-a="KeyJ"])')){
   el.onpointerdown=e=>{
    if(e.button!==0||modal||match!==b||el.disabled)return;
-   if(el.dataset.a==='KeyG'){
+   if(['KeyF','KeyG','KeyV'].includes(el.dataset.a)&&shortcutTap&&repeatsTap(e,shortcutTap))return;
+   if(el.dataset.a==='KeyG'||el.dataset.a==='KeyV'){
     if(el.hidden||b.view.command)return;
-    focusTap={x:e.clientX,y:e.clientY,time:e.timeStamp}
+    shortcutTap={x:e.clientX,y:e.clientY,time:e.timeStamp}
    }
-   if(el.dataset.a==='KeyF'&&focusTap&&repeatsTap(e,focusTap))return;
    if(el.dataset.a==='pause')pause();else b.input(el.dataset.a)
   }
  }
@@ -1890,6 +1898,31 @@ function fight(m=W.missions[selected]){
  const bossBar=$('#bossLife'),hp=$('#hpfill'),info=$('#bhealth'),goal=$('#goal'),cue=$('#cue'),hint=$('.hintline');
  const chase=$('.chase-key'),modeKey=$('.changemode');
  const quickKey=m.id===3&&!m.duel?$('.quick-focus'):null;
+ const recall=m.duel?null:$('.recall'),arrivals=m.duel?null:$('.arrivals');
+ let offeredPin=null,offeredHero=null,inbound=null,bearing=null;
+ function supportHUD(v,free){
+  if(!recall||!arrivals)return false;
+  if(inbound&&(v.command||v.order!=='group'||inbound.pin!==b.player.pos||
+    inbound.hero!==v.general||v.time>=inbound.until||v.won!==null))inbound=null;
+  const squad=free&&(v.order==='point'||inbound)?b.support():null;
+  const offer=!!squad?.canCall,show=!!(inbound&&squad?.total);
+  bearing=show?squad.bearing:null;
+  if(recall.hidden===offer)recall.hidden=!offer;
+  if(arrivals.hidden===show)arrivals.hidden=!show;
+  offeredPin=offer?b.player.pos:null;offeredHero=offer?v.general:null;
+  if(offer)write(recall.querySelector('span'),squad.total+' 人在远处');
+  if(show){
+   const {total,near}=squad,joined=near===total;
+   if(joined)inbound.until=Math.min(inbound.until,v.time+1.25);
+   write(arrivals.querySelector('b'),joined?'已会合':'集结中');
+   const count=arrivals.querySelector('span'),label=near+'/'+total+' 在侧';
+   if(count.textContent!==label){
+    write(count,label);
+    arrivals.style.setProperty('--joined',near/total*100+'%')
+   }
+  }
+  return offer||show
+ }
  const medKey=$('[data-a="KeyR"]'),medCount=medKey.querySelector('span'),medText=medKey.querySelector('i');
  const medResult=$('#med-gain'),combatant=$('.combatant');
  const aim=$('.aim'),heading=$('.aim b');
@@ -2463,6 +2496,8 @@ function fight(m=W.missions[selected]){
    !v.artQueued&&!v.rollQueued&&!dose;
   const beatHint=meetBoss||rescueBeat?(touch?'点「击鼓」':'按 E 击鼓')+
    (rescueBeat?' · 可治 '+wounded+' 人':preview?' · 留绝技破招':' · 迎战守将'):'';
+  const basicHint=touch&&!firstFight&&v.time<7&&!v.cart?
+   (held.has('mouse')?'连打中 · 另一指拖动走位':'拖动移动 · 长按普攻追击'):'';
   let advice=advance||helpCart?'':v.command?ordersHint(v,boss,count,formation,threat,guarded,exposed,backToArt,fire,saveBoth,alarm,restoreGuard,returnCover):dangerText||guardText||fireHelp||rescue||swordHelp||tideHelp||lampHelp||(waitHint?(waitMed?medHelp:waitText):follow?follow:counter?counterText+(m.id===0&&teaching&&inDanger&&rollReady?(touch?' 或点闪避':' 或空格闪避'):''):
     b.report.axe&&g.skin===0&&inDanger&&g.cd>nextHit&&!v.rollQueued?'横扫冷却 · '+evade:
     focusHelp?(inDanger&&!breakFirst?evade+' 或 ':'')+focusHelp:
@@ -2483,7 +2518,10 @@ function fight(m=W.missions[selected]){
     v.war>0?'普攻 +35% · 承伤 −22%':
     lakeOpener(v)?(touch?'点战场指挥 · 可选集火':'Tab → G · 可下令集火'):
     m.duel&&!b.report.breaks&&v.won===null?(touch?'长按普攻 · 亮起时点'+W.arts[g.skin].verb+'破甲':'按住 J 追击 · 绝技亮起时按 Q 破甲'):
-    touch&&!firstFight&&v.time<7&&!v.cart?(held.has('mouse')?'连打中 · 另一指拖动走位':'拖动移动 · 长按普攻追击'):'');
+    basicHint);
+  const supportShown=supportHUD(v,!finished&&!v.command&&(!advice||advice===basicHint)&&!advance&&!helpCart&&
+   !repeatFocus&&!inDanger&&!taking&&!boss?.cast&&!alarm&&!needsMed&&(!v.cart||!b.raider()));
+  if(supportShown)advice='';
   const coaching=step&&advice===step.text;
   if(firstFight){
    // A held attack can kill the second wolf before the player can reach Q.
@@ -2516,7 +2554,7 @@ function fight(m=W.missions[selected]){
   hint.classList.toggle('star-cost',!!costTip&&hint.textContent===costTip);
   if(chase){
    const target=advance||relief||b.raider();
-   const hide=!target||v.manual?.target===target||!!hint.textContent||!!b.player.stick||movement.some(k=>b.keys.has(k));
+   const hide=supportShown||!target||v.manual?.target===target||!!hint.textContent||!!b.player.stick||movement.some(k=>b.keys.has(k));
    const role=advance?'boss':relief?'relief':'archer';
    if(!hide&&chase.dataset.role!==role){
     chase.dataset.role=role;
@@ -2607,7 +2645,7 @@ function fight(m=W.missions[selected]){
   }
   const preview=b.artPreview();
   const loss=hud(t,preview);
-  render.draw(elapsed,preview,panelBounds(),loss,Math.max(0,dt));
+  render.draw(elapsed,preview,panelBounds(),loss,Math.max(0,dt),bearing);
   // Keep the duel objective on the far side. A dead band around centre
   // prevents it bouncing back and forth as fighters trade places.
   if(m.duel&&(render.fighterX<560||render.fighterX>720)){
@@ -3006,7 +3044,7 @@ document.addEventListener('keydown',e=>{
   return
  }
  if(k==='Escape'){if(match)pause();else if(view==='map')title();return}
- if(match&&['ArrowRight','ArrowLeft','ArrowUp','ArrowDown','KeyJ','KeyW','KeyA','KeyS','KeyD','KeyQ','KeyE','KeyR','KeyF','KeyG','Space','Tab','Digit1','Digit2','Digit3','Digit4'].includes(k)){
+ if(match&&['ArrowRight','ArrowLeft','ArrowUp','ArrowDown','KeyJ','KeyW','KeyA','KeyS','KeyD','KeyQ','KeyE','KeyR','KeyF','KeyG','KeyV','Space','Tab','Digit1','Digit2','Digit3','Digit4'].includes(k)){
   e.preventDefault();if(!e.repeat)match.input(k,true)
  }
 });

@@ -1032,7 +1032,26 @@ function battlefield(canvas,battle,image){
  // Never delay the first visible frame. On subsequent ready frames the
  // sprite cache can absorb a small part of the first wave's painting cost.
  let prepare=null,started=false;
- function draw(dt,preview,panels=[],loss=0,wallDt=dt){
+ // Read the direction of the approaching column even when the camera
+ // crops it out. Short inward pennants stay distinct from a roll target.
+ function approach(g,angle,t){
+  const k=compact?1.16:1;
+  c.save();c.translate(g.x,g.y);c.scale(1,1/1.15);c.rotate(angle);c.lineJoin='round';
+  const glow=c.createLinearGradient(84,0,209,0);
+  glow.addColorStop(0,'#48ffd500');glow.addColorStop(.45,'#63ffda66');glow.addColorStop(1,'#48ffd500');
+  c.fillStyle=glow;c.beginPath();c.moveTo(84,-6);c.lineTo(209,-16);
+  c.lineTo(209,16);c.lineTo(84,6);c.closePath();c.fill();
+  for(let i=0;i<4;i++){
+   const phase=(t*1.35+i/4)%1;
+   const x=204-114*phase,w=k*(11+phase*4);
+   c.globalAlpha=Math.min(1,phase*6,(1-phase)*5);
+   c.beginPath();c.moveTo(x-9*k,0);c.lineTo(x+6*k,-w);c.lineTo(x+3*k,0);
+   c.lineTo(x+6*k,w);c.closePath();c.strokeStyle='#0b342e';c.lineWidth=3.5*k;c.stroke();
+   c.fillStyle=phase>.65?'#f9f6b5':'#91ffdd';c.fill()
+  }
+  c.restore()
+ }
+ function draw(dt,preview,panels=[],loss=0,wallDt=dt,bearing=null){
   if(dirty)fit()
   const b=battle,v=b.view,g=v.general,t=v.time;
   // Reserve a stable strip for the controls. Portrait controls lie outside
@@ -1110,6 +1129,7 @@ function battlefield(canvas,battle,image){
   }
   if(v.command)box(0,0,1280,720,'#10252530');
   else artRange(preview,g);
+  if(bearing!==null&&!b.zones.length&&!v.command&&v.order==='group'&&!g.dash)approach(g,bearing,t);
   const next=b.zones.find(h=>h.salvo);
   for(const h of b.zones)warning(h,t,g,next);
   if(preview?.counter&&g.kind==='bow')arrowSight(g,preview.shape,t);

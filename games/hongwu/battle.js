@@ -825,6 +825,26 @@ function create(s,m,finish,notify,difficulty=1,practice=null){
   if((held||manual?.target)&&target&&canHit(u,target))swing(u,target,enemies,true);
  }
  const obeys=u=>u.ally&&!u.fixed&&life(u)&&u.refuse<=0;
+ // Only a player who left a move order behind can recall from the field.
+ // Count the same radius as friendly support for a break, around the leader.
+ function support(){
+  if(command||duel||done||won!==null||!life(general)||(order!=='point'&&order!=='group'))return null;
+  let near=0,total=0,dx=0,dy=0;
+  for(const u of units)if(u!==general&&obeys(u)){
+   total++;
+   const d=D(u,general);
+   if(d<210)near++;
+   else if(order==='group'){
+    dx+=(u.x-general.x)/d;
+    dy+=(u.y-general.y)*1.15/d
+   }
+  }
+  const canCall=order==='point'&&total>0&&!near&&D(general,player.pos)>=300&&
+   !general.dash&&!general.rolling&&!waiting()&&!threatened(general);
+  // Do not point at empty ground when the column is split to either side.
+  const bearing=Math.hypot(dx,dy)>.82*(total-near)?Math.atan2(dy,dx):null;
+  return {near,total,canCall,bearing}
+ }
  function nearby(boss){
   return life(boss)?units.filter(u=>obeys(u)&&D(u,boss)<210).length:0
  }
@@ -1256,6 +1276,12 @@ function create(s,m,finish,notify,difficulty=1,practice=null){
    return
   }
   if(command){if(k==='Space')rate=rate===0?.1:0;else dispatch(k==='KeyG'?'focus':k);return}
+  if(k==='KeyV'){
+   // Use the regular order, including refusal and credit. No camera switch
+   // or simulated attack to interrupt a held direction or a queued skill.
+   if(support()?.canCall)issueOrder('group');
+   return
+  }
   if(k==='KeyG'){
    // Recheck at contact. The cast may have ended since the last paint.
    const boss=focusTarget();
@@ -1483,7 +1509,7 @@ function create(s,m,finish,notify,difficulty=1,practice=null){
   else windup(boss,general)
  }
  Fx.clear();return {s,m,units,party,openingRanks,bolts,strokes,zones,loot,labels,keys,player,report,medicineGain,artPreview,canCounter,breakOptions,fireOrder,canIntercept,cartThreat,cartGuarded,escortCount,cartAlert,reliefTarget,raider,chaseBoss,nearby,focusTarget,formation,fireRisk,inFire,lanceRisk,inLance,canLeadRoll,volleyRisk,inVolley,escapeGuide,waiting,action,pick,point,movePin,dispatch,tick,objective,
-  canRiposte,threatened,inCut,rollBounds,cancelRoll,canQueueRoll,cancelArt,canQueueArt,focusCount,refusalNote,get view(){return {time,takeoverAt,flash,shake,ready,fire,wave,next,won,done,command,rate,order,manual,meds,beat,drum,war,streak,general,gate,cart,rollQueued:!!pendingRoll,artQueued:!!pendingArt}}}
+  canRiposte,threatened,inCut,rollBounds,cancelRoll,canQueueRoll,cancelArt,canQueueArt,focusCount,refusalNote,support,get view(){return {time,takeoverAt,flash,shake,ready,fire,wave,next,won,done,command,rate,order,manual,meds,beat,drum,war,streak,general,gate,cart,rollQueued:!!pendingRoll,artQueued:!!pendingArt}}}
 }
 return {create,axePractice,contains,distanceToAxis,canHeal,openingTime}
 })();

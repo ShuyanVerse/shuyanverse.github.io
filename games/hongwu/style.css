@@ -715,6 +715,12 @@ button.primary:not(:disabled):hover{filter:brightness(1.18);border-color:#f5d29b
 .stage .chase-key[data-role="boss"]{color:#dcfff1;border-color:#99eed4;background:linear-gradient(120deg,#195e54,#0b302d);box-shadow:inset 0 0 0 3px #0c342f,inset 0 0 0 4px #7ad3b28c,0 2px 8px #071c1ac4}
 .stage .quick-focus{color:#fff1c9;border-color:#ffda81;background:linear-gradient(115deg,#7b3819,#48250d);box-shadow:inset 0 0 0 2px #47200e,inset 0 0 0 3px #ffcc7080,0 0 12px #eea93455}
 .quick-focus span{border-left:1px solid #efc98d80;padding-left:9px;color:#ffdc8c;font-size:.87em;font-variant-numeric:tabular-nums;letter-spacing:0}
+.stage .recall{color:#fff1c6;border-color:#ecc57b;background:linear-gradient(115deg,#36584e,#122d28 80%);box-shadow:inset 0 0 0 2px #142924,inset 0 0 0 3px #edd27870,0 2px 9px #071c1ac4}
+.stage .recall svg{color:#ffda86}
+.stage .recall kbd{order:-1;color:#fff2ce;font:600 .87em/1.3 system-ui,sans-serif;min-width:1.42em;border:1px solid #f3dda678;background:#0e1f1f73;letter-spacing:0}
+.stage .arrivals{display:flex;align-items:center;justify-content:center;pointer-events:none;line-height:1.2;color:#c0f8de;background:#0a2422ed;border-color:#78b09699;box-shadow:0 2px 9px #071c1a85}
+.arrivals:after{position:absolute;content:"";left:0;bottom:0;height:3px;width:var(--joined);background:#83dfbb;box-shadow:0 0 5px #52ffd973;transition:width .15s linear}
+.stage :is(.recall,.arrivals) span{border-left:1px solid #a5d7c580;padding-left:9px;font-size:.9em;color:#e2f8ec;font-variant-numeric:tabular-nums;letter-spacing:0}
 .stage:has(.chase-key:not([hidden])) .bhelp{visibility:hidden}
 @media(pointer:coarse){.stage .chase-key kbd{display:none}}
 @media(orientation:portrait){.stage .chase-key{top:calc(100% + 88px);bottom:auto;left:50%;transform:translateX(-50%);min-width:154px;font-size:16px}}
@@ -1066,7 +1072,8 @@ button.primary:not(:disabled):hover{filter:brightness(1.18);border-color:#f5d29b
    justify-content:center;align-content:center;flex-wrap:wrap
   }
   .stage .chase-key svg{display:none}
-  .stage .quick-focus span{order:1;flex-basis:100%;text-align:center;padding:0;border:0;font-size:12px}
+  .stage .recall kbd{font-size:12px}
+  .stage :is(.quick-focus,.recall,.arrivals) span{order:1;flex-basis:100%;text-align:center;padding:0;border:0;font-size:12px}
   /* Reserve both lines of the drum count on a full roster. */
   .stage .wheel .skill.drum{min-width:max(10cqw,44px)}
   .stage:not(.strategic) .hintline:is(.drum-aid,.arrow-count):not(:empty){
