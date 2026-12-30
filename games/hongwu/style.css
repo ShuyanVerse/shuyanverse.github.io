@@ -343,6 +343,34 @@ button.primary:not(:disabled):hover{filter:brightness(1.18);border-color:#f5d29b
 .hintline.escaped{border-radius:4px;padding:4px 10px}
 .hintline.opening{font-weight:800;background:#3d2514f5;color:#ffeb9a;border-radius:4px;box-shadow:inset 0 0 0 1px #ffcb71;padding:4px 12px}
 .stage .strip button.pulse{box-shadow:0 0 12px #ffb532c9,inset 0 0 10px #ffc15e5c;border-color:#ffdc80;color:#fff6c9;background-color:#714719}
+/* Match the next input to the little brass corners on its caption.
+   Inset ornamentation keeps the touch targets and cooldown text still. */
+.stage .wheel .skill.coach{
+ color:#fff1c6;border-color:#ffda83;
+ background:linear-gradient(150deg,#89502b,#49200f 85%);
+ box-shadow:inset 0 0 0 2px #3c190b,inset 0 0 0 3px #f9ca7677,0 0 12px #ffb84c75
+}
+.stage .wheel .skill.coach:after{
+ content:"";position:absolute;inset:1px;pointer-events:none;
+ background:linear-gradient(135deg,#fff1a8 5px,transparent 5px),
+            linear-gradient(-45deg,#fff1a8 5px,transparent 5px)
+}
+.hintline.coach{
+ color:#ffedba;white-space:nowrap;padding:4px 14px;line-height:1.32;
+ font-variant-numeric:tabular-nums;background:linear-gradient(110deg,#4a2f1bf7,#27170efa);
+ box-shadow:inset 0 0 0 1px #bd955b;border-radius:2px
+}
+.hintline.coach:before,.hintline.coach:after{
+ content:"";position:absolute;top:50%;width:5px;height:5px;background:#ffdb88;
+ transform:translateY(-50%) rotate(45deg)
+}
+.hintline.coach:before{left:5px}.hintline.coach:after{right:5px}
+.hintline.coach.confirmed{color:#c4ffdf;background:#0e3931f7;box-shadow:inset 0 0 0 1px #85d8b1}
+.hintline.coach.confirmed:before,.hintline.coach.confirmed:after{background:#a6f0cd}
+@media(prefers-reduced-motion:no-preference){
+ .stage .wheel .skill.coach:after{animation:brass-corners 1.5s ease-in-out 3}
+ @keyframes brass-corners{50%{box-shadow:inset 0 0 12px #ffce6966;opacity:.65}}
+}
 .teammate .squad-vital{position:absolute;left:4%;right:4%;height:clamp(3px,.3cqw,5px);bottom:0;background:linear-gradient(to right,#9ee7bf var(--life),#160e0c var(--life));box-shadow:0 0 2px #0d0c0b}
 .teammate.wounded .squad-vital{background:linear-gradient(to right,#ff734e var(--life),#160e0c var(--life))}
 .teammate.wounded:not([disabled]){border-color:#fa724f}
