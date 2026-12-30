@@ -946,6 +946,8 @@ button.primary:not(:disabled):hover{filter:brightness(1.18);border-color:#f5d29b
 .stage .orders .drum{border-color:#c29a58;background:#59412545}
 .stage .drum i:not(:empty){position:absolute;inset:0;display:grid;place-items:center;white-space:pre-line;text-align:center;font:700 1.18cqw/1.21 var(--serif);color:#d3d8d6;background:#101e1f;pointer-events:none}
 .stage .strip .drum.can-heal{border-color:#77cbab}
+.stage .strip .drum.can-heal.drum-call{border-color:#c4ffe3;box-shadow:0 0 10px #68ffbd94}
+.stage .strip .drum.can-heal.drum-call i{background:#1e5948;color:#e5fff0}
 .stage .drum.can-heal i{color:#adffda;background:#143b32}
 @media(orientation:landscape) and (min-width:1001px) and (min-height:531px){
  .stage .wheel .drum.can-heal small{position:relative;z-index:1}
@@ -1033,6 +1035,22 @@ button.primary:not(:disabled):hover{filter:brightness(1.18);border-color:#f5d29b
 .cause b{text-align:right}
 .cause i{height:6px;background:linear-gradient(90deg,#b65b3d,#edb977 var(--share),#415047 var(--share))}
 .muster-waves{gap:4px 15px;flex-wrap:wrap;margin-top:8px;font-size:13px;color:#d5c9b2}
+.drum-log{--rally:#80d4ba;--loss:#ffad82;font-size:13px}
+.drum-log .muster-caption{justify-content:flex-start;flex-wrap:wrap;gap:4px 12px;padding-bottom:9px}
+.drum-log .muster-caption b{font-size:14px;margin-right:auto}
+.drum-log .muster-caption span{display:inline-flex;align-items:center;gap:5px;white-space:nowrap;color:#e1d9c4}
+.drum-log .muster-caption span:before{content:"";background:var(--rally);width:14px;height:6px}
+.drum-log .muster-caption span:last-child:before{background:var(--loss);width:2px;height:13px}
+.drum-track{height:8px;background:#384d45;margin:5px 2px 7px;position:relative}
+.drum-track i,.drum-track b{position:absolute;inset-block:0;background:var(--rally)}
+.drum-track b{inset-block:-4px;width:3px;margin-left:-1.5px;background:var(--loss);box-shadow:0 0 0 1px #102420}
+.drum-scale,.drum-counts{display:flex;align-items:baseline;column-gap:8px;line-height:1.5}
+.drum-scale{justify-content:space-between;color:#c7c7b5}
+.drum-scale span{white-space:nowrap}
+.drum-scale span:nth-child(2){color:#a7e5d0;white-space:normal;text-align:center;overflow-wrap:anywhere}
+.drum-counts{gap:2px 14px;flex-wrap:wrap;margin-top:5px;color:#e2d6c1}
+.drum-counts span{white-space:nowrap}
+.drum-counts b{color:#ffcaab}
 .injuries{flex-wrap:wrap;gap:4px 8px;color:#f0b594;font-size:14px;margin-block:6px}
 .injuries span{font-size:13px;color:#d6cab3}
 @media(max-width:400px){

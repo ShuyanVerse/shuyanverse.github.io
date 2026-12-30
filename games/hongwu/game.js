@@ -232,7 +232,8 @@ function guidePage(i,touch,mission){
   return column(order+'切到指挥，拉远视角并放慢到一成速度。'+back+'，恢复亲战和常速。',
    section('暂停布阵',input('点调速栏的「暂停」可停下战斗，再选速度继续。右上角的暂停键则打开菜单。','指挥时按空格可在暂停布阵与 0.1 倍速之间切换。按 Esc 打开暂停菜单。')+'布阵时仍可下令和击鼓。按住普攻切换视角，回亲战后会继续连打，中途松开则停止。'+input('另一根手指可调速、换将或下令。','')),
    section('移师和集火','点地面移师。青旗标出目的地，红旗表示这里有危险。「固守」守住旗位，「出击」恢复进攻。指挥时'+focus+'，可锁定主将附近的敌人，首领出现后改攻首领。'),
-   section('战鼓',input('点「击鼓」','按 E 击鼓')+'，亲战、指挥和暂停布阵时都能使用。绿色数字表示可治疗人数。将士立即回复自身气血上限的 15%，脚边亮起绿十字。七秒内我军普攻伤害提高 35%，所受伤害降低 22%。粮车只减伤。战鼓冷却十八秒，主将习得「擂鼓」可缩短到十二秒。'));
+   section('战鼓',input('点「击鼓」','按 E 击鼓')+'，亲战、指挥和暂停布阵时都能使用。绿色数字表示可治疗人数。将士立即回复自身气血上限的 15%，脚边亮起绿十字。七秒内我军普攻伤害提高 35%，所受伤害降低 22%。粮车只减伤。战鼓冷却十八秒，主将习得「擂鼓」可缩短到十二秒。'),
+   section('何时击鼓','若前几波守得住，可把战鼓留到首领近身。战后展开「在册兵员」，对照振奋时段和退阵时刻。冷却中误按战鼓不会取消预按的绝技或闪避。'));
  case 5:
   return column(order+'，再点「守粮」让士兵围车列阵。回到亲战，粮车仍减伤两成。改令会撤销减伤。',
    section('打不到校尉时截箭','断粮箭分两次落下。主将绝技能命中校尉时，回亲战破招可保留守粮。用集火破招后，要重新点「守粮」。若打不到校尉，在车旁'+input('点青色亮起的绝技','等绝技亮青色再按 Q')+'截箭。截箭只保护粮车，武将仍需避开红圈。'),
@@ -1059,6 +1060,45 @@ function retreatAdvice(m,r){
 }
 // Keep the muster for this battle separate from campaign progress and
 // the next mission's levy. Only soldiers count towards permanent losses.
+const reportSeconds=t=>Number(t.toFixed(1));
+const drumPhases={before:'击鼓前',active:'振奋中',cooling:'冷却中',ready:'再次就绪'};
+function drumReport(r,counts){
+ const times=r.drumTimes,hits=r.casualties,phases=Object.keys(drumPhases);
+ if(!times?.length||times.length!==r.drums||!hits?.length||hits.length!==r.losses||!(r.time>0))return null;
+ const total={before:0,active:0,cooling:0,ready:0};
+ for(const [source,n] of counts){
+  const group=r.drumLosses?.[source];
+  if(!group||phases.some(k=>!Number.isInteger(group[k])||group[k]<0)||
+     phases.reduce((sum,k)=>sum+group[k],0)!==n)return null;
+  for(const k of phases)total[k]+=group[k]
+ }
+ const pct=t=>Math.min(100,Math.max(0,t*100/r.time))+'%';
+ const when=times.length<=3?times.map(reportSeconds).join('、')+' 秒击鼓':'击鼓 '+times.length+' 次';
+ const html=`<div class="drum-log">
+  <div class="muster-caption"><b>战鼓与退阵</b><span>振奋 7 秒</span><span>退阵时刻</span></div>
+  <div class="drum-track" aria-hidden="true">
+   ${times.map(t=>`<i style="left:${pct(t)};width:${pct(Math.min(7,r.time-t))}"></i>`).join('')}
+   ${hits.map(h=>`<b style="left:${pct(h.time)}"></b>`).join('')}
+  </div>
+  <div class="drum-scale"><span>0 秒</span><span>${when}</span><span>${reportSeconds(r.time)} 秒</span></div>
+  <div class="drum-counts">${phases.filter(k=>total[k]).map(k=>`<span>${drumPhases[k]} <b>${total[k]} 人</b></span>`).join('')}</div>
+ </div>`;
+ return {html,boss:r.drumLosses.boss}
+}
+function drumAdvice(group,touch,bossRally,cart){
+ const beat=touch?'点「击鼓」':'按 E 击鼓';
+ if(!group)return ['击鼓减伤','与首领接战时'+beat+'，治疗将士，七秒内受到的伤害降低 22%。'];
+ const {before,cooling,ready}=group;
+ if(!before&&!cooling&&!ready)return ['乘势破招','这 '+group.active+' 人退阵时仍有战鼓减伤 22%。趁首领蓄力时'+
+  (touch?'点亮起的绝技键':'按 Q ')+'破招，立即'+(touch?'长按「普攻」':'按住 J ')+'追击。'];
+ const split=Object.keys(drumPhases).filter(k=>group[k]).map(k=>drumPhases[k]+' '+group[k]+' 人').join('，');
+ const note='被首领普攻击退的士兵中，'+split+'。';
+ if(ready&&ready>=Math.max(before,cooling))return ['再度击鼓',note+'冷却结束就能再次'+beat+'，为受伤的将士回血。'];
+ if(before>=cooling)return ['提早击鼓',note+'首领刚接近队伍就'+beat+'，不用等到他蓄力。'];
+ if(bossRally)return ['鼓后转守',note+'这场已在迎战首领时击鼓。振奋结束后，'+
+  (touch?'点「战场指挥」':'按 Tab 进入指挥')+'，用「'+(cart?'守粮':'固守')+'」减伤两成。'];
+ return ['留鼓迎敌',note+'若前几波守得住，等首领近身再'+beat+'，让七秒振奋赶上交锋。']
+}
 function musterReport(m,r,t){
  const sources={special:W.tactics[m.id][0],boss:m.boss+'普攻',fire:m.id===3?'火雨':'妖火',archer:'敌军弓手',bandit:'刀兵',guard:'盾兵',wolf:'狼群',other:'其他攻击'};
  const totals=new Map(),waves=Array(m.waves).fill(0);
@@ -1066,6 +1106,7 @@ function musterReport(m,r,t){
   totals.set(hit.source,(totals.get(hit.source)||0)+1);
   waves[hit.wave-1]++
  }
+ const drum=drumReport(r,totals);
  const priority={fire:2,special:1};
  const causes=[...totals].sort(([a,x],[b,y])=>y-x||(priority[b]||0)-(priority[a]||0));
  const [source,n]=causes[0]||[];
@@ -1074,7 +1115,7 @@ function musterReport(m,r,t){
   source==='special'&&m.id===1?['守粮避箭','截箭只护粮车。校尉拉弓前，'+command+'，点「守粮」让士兵提前散开，全军减伤两成。主将能打到校尉时，用绝技破招能打断余下的箭。']:
   source==='special'?['集火破招','首领蓄力时，'+command+'。等三人近身，'+(touch?'点「集火」':'按 G 集火')+'破招。抗命者不计入人数。'+(m.id===2?'亲战时若来不及破招，看到「带队闪避」就'+(touch?'点它':'按空格')+'，士兵会提早散开。':'')]:
   source==='archer'?['先攻后排','亲战时点后排弓手，主将会追击。移动可解除锁定。']:
-  source==='boss'?['击鼓减伤','与首领接战时'+(touch?'点「击鼓」':'按 E 击鼓')+'，治疗将士，七秒内受到的伤害降低 22%。']:
+  source==='boss'?drumAdvice(drum?.boss,touch,r.bossRally,m.id===1):
   source?[m.id===1?'守粮减伤':'固守减伤','敌军围攻时，'+command+'，点「'+(m.id===1?'守粮':'固守')+'」让全军受到的伤害降低两成。']:[];
  const notes=['战前 '+t.before+' 人',t.held?'扣兵 '+t.held+' 人':'',t.reserves?'留守 '+t.reserves+' 人':'','随军 '+t.deployed+' 人'].filter(Boolean);
  const line=t.losses?'退阵后归队 '+t.returned+' 人':'士兵全员归队';
@@ -1089,6 +1130,7 @@ function musterReport(m,r,t){
    ${causes.length?`<div class="muster-caption"><b>退阵原因</b><span>按最后一击统计</span></div>
     ${causes.map(([source,n])=>`<div class="cause"><span>${sources[source]||sources.other}</span><i aria-hidden="true" style="--share:${100*n/t.losses}%"></i><b>${n} 人</b></div>`).join('')}
     <div class="muster-waves">${waves.map((n,i)=>n?`<span>第 ${i+1} 波　${n} 人</span>`:'').join('')}</div>`:''}
+   ${drum?.html||''}
   </div></details>
   ${r.wounded?.length?`<div class="injuries">负伤退阵　${r.wounded.map(esc).join('、')}<span>下场可出战</span></div>`:''}`
 }
@@ -1100,7 +1142,7 @@ function showResult(from=null){
  const {m,r,conclusion:c}=over;
  if(m.duel){duelResult(m,r,c);return}
  const joined=newcomerIndex();
- dialog('result',m.name+' · 战报',`<div class="summary"><div class="eyebrow">${m.place}　·　${Math.floor(r.time)} 秒</div><h3>${r.win?'大捷':'兵退重整'}</h3><div class="battle-tally"><span>击退 ${r.kills} 人</span><span>士兵退阵 ${r.losses} 人</span><span>下令 ${r.issued} 次</span></div></div>
+ dialog('result',m.name+' · 战报',`<div class="summary"><div class="eyebrow">${m.place}　·　${reportSeconds(r.time)} 秒</div><h3>${r.win?'大捷':'兵退重整'}</h3><div class="battle-tally"><span>击退 ${r.kills} 人</span><span>士兵退阵 ${r.losses} 人</span><span>下令 ${r.issued} 次</span></div></div>
  ${joined<0?'':btn('newcomer',face(joined)+'<span><b>武将来投 · '+s.heroes[joined].name+'</b><small>'+W.weapons[joined]+'　'+W.arts[joined].name+'</small></span><em><span>查看</span>列传</em>'+ic('right',15),'newcomer')}
  ${musterReport(m,r,c.roster)}
  ${!r.win?`<p>${retreatAdvice(m,r)}已保留本次历练。</p>`:c.advanced?`<p>主公晋为「${W.ranks[s.chapter]}」。${s.chapter===5?'班师应天，准备登基。':'密报阁收到一封新的军情。'}</p>`:''}
@@ -1244,6 +1286,8 @@ function fight(m=W.missions[selected]){
  b.resetInput=()=>{b.cancelRoll();b.cancelArt();releaseMove();held.clear();releaseAttack();b.player.pursuit=null;bowShot=null};
  b.keyUp=k=>{if(held.delete(k))syncHolds()};
  b.input=(k,keyboard=false)=>{
+  // A disabled drum is not a new order. Keep relay protection and queued inputs.
+  if(k==='KeyE'&&(m.duel||b.view.drum>0))return;
   if(k==='Space'){
    const {general:g,command}=b.view;
    if(!command&&(g.dodge>0||g.dash>0)&&!b.canQueueRoll())return
@@ -1650,9 +1694,9 @@ function fight(m=W.missions[selected]){
   const rollState=v.rollQueued?'已接收，冷却结束时闪避一次':bufferable?'还剩 0.1 秒，可提前按闪避':
    g.dodge>0?'冷却中，剩余 '+skill[1].textContent+' 秒':g.dash>0?'移动中':'已就绪';
   if(rollKey.getAttribute('aria-description')!==rollState)rollKey.setAttribute('aria-description',rollState);
+  let wounded=0;
   if(drumKey){
    const active=v.war>0,seconds=Math.ceil(active?v.war:v.drum);
-   let wounded=0;
    if(!seconds)for(const u of b.units)if(Battle.canHeal(u))wounded++;
    const label=seconds?(active?'振奋':'冷却')+'\n'+seconds+'秒':wounded?'击鼓\n治'+wounded+'人':'';
    if(drumText.textContent!==label||!drumKey.hasAttribute('aria-disabled')){
@@ -1781,6 +1825,12 @@ function fight(m=W.missions[selected]){
   const costTip=fastDuel&&dose?(g.hp/g.max<.32?'气血告急 · ':'')+(touch?'':'按 R ')+doseCost:'';
   const doseTip=costTip||(!m.duel&&dose?(touch?'点药键':'R 服药')+' · 回复 '+dose+' 气血':'');
   const step=firstFight&&firstSteps(v,foes,preview,touch);
+  // Only suggest the drum as the gate defender reaches our line. Never
+  // displace a dodge, counter, medicine cue or an input already accepted.
+  const meetBoss=wounded>=2&&v.gate&&boss?.turn===0&&!boss.cast&&v.won===null&&
+   !v.command&&!v.artQueued&&!v.rollQueued&&
+   b.units.some(u=>u.ally&&u.hp>0&&!u.fixed&&Math.hypot(u.x-boss.x,u.y-boss.y)<=boss.range+boss.speed);
+  const beatHint=meetBoss?(touch?'点「击鼓」':'按 E 击鼓')+(preview?' · 留绝技破招':' · 迎战守将'):'';
   let advice=advance||helpCart?'':v.command?ordersHint(v,boss,count,formation,threat,guarded,exposed,backToArt,fire,saveBoth,alarm,restoreGuard,returnCover):dangerText||guardText||fireHelp||rescue||(waitHint?(waitMed?medHelp:'暂缓追击 · 仍可走位'):follow?follow:counter?counterText+(m.id===0&&teaching&&inDanger&&rollReady?(touch?' 或点闪避':' 或空格闪避'):''):
     focusHelp?(inDanger&&!breakFirst?evade+' 或 ':'')+focusHelp:
     swapHelp?(inDanger?evade+' 或 ':'')+swapHelp:
@@ -1793,6 +1843,7 @@ function fight(m=W.missions[selected]){
     artNote?.retained?'目标有变 · 绝技保留':
     artNote?(preview.present?'再靠近些':'等待接敌')+' · 绝技未消耗':
     doseTip?doseTip:
+    beatHint?beatHint:
     boss?.turn===0&&preview&&!v.cart&&!m.duel?'先留绝技 · 等首领蓄力':
     g.ward>0?'护阵减伤三成 · '+Math.ceil(g.ward)+' 秒':
     step?step.text:
@@ -1816,6 +1867,7 @@ function fight(m=W.missions[selected]){
    }
   }
   write(hint,advice);
+  drumKey?.classList.toggle('drum-call',!!beatHint&&advice===beatHint);
   const hitName=prompt||coaching&&step.key===hit?(touch?'普攻 · 长按追击':'普攻 · 按住 J 追击'):hitLabel.textContent;
   if(hit.getAttribute('aria-label')!==hitName)hit.setAttribute('aria-label',hitName);
   hint.classList.toggle('med-ready',!!doseTip&&!costTip&&hint.textContent===doseTip);

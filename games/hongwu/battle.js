@@ -28,7 +28,7 @@ function create(s,m,finish,notify,difficulty=1){
  const duel=!!m.duel,gate=!duel&&m.scene==='wall',cart=!duel&&m.id===1;
  const lanceWarning=.6;
  if(duel)difficulty=1;
- const report={drums:0,drumHealing:0,medHealing:0,warded:0,breaks:0,followHits:0,followDamage:0,intercepts:0,arrowEscapes:0,lanceEscapes:0,time:0,issued:0,orders:0,refusals:[],wounded:[],casualties:[],saved:0,kills:0,losses:0,dodges:0,cart:0,performance:s.heroes.map(()=>({used:false,taken:0,damage:0,dodges:0,kills:0,lead:0}))};
+ const report={drums:0,drumTimes:[],drumLosses:{},drumHealing:0,medHealing:0,warded:0,breaks:0,followHits:0,followDamage:0,intercepts:0,arrowEscapes:0,lanceEscapes:0,time:0,issued:0,orders:0,refusals:[],wounded:[],casualties:[],saved:0,kills:0,losses:0,dodges:0,cart:0,performance:s.heroes.map(()=>({used:false,taken:0,damage:0,dodges:0,kills:0,lead:0}))};
  let time=0,flash=0,shake=0,ready=1,fire=4,wave=0,next=-1,won=null,done=false,command=false,rate=1,order='push',manual=null,meds=duel?1:2,beat=null,drum=0,war=0,parry=0,zoom=1,streak=0,streakCD=0,holding=0,unitId=1,hover=null;
  const resistance=s.heroes.map((h,i)=>h.open&&!duel?Intel.refuse(s,i):0);
  const active=duel?m.hero:s.active,stats=duel?World.duelStats(active):World.stats(s,active);
@@ -90,7 +90,7 @@ function create(s,m,finish,notify,difficulty=1){
   u.evade=u.evadeCount;report.dodges++;report.performance[u.skin].dodges++;say(u,'闪避','#cdeae6')
  }
  // The warning and the actual strike use the same modifiers and rounding.
- const hitSize=(u,atk,roll,after=0)=>Math.max(1,Math.round(atk*roll*(u.ally&&war>after?.78:1)*
+ const hitSize=(u,atk,roll,after=0)=>Math.max(1,Math.round(atk*roll*(u.ally&&war>after+1e-9?.78:1)*
   (u.ally&&order==='hold'?.8:1)*(u.hero&&u.protect?.93:1)));
  const guardedHit=d=>Math.max(1,Math.round(d*.7));
  function receive(src,u,atk,crit=false,hazard=false){
@@ -124,7 +124,11 @@ function create(s,m,finish,notify,difficulty=1){
     if(!u.hero){
      // Only the final blow counts, even when several hazards land together.
      const source=hazard?(src?'special':'fire'):src?.boss?'boss':src?.kind||'other';
-     report.losses++;report.casualties.push({wave,time,source})
+     report.losses++;report.casualties.push({wave,time,source});
+     // A beat in paused command mode can share this timestamp but come
+     // after the hit. Record the actual state here, not from the timeline.
+     const losses=report.drumLosses[source]??={before:0,active:0,cooling:0,ready:0};
+     losses[war>0?'active':!beat?'before':drum>0?'cooling':'ready']++
     }else{
      report.wounded.push(u.name);event(u.name+' 负伤退阵');
      if(u===general){const v=party.find(life);if(v)switchTo(v.skin)}
@@ -1012,6 +1016,7 @@ function create(s,m,finish,notify,difficulty=1){
  function action(k,onReady){
   if(won!==null||done||duel&&report.kills)return;
   if(duel&&(k==='Tab'||k==='KeyE'||k.startsWith('Digit')))return;
+  if(k==='KeyE'&&drum>0)return;
   if(k==='KeyQ'&&general.cd>0){
    if(!pendingArt){
     const aim=queueTarget();
@@ -1033,7 +1038,6 @@ function create(s,m,finish,notify,difficulty=1){
   if(k.startsWith('Digit')){switchTo(Number(k.slice(-1))-1);return}
   if(k.startsWith('speed')&&command){rate=Number(k.slice(5));return}
   if(k==='KeyE'){
-   if(drum>0)return;
    drum=stats.skill===5?12:18;war=7;Fx.sound('drum');
    // One beat at the original commander's feet, even if the player switches.
    beat={x:general.x,y:general.y,at:time,healed:0,count:0};
@@ -1045,7 +1049,8 @@ function create(s,m,finish,notify,difficulty=1){
     u.drumGain=u.hp-before;
     beat.healed+=u.drumGain;beat.count++
    }
-   report.drums++;report.drumHealing+=beat.healed;
+   report.drums++;report.drumTimes.push(time);report.drumHealing+=beat.healed;
+   if(units.some(u=>u.boss&&life(u)))report.bossRally=true;
    event('战鼓振奋 · '+(beat.count?beat.count+' 人共回复 '+Math.max(1,Math.round(beat.healed)):'将士满血'));
    return
   }
@@ -1107,7 +1112,9 @@ function create(s,m,finish,notify,difficulty=1){
    if(time>=m.limit-1e-8){report.timeout=true;resolve(false);return}
    dt=Math.min(dt,m.limit-time)
   }
-  time+=dt;shake=Math.max(0,shake-dt*39);flash=Math.max(0,flash-dt*1.7);drum=Math.max(0,drum-dt);war=Math.max(0,war-dt);parry=Math.max(0,parry-dt);streakCD-=dt;if(streakCD<0)streak=0;
+  time+=dt;shake=Math.max(0,shake-dt*39);flash=Math.max(0,flash-dt*1.7);parry=Math.max(0,parry-dt);streakCD-=dt;if(streakCD<0)streak=0;
+  drum=drum>dt+1e-9?drum-dt:0;
+  war=war>dt+1e-9?war-dt:0;
   if(ready>0){ready-=dt;if(ready<=0)spawn()}
   const foes=rivals(true),ours=rivals(false);
   // Every attacker and projectile sees the same clock, even if the boss
