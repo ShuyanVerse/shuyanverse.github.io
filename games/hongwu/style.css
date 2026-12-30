@@ -38,7 +38,7 @@ button:not(:disabled):active{filter:brightness(.8)}em,i{font-style:normal}button
 .topline{height:78px;padding:0 2.5%;background:linear-gradient(#0f1a16fa,#17241ff5);border-bottom:1px solid #d6b578bc;box-shadow:0 6px 30px #0c110c50;gap:1.7vw}.lordbutton{gap:14px;text-align:left;white-space:nowrap;margin-right:auto}.lordbutton b{font-size:21px;letter-spacing:.18em;color:#fee6b2}.lordbutton small{font-size:13px;margin-top:4px}
 .resources{gap:clamp(10px,2.8vw,50px);margin-right:auto}.resources span{display:flex;align-items:center;gap:.46em;color:#fff1cb;font-weight:700;font-size:17px}.resources em{font-size:14px;font-weight:400;color:#dcd1b5}.resources svg,.balance svg{color:#ddb273}
 .sidebox{position:absolute;top:94px;left:0;padding:10px 42px 10px 3vw;background:linear-gradient(90deg,#1c2825f2,#1c2825bd 75%,transparent);pointer-events:none}.sidebox b{font:29px var(--callig);letter-spacing:.13em}.sidebox small{color:#f4d8a8;font-size:12px;letter-spacing:.13em}
-.pin{position:absolute;transform:translate(-50%,-50%);flex-direction:column;gap:0;isolation:isolate;overflow:visible}
+.pin{position:absolute;left:var(--map-x);top:var(--map-y);transform:translate(-50%,-50%);flex-direction:column;gap:0;isolation:isolate;overflow:visible}
 .pin>span{display:grid;place-items:center;border-radius:50%;width:43px;height:43px;color:#ffe0a5;background:#192e2e;border:2px solid #e5bf7a;box-shadow:0 0 0 3px #151c17cf,0 4px 10px #07080699;transition:transform .2s}
 .pin:hover>span{transform:scale(1.12)}.pin b{position:absolute;top:calc(100% + 4px);font-size:clamp(14px,1.22vw,23px);white-space:nowrap;background:#15241fef;padding:5px 14px 6px 17px;letter-spacing:.22em;line-height:1.2;border:1px solid #bd9f68;box-shadow:0 2px 7px #02060669}
 .pin.now>span{width:54px;height:54px;background:#a5311c;outline:1px solid #ffe5b5;outline-offset:4px;color:#fff2ce}
@@ -272,12 +272,6 @@ button.primary:not(:disabled):hover{filter:brightness(1.18);border-color:#f5d29b
  .cover{background-position:61% top}
 }
 @media (max-width:355px){
- .world .topline{padding-inline:9px;gap:6px}
- .world .lordbutton .seal{display:none}.mapfooter{padding:8px 10px;min-height:136px}
- .world .atlas .pin:nth-of-type(6){left:13%!important;top:23%!important}
- .world .atlas .pin:nth-of-type(2){left:35%!important}
- .pin>span,.locked>span{width:29px;height:29px}
- .world .atlas .pin.now>span{width:34px;height:34px}
  .panel-settings .options .between:nth-child(3){flex-wrap:wrap}
  .panel-settings .options .between:nth-child(3) .pickmode{width:100%;justify-content:space-between}
 }
@@ -1826,4 +1820,263 @@ button.primary:not(:disabled):hover{filter:brightness(1.18);border-color:#f5d29b
 @media (orientation:portrait) and (min-width:641px) and (max-height:calc(56.25vw + 340px)){
  .theatre.single:after{display:none}
  .theatre.single .stage .hudtop{bottom:calc(100% + 62px)}
+}
+
+.cover .lockup h1{margin-bottom:.085em}
+@media (min-aspect-ratio:21/10) and (min-height:661px){
+ .cover .lockup h1{font-size:26.5dvh}
+ .cover .menu{top:54%}
+}
+@media (max-height:660px){
+ .cover .lockup .seal{right:-1.34em;top:8%}
+}
+/* Small split views: keep the title above the call to action, then use
+   one row for the secondary choices, even with a save or backup. */
+@media (max-width:670px) and (max-height:660px) and (max-aspect-ratio:5/4),
+       (max-width:540px) and (max-height:540px){
+ .cover{
+  --menu-room:max(138px,34dvh);
+  background-color:#f4d9b3;background-size:max(100%,117dvh) auto;background-position:64% top
+ }
+ .cover:before{
+  content:"";position:absolute;inset:0;z-index:-1;
+  background:linear-gradient(transparent 22%,#f4d9b377 36%,#f4d9b3 57%,#edc994)
+ }
+ .cover .coverhead{top:3dvh}
+ .cover .lockup{top:auto;bottom:calc(var(--menu-room) + 6px);left:0;width:100%;height:auto}
+ .cover .lockup h1{font-size:min(30vw,15dvh);text-shadow:0 0 3px #ffe1b0,0 0 13px #ffe1b0}
+ .cover .lockup:before{
+  content:"";position:absolute;inset:-14% 0 -16%;z-index:-1;
+  background:radial-gradient(ellipse closest-side,#f9dfb4de 18%,transparent)
+ }
+ .cover .leaves{mask-image:linear-gradient(black 45%,transparent 84%)}
+ .cover .sub{margin-top:2px;font-size:clamp(16px,4vw,22px)}
+ .cover .menu{
+  display:grid;top:calc(100% - var(--menu-room));width:min(100% - 20px,440px);
+  left:50%;transform:translateX(-50%);align-content:start;justify-items:center;
+  grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(5px,1.3dvh,10px) 6px
+ }
+ .cover .menu:has(button:nth-child(4)){grid-template-columns:repeat(3,minmax(0,1fr))}
+ .cover .menu button.brush{
+  grid-column:1/-1;width:min(76vw,310px);min-height:48px;height:10dvh;
+  margin:0;font-size:clamp(18px,4.5vw,22px)
+ }
+ .cover .menu button.simple{
+  width:100%;min-height:max(48px,9dvh);flex-direction:column;gap:2px;
+  font-size:16px;letter-spacing:.08em;white-space:nowrap
+ }
+ .cover .menu button.simple+.simple:before{
+  content:"";position:absolute;left:-4px;height:56%;width:1px;background:#85532855
+ }
+ .cover .menu button:focus-visible{outline-offset:1px}
+ .cover .coverfoot{
+  display:flex;bottom:3dvh;gap:6px;font-size:clamp(12px,2.6vw,14px);
+  letter-spacing:.06em;line-height:1.3
+ }
+ .cover .coverfoot span+span{color:#503c28;text-shadow:none;white-space:nowrap}
+}
+
+/* A shallow landscape view leaves the right half to the illustration. */
+@media (min-width:541px) and (max-height:660px) and (aspect-ratio > 5/4){
+ .cover:before{
+  content:"";position:absolute;inset:0;z-index:-1;
+  background:linear-gradient(65deg,#f5d9ac 4%,#f6dfbcf2 31%,transparent 49%)
+ }
+ .cover .coverhead{top:2dvh}
+ .cover .lockup,.cover .menu{left:2.5%;width:clamp(280px,39vw,470px)}
+ .cover .lockup{top:16.5dvh;height:35dvh}
+ .cover .lockup h1{font-size:min(14vw,21dvh)}
+ .cover .sub{font-size:clamp(15px,3dvh,20px);margin-top:0}
+ .cover .menu{
+  display:grid;grid-template-columns:repeat(2,1fr);justify-items:center;top:53%;
+  row-gap:clamp(4px,1.6dvh,10px);isolation:isolate
+ }
+ .cover .menu:before{
+  content:"";position:absolute;inset:30% -16% -14%;z-index:-1;
+  background:radial-gradient(ellipse closest-side,#f8dfbd 33%,#f8dfbce6 69%,transparent)
+ }
+ .cover .menu:has(button:nth-child(4)){grid-template-columns:repeat(3,1fr)}
+ .cover .menu .brush{grid-column:1/-1;min-height:46px;width:85%;margin:0}
+ .cover .menu button.simple{
+  width:100%;min-height:48px;flex-direction:column;gap:2px;white-space:nowrap;
+  letter-spacing:.08em;font-size:16px
+ }
+}
+
+/* Reuse the village image as a heading. Give difficulty, its description
+   and any save warning priority over the story in the shortest windows. */
+@media (max-height:660px){
+ .paper.panel-start{width:min(560px,100%)}
+ .panel-start>header{padding:5px 12px}
+ .panel-start>.paperbody{
+  display:grid;grid-template-columns:minmax(0,1fr);align-content:start;
+  grid-auto-rows:max-content;padding:6px clamp(8px,2vw,15px) 10px
+ }
+ .panel-start .paperbody .beginpic{
+  display:block;grid-area:1/1/3/2;margin:0;height:auto;background-position:center 12%
+ }
+ .panel-start .beginpic:before{
+  content:"";position:absolute;inset:0;background:linear-gradient(90deg,#101713ed,#101713ab 65%,#10171355)
+ }
+ .panel-start .paperbody .eyebrow,.panel-start .paperbody h3{
+  display:block;position:relative;grid-column:1;padding-inline:9px;line-height:1.3;
+  text-shadow:0 1px 3px #100e08;margin:0
+ }
+ .panel-start .eyebrow{grid-row:1;padding-top:clamp(4px,12dvh - 40px,36px);color:#ffdfa6}
+ .panel-start .paperbody h3{
+  grid-row:2;font-size:clamp(18px,5vw,22px);letter-spacing:.045em;
+  padding-bottom:clamp(4px,12dvh - 40px,36px)
+ }
+ .panel-start .paperbody p{margin:6px 0 0;font-size:14px;line-height:1.5}
+ .panel-start .pickmode{margin-top:7px}
+ .panel-start .pickmode button:not(.primary){min-height:44px;padding:7px}
+ .panel-start>.actions{padding-block:6px}
+ .panel-start>.actions button.primary{min-height:44px}
+}
+@media (max-height:440px){
+ .panel-start .paperbody p:not(.dim){order:1;border-top:1px solid var(--edge);padding-top:6px}
+ .panel-start .paperbody p.dim+p.dim{color:#ffdc96}
+}
+
+/* Lay out the map between the actual edges of the status and action bars.
+   The map image, route and location centers all share the same rectangle. */
+.world{
+ display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto
+}
+.world .atlas{
+ grid-row:2;position:relative;inset:auto;container:atlas / size;z-index:0
+}
+.world .topline{grid-row:1;position:relative;z-index:1}
+.world .mapfooter{grid-row:3;position:relative;z-index:1}
+.world .sidebox{z-index:1}
+.world .pin{min-width:42px;min-height:42px}
+.world .resources svg{flex:none}
+@media (min-width:781px) and (max-width:1180px){
+ .world .topline{padding-inline:1.5vw;gap:1vw}
+ .world .resources{gap:1.3vw}
+ .world .lordbutton{gap:6px}
+}
+@media (min-width:781px) and (max-width:1279px) and (min-height:541px),
+       (min-width:1280px) and (min-height:541px) and (max-height:640px){
+ .world .sidebox{
+  top:78px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:14px;
+  background:linear-gradient(90deg,transparent,#10251ff5 16% 84%,transparent);padding:5px 55px
+ }
+ .world .sidebox b{font-size:18px}
+}
+.world .destination,.world .mapnav,.world .resources{white-space:nowrap}
+.world .pin:focus-visible{outline-offset:3px;border-radius:50%}
+.world .pin:focus-visible b{outline:2px solid #fff2ac}
+.world .pin:focus-visible,.world .pin:hover{z-index:1}
+@media (max-width:1050px){
+ .world .tools{gap:5px}
+ .world .lordbutton{gap:6px}
+ .world .resources{gap:1.2vw}
+ .world .resources span{gap:4px}
+}
+@media (max-width:780px){
+ .world .topline{gap:6px;padding-inline:10px}
+ .world .lordbutton .seal{display:none}
+ .world .sidebox{display:none}
+ .world .topline .icon{width:40px;height:40px}
+ .world .tools{gap:4px}
+ .world .topline .icon svg{width:19px;height:19px}
+ .world .resources span{font-size:14px;gap:3px}
+ .world .destination strong{font-size:17px}
+ .world .mapnav{gap:6px}
+ .world .mapfooter{padding-inline:10px}
+}
+@media (max-width:735px){
+ .world .topline{
+  display:grid;height:auto;align-items:center;padding:5px 10px 7px;
+  grid-template-columns:auto minmax(0,1fr) auto;gap:3px 7px
+ }
+ .world .resources{
+  position:static;grid-row:2;grid-column:1/-1;gap:0;width:100%;margin:0;line-height:1.25
+ }
+ .world .resources svg{width:16px;height:16px}
+ .world .lordbutton{gap:7px}
+ .world .lordbutton b{font-size:16px}
+ .world .lordbutton small{line-height:1.3;margin:1px 0 0;font-size:12px;letter-spacing:normal;white-space:normal}
+}
+@media (min-width:561px) and (max-width:780px), (min-width:561px) and (max-height:540px){
+ .world .mapfooter{display:flex;min-height:56px;padding:5px 10px}
+ .world .mapnav{gap:clamp(3px,1vw,10px)}
+ .world .mapnav button{font-size:14px;min-width:46px;min-height:44px;padding:0;gap:2px}
+ .world .mapnav svg{width:21px;height:21px}
+ .world .destination{gap:10px;order:0}
+ .world .destination strong{font-size:16px}
+ .world .destination small{font-size:12px}
+ .world .destination button{min-width:0;min-height:44px;height:44px;font-size:16px;padding:6px 10px;gap:6px}
+}
+@media (max-width:560px){
+ .world .mapfooter{
+  display:grid;grid-template-columns:100%;padding:5px 10px;gap:5px;min-height:0
+ }
+ .world .destination{order:-1;gap:7px}
+ .world .destination>div{display:flex;flex-direction:column;line-height:1.3;gap:2px}
+ .world .destination small{font-size:13px}
+ .world .destination strong{font-size:18px}
+ .world .destination button{
+  min-height:44px;height:44px;min-width:0;padding:6px 12px;gap:7px;font-size:17px
+ }
+ .world .destination .primary{min-width:min(40vw,158px)}
+ .world .destination.realm button{flex:1}
+ .world .mapnav{display:grid;grid-template-columns:repeat(5,1fr);gap:2px}
+ .world .navicon{min-height:44px;min-width:0;gap:3px;font-size:14px;padding:0}
+ .world .navicon svg{width:21px;height:21px}
+}
+@media (max-width:670px) and (min-height:550px){
+ .world .topline{padding:10px 3vw;row-gap:10px}
+ .world .lordbutton .seal{display:inline-grid}
+ .world .mapfooter{padding:12px;gap:10px}
+ .world .navicon{min-height:52px;gap:5px;font-size:15px}
+ .world .navicon svg{width:24px;height:24px}
+}
+@media (max-width:560px) and (max-height:360px){
+ .world .topline{padding-block:2px 4px;row-gap:1px}
+ .world .mapfooter{padding-block:3px;gap:2px}
+ .world .destination>div{line-height:1.18}
+}
+@media (max-width:405px){
+ .world .topline .lordbutton .seal{display:none}
+}
+@media (max-width:359px){
+ .world .topline{padding-inline:7px}
+ .world .resources span{gap:2px}
+}
+/* Keep the secondary sites clear of the route on narrow terrain. The
+   main campaign pins stay on the actual SVG polyline at every size. */
+@container atlas (width <= 780px) or (height <= 355px){
+ .world .pin{width:44px;height:44px;--disc:34px}
+ .world .pin.now{--disc:40px}
+ .world .pin>span{width:var(--disc);height:var(--disc)}
+ .world .pin.now:before{inset:calc((100% - var(--disc))/2 - 6px)}
+ .world .pin svg{width:18px;height:18px}
+ .world .pin b{
+  top:calc(50% + var(--disc)/2 + 4px);font-size:14px;letter-spacing:.04em;
+  padding:3px 5px;line-height:1.2
+ }
+ .world .pin.now b{top:calc(50% + var(--disc)/2 + 5px)}
+ .world .pin[data-a="mission:5"]{left:11%;top:18%}
+ .world .pin[data-a="mission:6"]{left:34%}
+}
+@container atlas (height <= 215px){
+ /* The transparent margin above a lower site must not intercept
+    the label immediately above it. Each label is part of its button. */
+ .world .pin[data-a="mission:6"],.world .pin[data-a="mission:7"]{
+  min-height:var(--disc);height:var(--disc)
+ }
+ .world .pin{--disc:29px}
+ .world .pin.now{--disc:34px}
+ .world .pin b{font-size:13px;padding:2px 4px}
+ .world .pin.now b{top:calc(50% + var(--disc)/2 + 3px)}
+ .world .pin[data-a="mission:5"]{top:16%}
+}
+@container atlas (height <= 160px){
+ .world .pin{--disc:26px}
+ .world .pin.now{--disc:30px}
+ .world .pin b{top:calc(50% + var(--disc)/2 + 2px)}
+ .world .pin svg{width:15px;height:15px}
+ .world .pin[data-a="mission:6"],.world .pin[data-a="mission:7"]{top:min(70%,100% - 40px)}
 }

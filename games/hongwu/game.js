@@ -160,7 +160,7 @@ function start(diff=prefs.diff){
  newDifficulty=diff;
  dialog('start','烽火初起',`<div class="beginpic"></div><div class="eyebrow">元末　·　濠州钟离</div><h3>一介布衣，如何能坐天下？</h3><p>放过牛，做过游方僧，朱重八如今要去投军。临行前，村外火起。你将替他调兵用将，先接管乡勇沈砚，带回这批救命粮。</p><div class="pickmode">${modes.map((n,i)=>btn('diff:'+i,n,newDifficulty===i?'selected':'')).join('')}</div>
  <p class="dim">${['轻松体验故事，敌军的攻防较弱。','标准战局，善用闪避与军令可减少损失。','敌军精锐，善用军备、培养和志怪奇珍。'][newDifficulty]}</p>
- ${s?'<p class="dim">下一步将确认换档，原进度会保留一份备份。</p>':''}
+ ${s?'<p class="dim">确认换档后，原进度会保留为备份。</p>':''}
  <div class="actions">${btn('new',ic('flag')+'起兵濠州','primary')}</div>`,true);
 }
 function settings(){
@@ -357,12 +357,12 @@ function map(){
  returnToBattlePlan=null;drillState=null;parentCamp=null;clearBattle();hide();view='map';music();const end=s.chapter===5;
  const nodes=W.missions.map((m,i)=>{
   const off=s.chapter<W.unlocks[i],won=!!s.wins[i],cur=i===s.chapter&&!end;
-  return `<button data-a="mission:${i}" class="pin ${cur?'now':won?'conquered':off?'locked':m.side?'myth':''}" style="left:${coords[i][0]}%;top:${coords[i][1]}%" aria-label="${m.place} · ${m.name}"><span>${ic(off?'lock':won?'check':m.side?'moon':'flag',cur?26:20)}</span><b>${m.place}</b></button>`
+  return `<button data-a="mission:${i}" class="pin ${cur?'now':won?'conquered':off?'locked':m.side?'myth':''}" style="--map-x:${coords[i][0]}%;--map-y:${coords[i][1]}%" aria-label="${m.place} · ${m.name}"><span>${ic(off?'lock':won?'check':m.side?'moon':'flag',cur?26:20)}</span><b>${m.place}</b></button>`
  }).join('');
  const pts=coords.slice(0,5).map(p=>p.join(',')).join(' ');
  app.innerHTML=`<section class="scene world">
  <div class="atlas"><svg class="route" viewBox="0 0 100 100" preserveAspectRatio="none"><polyline points="${pts}" fill="none" stroke="#fff4c2" stroke-width=".38" stroke-dasharray=".52 .6"/><polyline points="${coords.slice(0,s.chapter+1).slice(0,5).map(p=>p.join(',')).join(' ')}" fill="none" stroke="#9b261c" stroke-width=".42"/></svg>${nodes}</div>
- <header class="topline">${icon('home','返回首页','title')+btn('lord',seal('朱')+`<span><b>朱元璋</b><small>${W.ranks[s.chapter]}　·　${W.lordLevel(s)} 级</small></span>`,'lordbutton')}
+ <header class="topline">${icon('home','返回首页','title')+btn('lord',seal('朱')+`<span><b>朱元璋</b><small>${W.ranks[s.chapter]} · ${W.lordLevel(s)} 级</small></span>`,'lordbutton')}
  <div class="resources">${[['coin','银两',s.silver],['food','粮草',s.food],['team','兵员',s.troops],['flag','军心',s.morale],['crown','威望',s.renown]].map(([sym,label,v])=>`<span aria-label="${label} ${v}" title="${label}">${ic(sym)}<em>${label}</em> ${v}</span>`).join('')}</div>${tools()}</header>
  <div class="sidebox"><b>山河舆图</b><small>${end?'洪武元年 · 1368':W.missions[s.chapter].age}</small></div>
  <div class="mapfooter"><div class="mapnav">${nav.map(([icn,name,a])=>btn(a,ic(icn,26)+name+((a==='intel'&&(s.intel.cases.some(c=>!c.verdict)||Intel.penalty(s)))||(a==='heroes'&&s.heroes.some(studyLabel))?'<i></i>':''),'navicon')).join('')}</div>
