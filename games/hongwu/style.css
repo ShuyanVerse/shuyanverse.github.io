@@ -1019,6 +1019,15 @@ button.primary:not(:disabled):hover{filter:brightness(1.18);border-color:#f5d29b
 .stage .strip .drum.can-heal{border-color:#77cbab}
 .stage .strip .drum.can-heal.drum-call{border-color:#c4ffe3;box-shadow:0 0 10px #68ffbd94}
 .stage .strip .drum.can-heal.drum-call i{background:#1e5948;color:#e5fff0}
+.stage .hintline:is(.arrow-count,.drum-aid){width:max-content;max-width:96%;line-height:1.25}
+.stage .hintline.drum-aid{
+ color:#d1ffe3;background:linear-gradient(110deg,#195344,#0b302b);border-radius:4px;
+ padding:4px 10px;box-shadow:inset 0 0 0 1px #8ad8b2;font-weight:700;font-variant-numeric:tabular-nums
+}
+/* Dim spent controls without losing pointer capture on a held attack. */
+.stage.settled :is(.bottombar,.team,.btools){opacity:.45}
+.stage.settled :is(.joystick,.chase-key){visibility:hidden}
+.stage.settled #bossLife{visibility:hidden}
 .stage .drum.can-heal i{color:#adffda;background:#143b32}
 @media(orientation:landscape) and (min-width:1001px) and (min-height:531px){
  .stage .wheel .drum.can-heal small{position:relative;z-index:1}
@@ -1039,6 +1048,24 @@ button.primary:not(:disabled):hover{filter:brightness(1.18);border-color:#f5d29b
  .stage .orders .drum i:not(:empty){font-size:13px}
 }
 
+/* The left corner shares a row with touch skills. Reserve room for both
+   lines of the drum count, including the last digit on a full roster. */
+@media (aspect-ratio>6/5),(orientation:landscape) and (max-height:299px){
+ @container (max-width:540px){
+  .stage .wheel .skill.drum{min-width:max(10cqw,44px)}
+  .stage:not(.strategic) .hintline:is(.drum-aid,.arrow-count):not(:empty){
+   font-size:clamp(11px,2cqw,14px);padding:3px 5px;text-wrap:balance;letter-spacing:0
+  }
+  @media (pointer:coarse){
+   .stage:not(.strategic) .hintline:is(.drum-aid,.arrow-count):not(:empty){
+    bottom:3%;max-width:33%;white-space:normal;word-break:keep-all;text-align:center
+   }
+  }
+  @media (pointer:fine){
+   .stage:not(.strategic) .hintline:is(.drum-aid,.arrow-count):not(:empty){bottom:max(48px,16%)}
+  }
+ }
+}
 /* The two escort buttons keep their original hit boxes when the order changes. */
 .stage .orders .supply-order{position:relative;line-height:1}
 .stage .orders .supply-order.selected:not(.pulse){color:#fff4cf;border-color:#edc078;background:#503819}
@@ -1203,7 +1230,7 @@ button.primary:not(:disabled):hover{filter:brightness(1.18);border-color:#f5d29b
  .stage .wheel .skill i:not(:empty){padding-left:0}
 }
 @media(orientation:landscape) and (pointer:fine){
- @container (max-width:580px){
+ @container (max-width:620px){
   .stage .wheel .skill{min-height:32px}
  }
 }

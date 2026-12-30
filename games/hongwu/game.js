@@ -269,7 +269,7 @@ function guidePage(i,touch,mission){
    section('看倒计时','绝技必须命中正在蓄力的首领。横屏时，顶端金线越短，下一击就越近。首战教学中，单指破招后会短暂慢放，按住普攻立即恢复常速。'),
    section('绝技没好怎么办','若有三名听令友军靠近首领，'+order+'进入指挥，再'+focus+'破招。慢速指挥时，武将会保留能命中首领的绝技，'+back+'可自己出招。'),
    section('抓住追击机会','青色倒计时内，普攻优先打攻击范围内的首领。距离不够且出现「追击首领」时，在亲战中'+input('点它上前锁定','按 F 上前锁定')+'，走位可取消。青色箭尾表示追击箭，须在倒计时结束前命中。战报会列出你亲自操控武将的追击次数和伤害。'),
-   section('突斩和箭雨','陆骁和柳青鸾优先瞄准射程内正在蓄力的首领。若首领稍远，又没有手选目标，他们会先找能同时打到首领的敌兵。金色弧线标出箭雨的破招方向。瞄准的敌兵退阵时，箭雨可能会保留。想打其他敌人，再按一次即可。'),
+   section('突斩和箭雨','陆骁和柳青鸾优先瞄准射程内正在蓄力的首领。若首领稍远，又没有手选目标，他们会先找能同时打到首领的敌兵。金色弧线标出箭雨的破招方向。上方警示显示遇险的士兵，箭雨破招提示显示能击中的敌人。瞄准的敌兵退阵时，箭雨可能会保留。想打其他敌人，再按一次即可。'),
    section('追兵时停步','为留出破招机会，主将连打追兵时可能停步四分之一秒。手动走位和闪避随时生效。'));
  case 3:
   return column('半血时药键亮起，'+input('点「药」','按 R')+'服药。战役全队共用两瓶，每瓶最多回复当前武将气血上限的 45%。',
@@ -281,7 +281,7 @@ function guidePage(i,touch,mission){
    section('暂停布阵',input('点调速栏的「暂停」可停下战斗，再选速度继续。右上角的暂停键则打开菜单。','指挥时按空格可在暂停布阵与 0.1 倍速之间切换。按 Esc 打开暂停菜单。')+'布阵时仍可下令和击鼓。按住普攻切换视角，回亲战后会继续连打，中途松开则停止。'+input('另一根手指可调速、换将或下令。','')),
    section('移师和集火','点地面移师。青旗标出目的地，红旗表示这里有危险。「固守」守住旗位，「出击」恢复进攻。指挥时'+focus+'，可锁定主将附近的敌人，首领出现后改攻首领。'),
    section('战鼓',input('点「击鼓」','按 E 击鼓')+'，亲战、指挥和暂停布阵时都能使用。绿色数字表示可治疗人数。将士立即回复自身气血上限的 15%，脚边亮起绿十字。七秒内我军普攻伤害提高 35%，所受伤害降低 22%。粮车只减伤。战鼓冷却十八秒，主将习得「擂鼓」可缩短到十二秒。'),
-   section('何时击鼓','若前几波守得住，可把战鼓留到首领近身。战后展开「在册兵员」，对照振奋时段和退阵时刻。冷却中误按战鼓不会取消预按的绝技或闪避。'));
+   section('何时击鼓','若前几波守得住，可把战鼓留到首领近身。鄱阳湖亲战时，士兵伤重会提示击鼓。可治疗人数包括负伤武将。先避火、破招，等战鼓冷却结束还可再用。战后展开「在册兵员」，对照振奋时段和退阵时刻。冷却中误按战鼓不会取消预按的绝技或闪避。'));
  case 5:
   return column(order+'，再点「守粮」让士兵围车列阵。回到亲战，粮车仍减伤两成。改令会撤销减伤。',
    section('打不到校尉时截箭','断粮箭分两次落下。主将绝技能命中校尉时，回亲战破招可保留守粮。用集火破招后，要重新点「守粮」。若打不到校尉，在车旁'+input('点青色亮起的绝技','等绝技亮青色再按 Q')+'截箭。截箭只保护粮车，武将仍需避开红圈。'),
@@ -1204,9 +1204,12 @@ function duelResult(m,r,c){
 
 function clearBattle(){cancelAnimationFrame(frame);if(match){match.resetInput?.();match.hudObserver?.disconnect();Fx.clear()}match=null}
 function finish(m,r){
+ const points=match?.closingTouches;
  const conclusion=W.settle(s,m,r);
  if(m.duel&&W.duel(s,m.id,m.hero))s.lastDuel=m.id*4+m.hero;
- over={m,r,conclusion};persist();clearBattle();view='report';music();showResult()
+ over={m,r,conclusion};persist();clearBattle();view='report';music();showResult();
+ // A held attack may also release after focus moves to this report.
+ if(points)panelTap={panel:layer.firstElementChild,focus:document.activeElement,points}
 }
 function retreatAdvice(m,r){
  if(m.id===1&&r.cart<=0&&r.bossDefeated)return '校尉虽败，余敌仍能毁车。粮车受袭时，点「指挥」再点「守粮」，回到亲战后仍可减伤两成。点「回援粮车」追击攻车敌兵。';
@@ -1438,6 +1441,7 @@ function fight(m=W.missions[selected]){
  };
  const scale=m.duel?1:[1.32,2.05,2.64,2.15,3.35,1.45,2.55,2.35][m.id]*[.76,1,1.12][prefs.diff];
  const b=Battle.create(s,m,r=>finish(m,r),alert,scale);match=b;
+ b.closingTouches=[];
  const render=battlefield(canvas,b,image);
  const stage=$('.stage'),stick=$('.joystick'),thumb=stick.querySelector('i'),hit=$('[data-a="KeyJ"]'),hitLabel=hit.querySelector('span');
  hit.setAttribute('aria-keyshortcuts','J');
@@ -1487,6 +1491,7 @@ function fight(m=W.missions[selected]){
  b.resetInput=()=>{b.cancelRoll();b.cancelArt();releaseMove();held.clear();releaseAttack();b.player.pursuit=null;bowShot=null};
  b.keyUp=k=>{if(held.delete(k))syncHolds()};
  b.input=(k,keyboard=false)=>{
+  if(b.view.won!==null)return;
   // A disabled drum is not a new order. Keep relay protection and queued inputs.
   if(k==='KeyE'&&(m.duel||b.view.drum>0))return;
   if(k==='Space'){
@@ -1543,7 +1548,7 @@ function fight(m=W.missions[selected]){
   }
  };
  canvas.onpointerdown=e=>{
-  if(modal||match!==b||e.button!==0||drag)return;
+  if(modal||match!==b||e.button!==0||drag||b.view.won!==null)return;
   resumeControl();
   followSlow=0;
   const p=render.target(e.clientX,e.clientY);
@@ -1579,7 +1584,7 @@ function fight(m=W.missions[selected]){
   }
  }
  hit.onpointerdown=e=>{
-  if(modal||match!==b||b.view.command||attackId!==null||e.button!==0)return;
+  if(modal||match!==b||b.view.command||attackId!==null||e.button!==0||b.view.won!==null)return;
   resumeControl();
   // The attack button disappears during orders. Keep its contact on the stage.
   stage.setPointerCapture(e.pointerId);attackId=e.pointerId;
@@ -1772,6 +1777,8 @@ function fight(m=W.missions[selected]){
  function hud(now,preview){
   if(queuedBeat&&now>cueUntil)alert(queuedBeat);
   const v=b.view,g=v.general;
+  const finished=v.won!==null;
+  stage.classList.toggle('settled',finished);
   if(prev!==g.skin){
    prev=g.skin;$('#currentpic').innerHTML=face(prev);$('#bname').innerHTML=esc(g.name)+'<span>  ·  '+g.st.lv+' 级</span>';
    const a=W.arts[prev];artLabel.textContent=a.verb;reach.dataset.verb=a.verb;
@@ -1897,10 +1904,16 @@ function fight(m=W.missions[selected]){
   const rollState=v.rollQueued?'已接收，冷却结束时闪避一次':bufferable?'还剩 0.1 秒，可提前按闪避':
    g.dodge>0?'冷却中，剩余 '+skill[1].textContent+' 秒':g.dash>0?'移动中':'已就绪';
   if(rollKey.getAttribute('aria-description')!==rollState)rollKey.setAttribute('aria-description',rollState);
-  let wounded=0;
+  let wounded=0,hurtSoldiers=0,criticalSoldier=false;
   if(drumKey){
    const active=v.war>0,seconds=Math.ceil(active?v.war:v.drum);
-   if(!seconds)for(const u of b.units)if(Battle.canHeal(u))wounded++;
+   if(!seconds&&!finished)for(const u of b.units)if(Battle.canHeal(u)){
+    wounded++;
+    if(!u.hero){
+     hurtSoldiers++;
+     if(u.hp<=u.max*.5)criticalSoldier=true
+    }
+   }
    const label=seconds?(active?'振奋':'冷却')+'\n'+seconds+'秒':wounded?'击鼓\n治'+wounded+'人':'';
    if(drumText.textContent!==label||!drumKey.hasAttribute('aria-disabled')){
     write(drumText,label);
@@ -1918,7 +1931,7 @@ function fight(m=W.missions[selected]){
   const counterVerb=m.duel&&!b.report.breaks?'破甲':'破招';
   trackShot(v,boss,preview,now,counter&&!fireFirst);
   artHUD(g,preview,now,counterVerb,v.artQueued);
-  const inDanger=!!fire||b.threatened(g,true);
+  const inDanger=!finished&&(!!fire||b.threatened(g,true));
   const inside=cut==='outer'&&b.zones.some(z=>z.cut==='inner'&&Battle.contains(z,g));
   const formation=v.command?b.formation():null;
   const threat=b.cartThreat(),guarded=b.cartGuarded(),cover=!!preview?.cover;
@@ -2029,8 +2042,9 @@ function fight(m=W.missions[selected]){
   const prompt=!!follow&&idle||resumeAttack;
   hint.classList.toggle('follow',!!follow||resumeAttack);
   hit.classList.toggle('follow',prompt);
+  const arrowCount=g.kind==='bow'&&!m.duel&&preview?.count>1;
   const counterText=counter?(touch?'点'+W.arts[g.skin].verb+counterVerb:'按 Q '+counterVerb)+
-   (g.kind==='bow'&&!m.duel&&preview?.count>1?' · 覆盖 '+preview.count+' 人':''):'';
+   (arrowCount?' · 可击中 '+preview.count+' 名敌人':''):'';
   const rescue=lance&&!v.command?counterText||focusHelp||swapHelp:'';
   let swordHelp='';
   if(cut&&!v.command&&!counter&&!v.artQueued&&!v.rollQueued&&v.won===null){
@@ -2054,7 +2068,12 @@ function fight(m=W.missions[selected]){
   const meetBoss=wounded>=2&&v.gate&&boss?.turn===0&&!boss.cast&&v.won===null&&
    !v.command&&!v.artQueued&&!v.rollQueued&&
    b.units.some(u=>u.ally&&u.hp>0&&!u.fixed&&Math.hypot(u.x-boss.x,u.y-boss.y)<=boss.range+boss.speed);
-  const beatHint=meetBoss?(touch?'点「击鼓」':'按 E 击鼓')+(preview?' · 留绝技破招':' · 迎战守将'):'';
+  // Soldiers trigger the call. The actual heal includes wounded officers too.
+  const rescueBeat=m.id===3&&!m.duel&&(hurtSoldiers>=2||criticalSoldier)&&foes>0&&
+   !v.command&&!boss?.cast&&!opening&&!inDanger&&!exposed&&!taking&&!g.rolling&&!g.dash&&
+   !v.artQueued&&!v.rollQueued&&!dose;
+  const beatHint=meetBoss||rescueBeat?(touch?'点「击鼓」':'按 E 击鼓')+
+   (rescueBeat?' · 可治 '+wounded+' 人':preview?' · 留绝技破招':' · 迎战守将'):'';
   let advice=advance||helpCart?'':v.command?ordersHint(v,boss,count,formation,threat,guarded,exposed,backToArt,fire,saveBoth,alarm,restoreGuard,returnCover):dangerText||guardText||fireHelp||rescue||swordHelp||(waitHint?(waitMed?medHelp:'暂缓追击 · 仍可走位'):follow?follow:counter?counterText+(m.id===0&&teaching&&inDanger&&rollReady?(touch?' 或点闪避':' 或空格闪避'):''):
     focusHelp?(inDanger&&!breakFirst?evade+' 或 ':'')+focusHelp:
     swapHelp?(inDanger?evade+' 或 ':'')+swapHelp:
@@ -2091,7 +2110,9 @@ function fight(m=W.missions[selected]){
    }
   }
   write(hint,advice);
+  hint.classList.toggle('arrow-count',!!arrowCount&&!!counterText&&advice===counterText);
   drumKey?.classList.toggle('drum-call',!!beatHint&&advice===beatHint);
+  hint.classList.toggle('drum-aid',!!rescueBeat&&advice===beatHint);
   const hitName=prompt||coaching&&step.key===hit?(touch?'普攻 · 长按追击':'普攻 · 按住 J 追击'):hitLabel.textContent;
   if(hit.getAttribute('aria-label')!==hitName)hit.setAttribute('aria-label',hitName);
   hint.classList.toggle('med-ready',!!doseTip&&!costTip&&hint.textContent===doseTip);
@@ -2108,7 +2129,12 @@ function fight(m=W.missions[selected]){
    if(chase.hidden!==hide)chase.hidden=hide
   }
   if(v.gate&&b.objective.hp>0&&b.units.every(u=>u.ally||u.fixed||u.hp===0)&&v.wave>0&&v.time-stalled>9){alert('城门未破 · 点击城门或命全军出击');stalled=v.time}
-  if(v.won!==null){write(hint,'');hint.classList.remove('escaped','danger','opening');if(m.duel)write(tracker,v.won?'挑战成功':b.report.timeout?'时限已到':'挑战结束')}
+  if(finished){
+   write(hint,'');hint.classList.remove('escaped','danger','opening');
+   write(heading,m.duel?m.boss:m.name);
+   write(goal,m.duel?'挑战结束':v.won?'战斗结束':v.cart&&b.objective.hp<=0?'粮车失守':'兵退重整');
+   if(m.duel)write(tracker,v.won?'挑战成功':b.report.timeout?'时限已到':'挑战结束')
+  }
   cue.classList.toggle('lance',!!lance);
   cue.classList.toggle('rain-alert',!!rainAlert);
   cue.classList.toggle('relief',!lance&&(receipt.startsWith('截断枪势')||receipt.endsWith('名士兵避开贯阵枪')));
@@ -2470,20 +2496,35 @@ let downPanel=null,campTap=null,panelTap=null;
 function rememberPanelTap(e){
  return {panel:layer.firstElementChild||app.firstElementChild,focus:document.activeElement,time:e.timeStamp,x:e.clientX,y:e.clientY}
 }
+// During the final animation the attack and dodge positions can both land
+// on report actions. Secondary touch contacts don't always produce a click.
+function rememberClosingTouch(e){
+ if(e.button!==0||!e.target.closest?.('.stage'))return;
+ const points=match&&!modal&&match.view.won!==null?match.closingTouches:
+  e.type==='pointerup'&&modal==='result'&&panelTap?.panel===layer.firstElementChild?panelTap?.points:null;
+ if(!points)return;
+ while(points.length&&(points.length>=12||e.timeStamp-points[0].time>=450))points.shift();
+ points.push({x:e.clientX,y:e.clientY,time:e.timeStamp})
+}
+function repeatsTap(e,p){
+ return e.timeStamp-p.time<450&&Math.hypot(e.clientX-p.x,e.clientY-p.y)<28
+}
 // A preview can put a paid action directly under the finger that opened it.
 function changedOfficerPanel(previous){
  return modal!==previous&&[previous,modal].some(id=>id==='heroes'||id==='drill')
 }
 document.addEventListener('pointerdown',e=>{
  if(e.isPrimary)downPanel=layer.firstElementChild;
+ rememberClosingTouch(e);
  if(!e.target.closest('[data-a="sound"]'))unlock()
 },{capture:true});
+document.addEventListener('pointerup',rememberClosingTouch,{capture:true});
 document.addEventListener('click',e=>{
  if(e.detail>0&&downPanel!==layer.firstElementChild)return;
  // A newly opened panel, its backdrop or the map underneath can all
  // receive the second tap. Keep keyboard clicks and taps elsewhere live.
  if(e.detail>0&&panelTap&&panelTap.panel===(layer.firstElementChild||app.firstElementChild)&&
-    e.timeStamp-panelTap.time<450&&Math.hypot(e.clientX-panelTap.x,e.clientY-panelTap.y)<28){
+    (panelTap.points?panelTap.points.some(p=>repeatsTap(e,p)):repeatsTap(e,panelTap))){
   // Native pointer focus moves before click, even when its action is ignored.
   e.preventDefault?.();
   if(panelTap.focus?.isConnected)panelTap.focus.focus({preventScroll:true});
