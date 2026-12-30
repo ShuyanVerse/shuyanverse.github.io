@@ -311,7 +311,7 @@ function guidePage(i,touch,mission){
   return column('二级可定流派，四级且胜两场可选进阶。首次免费，同派换招 15 两，换流派含重选进阶共 20 两。',
    section('修习武学','战报和出征页可直接修习，主将优先。修习副将不换主将。进「武将」可预览各派及进阶，确认后才修习。切换流派会保留各自预选的进阶。点「还原」清除本次预选，确认只结算眼前这一套。'),
    section('看懂对照','武学预览按当前装备对照修习前后。普攻间隔以未修习时为 100%，数值越小出手越快。「低血首领」指气血不足三成的首领。'),
-   section('奇珍换装','通关志怪支线可得奇珍。在「武将」中选好接收人，再点奇珍预览。两人都有奇珍时，「转赠」将接收人的原装备放回库中，「互换」则把它交给对方。确认前可随时取消。主将换装会影响士兵。定风古印最多让士兵按 100 军心计算攻击，不改变舆图上的军心。'));
+   section('奇珍换装','通关志怪支线可得奇珍。初次获得时，点战报中的奇珍即可选人试穿，也可在「武将」中选好接收人，再点奇珍预览。两人都有奇珍时，「转赠」将接收人的原装备放回库中，「互换」则把它交给对方。确认前可随时取消。主将换装会影响士兵。定风古印最多让士兵按 100 军心计算攻击，不改变舆图上的军心。'));
  case 10:
   return column('战前点「查密报」直达扣兵案。三条线索有一条是假的，查齐三路共需 24 两。银两不足可稍后再查，已查的线索会保留。',
    section('核对后落印','可以提前选判词，核对出战人数和抗命率后再落印。积案和误判可能导致抗命、扣兵。明断任一案可让扣兵归队。急需兵力时可在密报阁安抚将领或收回兵符，原案仍可查阅。'),
@@ -611,6 +611,30 @@ function previewGear(item){
  gearDraft={plan,top:$('.paperbody').scrollTop};
  renderGear()
 }
+// Reward choices are temporary. The report keeps the original award and
+// scroll position even when the player changes recipients several times.
+function rewardGear(){
+ if(view!=='report'||!campaignReport())return;
+ const prize=over.conclusion.rewards.treasure;
+ if(!prize)return;
+ const item=prize.index,owner=s.heroes.findIndex(h=>h.open&&h.gear===item);
+ const plan=W.gearPlan(s,owner<0?s.active:owner,item,campMission());
+ if(!plan)return;
+ gearDraft={plan,from:{action:'rewardGear',top:$('.paperbody').scrollTop,expanded:$('.muster').open}};
+ renderGear()
+}
+function chooseWearer(who){
+ if(modal!=='gear'||!gearDraft?.from||who===gearDraft.plan.who&&!gearDraft.store)return;
+ const plan=W.gearPlan(s,who,gearDraft.plan.item,campMission());
+ if(!plan)return;
+ gearDraft.plan=plan;gearDraft.store=false;
+ renderGear('wear:'+who)
+}
+function storeGear(){
+ if(modal!=='gear'||!gearDraft?.from||gearDraft.plan.action!=='remove')return;
+ gearDraft.store=true;
+ renderGear()
+}
 function switchGearMode(mode){
  if(modal!=='gear'||!gearDraft?.plan.canSwap||![0,1].includes(mode))return;
  const {item,who}=gearDraft.plan;
@@ -632,12 +656,34 @@ function gearTroops({heroes,before:a,after:b,canSwap,old}){
  const lead=heroes.find(h=>h.i===s.active);
  const seal=lead&&(lead.before.gear===2||lead.after.gear===2||(canSwap&&old===2));
  const morale=seal?(s.morale>=100?'军心已满，古印不再提高士兵攻击':a.morale===b.morale?`古印入库，士兵军心仍为 ${a.morale}`:`士兵军心按 ${a.morale} → ${b.morale} 计算`):'';
+ const m=campMission();
+ const context=[m?.name||'营中',a.reserves?a.reserves+' 人留守村口':'',a.held?a.officer+'扣兵 '+a.held+' 人':''].filter(Boolean).join(' · ');
  return `<section class="gear-army"><div>${ic('flag',17)}<b>${s.heroes[s.active].name}领军 · 随军 ${a.deployed} 人</b></div>
  ${lead?`<div class="gear-numbers">${gearStat('每兵气血',a.hp,b.hp)}${gearStat('攻击',a.dmg,b.dmg)}</div>`:'<span>副将换装，士兵属性不变</span>'}
+ ${context?'<small>'+context+'</small>':''}
  ${morale?'<small>'+morale+'</small>':''}</section>`
 }
+function rewardChoices(plan){
+ const roster=s.heroes.map((h,i)=>{
+  if(!h.open)return '';
+  const current=h.gear===plan.item;
+  const tag=current?'佩戴中':i===s.active?'主将':W.weapons[i];
+  return btn('wear:'+i,face(i)+'<span>'+h.name+'<small>'+tag+'</small></span>',
+   plan.who===i?'selected':'','aria-pressed="'+(plan.who===i)+'"')
+ }).join('');
+ const alone=s.heroes.filter(h=>h.open).length===1;
+ return `<section class="reward-choices">
+ <div class="reward-rule">${gearIcon(plan.item)}<span>${W.gear[plan.item][2]}</span></div>
+ ${alone?'':'<div class="reward-wear" role="group" aria-label="选择佩戴武将">'+roster+'</div>'}
+ </section>`
+}
 function renderGear(focus){
- const plan=gearDraft.plan,{item,owner,old,action,heroes,canSwap}=plan;
+ const {plan,from,store}=gearDraft,{item,owner,old,action,heroes,canSwap}=plan;
+ // A worn prize opens on its current benefit, never on a removal prompt.
+ // Reverse the exact unequip comparison, including leadership modifiers.
+ const worn=from&&action==='remove'&&!store;
+ const reverse=p=>({...p,before:p.after,after:p.before});
+ const army=worn?reverse(plan):plan,officers=worn?heroes.map(reverse):heroes;
  const label={remove:'卸下',transfer:'转赠',equip:'装备',swap:'互换'}[action];
  const mode=(n,title,detail)=>{
   const selected=n===Number(action==='swap');
@@ -645,12 +691,46 @@ function renderGear(focus){
  };
  const choice=canSwap?`<div class="gear-modes">${mode(0,'转赠',gearName(old)+'入库')}${mode(1,'互换',gearName(old)+'给'+s.heroes[owner].name)}</div>`:'';
  const note=action==='remove'?'卸下后可从库中重新装备':action==='equip'&&old>=0?gearName(old)+'将放回库中':'';
- dialog('gear',gearName(item)+' · 换装预览',`${choice}<div class="gear-impact" aria-live="polite">
- ${heroes.map(gearHero).join('')}${gearTroops(plan)}</div>
- <div class="actions">${note?'<small>'+note+'</small>':''}${btn('close','取消')}${btn('confirmGear','确认'+label,'primary')}</div>`,true);
- layer.querySelector(focus?'[data-a="'+focus+'"]':'.actions [data-a="close"]')?.focus({preventScroll:true})
+ const recipient=from&&action!=='remove'?s.heroes[plan.who].name+' · ':'';
+ const actions=worn?btn('storeGear','预览卸下')+btn('close','返回战报','primary'):
+  (note?'<small>'+note+'</small>':'')+btn('close','取消')+btn('confirmGear',recipient+'确认'+label,'primary');
+ const title=worn?'佩戴效果':from&&store?'卸下预览':'换装预览';
+ dialog('gear',gearName(item)+' · '+title,`${from?rewardChoices(plan):''}${choice}
+ <div class="gear-impact" aria-live="polite">
+ ${officers.map(gearHero).join('')}${gearTroops(army)}</div>
+ <div class="actions">${from?btn('gearBrowse','看属性','gear-browse','hidden'):''}${actions}</div>`,true);
+ if(from){
+  const body=$('.paperbody');
+  if(!focus||focus.startsWith('wear:'))body.scrollTop=0;
+  body.onscroll=gearBrowse;
+  gearBrowse()
+ }
+ const control=layer.querySelector(focus?'[data-a="'+focus+'"]':'.actions [data-a="close"]');
+ control?.focus({preventScroll:true});
+ if(focus)control?.scrollIntoView?.({block:'nearest'})
+}
+// On a short screen place the comparison a single tap away. Scrolling
+// by hand updates the same button. This control never changes a draft.
+function gearBrowse(jump=false){
+ if(modal!=='gear'||!gearDraft?.from)return;
+ const button=layer.querySelector('[data-a="gearBrowse"]'),body=$('.paperbody');
+ if(!button||!body.clientHeight)return;
+ const box=body.getBoundingClientRect(),impact=$('.gear-impact'),army=$('.gear-army');
+ const panel=impact.getBoundingClientRect(),soldiers=army.getBoundingClientRect();
+ button.hidden=panel.bottom+body.scrollTop<=box.bottom+1;
+ if(button.hidden)return;
+ const readOfficers=soldiers.top>box.bottom+1&&panel.top>box.top+1;
+ const more=panel.bottom>box.bottom+1&&soldiers.top>box.top+1;
+ const label=readOfficers?'看属性':more?'看士兵':'回顶部';
+ if(button.textContent!==label)button.textContent=label;
+ if(jump===true)body.scrollTop=more?body.scrollTop+Math.ceil((readOfficers?panel.top:soldiers.top)-box.top):0
 }
 function returnFromGear(receipt=''){
+ if(gearDraft.from){
+  showResult(gearDraft.from);
+  if(receipt)tip(receipt);
+  return
+ }
  const {plan:{who,item},top}=gearDraft;
  heroes(who,receipt);
  $('.paperbody').scrollTop=top;
@@ -661,7 +741,8 @@ function returnFromGear(receipt=''){
 function confirmGear(){
  if(modal!=='gear'||!gearDraft)return;
  const {who,item,old,action,heroes}=gearDraft.plan;
- if(who!==profile||heroes.some(h=>s.heroes[h.i].gear!==h.before.gear))return;
+ if(gearDraft.from?(over?.conclusion?.rewards.treasure?.index!==item||action==='remove'&&!gearDraft.store):who!==profile)return;
+ if(heroes.some(h=>s.heroes[h.i].gear!==h.before.gear))return;
  const msg=W.manage(s,action==='swap'?'swap':'equip',item,who);
  persist();
  const receipt=action==='remove'?' · 已入库':action!=='swap'&&old>=0?' · '+gearName(old)+'入库':'';
@@ -681,7 +762,21 @@ function previewLesson(kind,n){
  lesson.branch=lesson.picks[path]??(path===h.path?h.branch:-1);
  renderLesson();
  const button=layer.querySelector('[data-a="'+kind+':'+n+'"]');
- button?.focus({preventScroll:true})
+ button?.focus({preventScroll:true});
+ // The fixed price bar can cover the chosen technique, especially when
+ // entering from a report. Keep the comparison with it when both fit.
+ revealLessonChoice(button)
+}
+function revealLessonChoice(button){
+ const box=$('.paperbody'),delta=layer.querySelector('.lesson-effect');
+ if(button?.getBoundingClientRect&&delta&&box.clientHeight){
+  const area=box.getBoundingClientRect(),choice=button.getBoundingClientRect(),effect=delta.getBoundingClientRect();
+  const top=Math.min(choice.top,effect.top),bottom=Math.max(choice.bottom,effect.bottom);
+  if(bottom-top+6<=area.height){
+   if(bottom>area.bottom-3)box.scrollTop+=Math.ceil(bottom-area.bottom+3);
+   else if(top<area.top+3)box.scrollTop-=Math.ceil(area.top+3-top)
+  }else button.scrollIntoView({block:'nearest'})
+ }
 }
 function resetLesson(){
  if(modal!=='lesson'||!lesson)return;
@@ -775,7 +870,7 @@ function renderLesson(){
  <div class="techniques">${W.branches[path].map(([title],j)=>btn('branch:'+j,
   `<strong>${title}${branch===j?ic('check',18):''}</strong><small>${moves[j]}</small>`,
   branch===j?'selected':'',`aria-pressed="${branch===j}" ${ready?'':'disabled'}`)).join('')}</div>
- <div class="actions"><div class="lesson-quote" role="status"><strong>${name}</strong><small>${lost?'<em>'+lost+'</em> · ':''}<b>${balance}</b></small></div>
+ <div class="actions"><div class="lesson-quote" role="status"><strong>${name}</strong><small>${lost?'<em>'+lost+'</em> ':''}<b>${balance}</b></small></div>
  ${btn('close','取消')}${btn('learn',price,'primary',allowed?'':'disabled')}</div>`)
 }
 function drillStat(label,x,y){
@@ -876,6 +971,7 @@ function openStudy(i){
 // From the map use the next main battle. From a selected mission keep
 // its deployment rules, especially the first defence at Haozhou.
 function campMission(){
+ if(view==='report'&&over?.r.win===false&&!over.m.duel)return over.m;
  return returnToBattlePlan&&!returnToBattlePlan.result?W.missions[selected]:s.chapter<5?W.missions[s.chapter]:null
 }
 function price({silver,food}){
@@ -1337,10 +1433,17 @@ function battlePay(c,win){
   ${promoted?'<span>'+promoted+' 人升级</span>':''}${awakened?'<span>觉醒 '+awakened+' 项</span>':''}
  </div>`
 }
+function rewardButton({index,wearer}){
+ const [name,,effect]=W.gear[index],now=s.heroes.findIndex(h=>h.gear===index);
+ const award=wearer<0?'战后入库':'战后由'+W.heroNames[wearer]+'佩戴';
+ const status=now===wearer?'':now<0?'现已入库':'现由'+W.heroNames[now]+'佩戴';
+ return btn('rewardGear',`${ic(['armor','blade','signet'][index],25)}
+  <span><b>${name}</b><small>${award}</small>${status?'<strong>'+status+'</strong>':''}</span>
+  <em>换装${ic('right',15)}</em><small>${effect}</small>`,'battle-loot')
+}
 function battleGrowth({growth,treasure}){
- const loot=treasure&&W.gear[treasure.index];
  return `<section class="battle-growth">
- ${loot?`<div class="battle-loot">${ic(['armor','blade','signet'][treasure.index],27)}<div><b>${loot[0]}</b> · ${treasure.wearer<0?'战后入库':'战后由'+W.heroNames[treasure.wearer]+'佩戴'}<small>${loot[2]}</small></div></div>`:''}
+ ${treasure?rewardButton(treasure):''}
  ${growth.length?'<h4>武将历练</h4>':''}
  ${growth.map(({i,from,to,gains,feats})=>`<div class="growth-row">
   ${face(i)}<div class="officer-gains"><div class="growth-head"><b>${W.heroNames[i]}</b>
@@ -1505,7 +1608,7 @@ function showResult(from=null){
  if(reopening)book.open=true;
  if(from)body.scrollTop=from.top;
  const next=layer.querySelector('.actions .primary');
- const resume=from&&layer.querySelector(from.action==='axe-drill'?'[data-a="axe-drill"]':from.action==='newcomer'?'.newcomer':'.actions [data-a="study"]:not([hidden])');
+ const resume=from&&layer.querySelector(from.action==='rewardGear'?'[data-a="rewardGear"]':from.action==='axe-drill'?'[data-a="axe-drill"]':from.action==='newcomer'?'.newcomer':'.actions [data-a="study"]:not([hidden])');
  (resume||next)?.focus({preventScroll:true});
  book.ontoggle=()=>{
   if(reopening&&book.open){reopening=false;return}
@@ -2480,7 +2583,7 @@ function dismiss(){
 function send(action){
  const [a,val]=action.split(':'),n=Number(val);
  if(match&&!modal&&!['pause','sound','full'].includes(a)){match.input(a);return}
- if(['new','repair','load','map','hero','appoint','drill','lead','choose','fight','duelfight','duels','path','branch','learn','equip','gearMode','confirmGear','intel','inquest','ratify','recruit','confirmHire','train','feast','build','trade'].includes(a)&&outdated()){conflict();return}
+ if(['new','repair','load','map','hero','appoint','drill','lead','choose','fight','duelfight','duels','path','branch','learn','equip','rewardGear','wear','storeGear','gearMode','confirmGear','intel','inquest','ratify','recruit','confirmHire','train','feast','build','trade'].includes(a)&&outdated()){conflict();return}
  if(!['fight','close','sound','opt','train','ratify'].includes(a))sound('click');
  if(modal==='mission'&&['camp','intel','study'].includes(a))returnToBattlePlan={action:a,scout:$('.scout').open,top:$('.paperbody').scrollTop};
  switch(a){
@@ -2585,6 +2688,10 @@ function send(action){
  case 'resetLesson':resetLesson();break;
  case 'learn':learn();break;
  case 'equip':previewGear(n);break;
+ case 'rewardGear':rewardGear();break;
+ case 'wear':chooseWearer(n);break;
+ case 'storeGear':storeGear();break;
+ case 'gearBrowse':gearBrowse(true);break;
  case 'gearMode':switchGearMode(n);break;
  case 'confirmGear':confirmGear();break;
  case 'newcomer':case 'study':{
@@ -2738,7 +2845,7 @@ document.addEventListener('click',e=>{
   if(panelTap.focus?.isConnected)panelTap.focus.focus({preventScroll:true});
   return
  }
- const previous=modal,fromReport=campaignReport(),fromEnding=modal==='ending',fromCouncil=modal==='decree',homePanel=view==='title'?modal:null;
+ const panelBefore=layer.firstElementChild,previous=modal,fromReport=campaignReport(),fromEnding=modal==='ending',fromCouncil=modal==='decree',homePanel=view==='title'?modal:null;
  if(modal==='mission'&&e.target.tagName==='SUMMARY'&&e.target.closest('.scout')){
   e.preventDefault();send('scout');return
  }
@@ -2780,7 +2887,8 @@ document.addEventListener('click',e=>{
  // the very same fingertip. Only guard the newly opened panel at this spot.
  const homeTransition=homePanel!==(view==='title'?modal:null);
  const reportTransition=!match&&fromReport!==campaignReport();
- const officerTap=changedOfficerPanel(previous)||el.dataset.a.startsWith('appoint:')||el.dataset.a==='train';
+ const officerTap=changedOfficerPanel(previous)||el.dataset.a.startsWith('appoint:')||el.dataset.a==='train'||
+  (modal==='lesson'||modal==='gear')&&previous===modal&&panelBefore!==layer.firstElementChild;
  panelTap=e.detail>0&&(officerTap||homeTransition||reportTransition||fromEnding||modal==='ending'||fromCouncil||modal==='decree'||
   !fromMission&&modal==='mission'||modal==='load'||fromGear&&modal==='heroes'||!fromGear&&modal==='gear')?
   rememberPanelTap(e):null;
@@ -2818,6 +2926,11 @@ window.addEventListener('resize',()=>{
   const group=el.parentNode;
   if(group.offsetHeight+18<=$('.paperbody').clientHeight)group.scrollIntoView({block:'nearest'});
   else el.scrollIntoView({block:'nearest'})
+ }
+ if(modal==='lesson'&&el?.matches?.('[data-a^="path:"],[data-a^="branch:"]'))revealLessonChoice(el);
+ if(modal==='gear'){
+  if(el?.matches?.('[data-a^="wear:"],[data-a^="gearMode:"]'))el.scrollIntoView({block:'nearest'});
+  gearBrowse()
  }
  if(modal==='mission'&&el?.matches?.('[data-a^="lead:"]'))el.scrollIntoView({block:'nearest'})
 });
