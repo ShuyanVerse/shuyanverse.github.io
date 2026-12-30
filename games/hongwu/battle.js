@@ -22,7 +22,11 @@ const canHeal=u=>u.ally&&life(u)&&!u.fixed&&u.hp<u.max;
 // from a wounded teammate for a change invisible on that scale.
 const missingHP=u=>Math.ceil(u.max)-Math.ceil(u.hp);
 const afterDose=u=>Math.min(u.max,u.hp+u.max*.45);
-function create(s,m,finish,notify,difficulty=1){
+function axePractice(s,mode,approach=0){
+ if(mode!=='break'&&mode!=='roll')throw new RangeError('Unknown axe practice mode');
+ return create({...s,active:0},World.missions[0],()=>{},()=>{},1.32,{mode,approach})
+}
+function create(s,m,finish,notify,difficulty=1,practice=null){
  const units=[],bolts=[],strokes=[],zones=[],loot=[],labels=[],party=[],keys=new Set(),player={};
  let rainId=0;
  const duel=!!m.duel,gate=!duel&&m.scene==='wall',cart=!duel&&m.id===1;
@@ -34,6 +38,7 @@ function create(s,m,finish,notify,difficulty=1){
  if(lake){report.rainHits=0;report.rainEscapes=0}
  const resistance=s.heroes.map((h,i)=>h.open&&!duel?Intel.refuse(s,i):0);
  const active=duel?m.hero:s.active,stats=duel?World.duelStats(active):World.stats(s,active);
+ if(practice||!duel&&m.id===0&&!s.wins[0]&&active===0)report.axe={hits:0,damage:0,cooling:0};
  let general,objective;
  function add(kind,x,y,hp,speed,pow,range,extra={}){
   const u={id:unitId++,kind,x,y,hp,max:hp,speed,pow,range,attack:0,dash:0,hurt:0,dead:0,vx:0,vy:0,face:-1,seed:R(1,100),cool:R(.1,.8),dodge:0,cd:0,special:2,ward:0,immune:0,rolling:0,refuse:0,hold:0,combo:0,comboT:0,skin:0,ally:false,hero:false,boss:false,...extra};
@@ -47,13 +52,13 @@ function create(s,m,finish,notify,difficulty=1){
  }
  function event(msg){notify(msg)}
  s.heroes.forEach((h,i)=>{
-  if(!h.open||duel&&i!==active)return;
+  if(!h.open||(duel||practice)&&i!==active)return;
   const st=duel?stats:World.stats(s,i);
   const u=add(h.kind,320+(i===active?110:0),360+(i===active?0:[65,-78,110,15][i]),st.hp,243,st.power,st.range,{hero:true,ally:true,face:1,skin:i,name:h.name,st,fast:!duel&&h.feats.includes('踏风'),protect:!duel&&h.feats.includes('护粮')});
   party[i]=u;report.performance[i].used=true
  });
  general=party[active];
- const num=duel?0:World.deploy(s,m);
+ const num=duel||practice?0:World.deploy(s,m);
  for(let i=0;i<num;i++)add(i%4===3?'bow':i%2?'guard':'spear',215-Math.floor(i/6)*42,238+i%6*59,stats.troopHp,108+R(-9,12),stats.troopDmg,i%4===3?305:72,{ally:true,face:1,group:i%3});
  if(gate||cart)objective=add(gate?'gate':'cart',gate?664:357,gate?206:389,(gate?510+m.tier*86:560)*(gate?difficulty:1),0,0,0,{fixed:true,ally:cart,name:cart?'粮车':'城门'});
  // Spread the escort beyond the wagon's own arrow circle, within the
@@ -68,6 +73,13 @@ function create(s,m,finish,notify,difficulty=1){
  }
  const rivals=ally=>units.filter(u=>u.ally!==ally&&life(u));
  const closest=(u,a)=>{let v,min=1e6;for(const b of a){const d=D(u,b);if(d<min){min=d;v=b}}return v};
+ function spawnBoss(x,y){
+  const hp=duel?m.hp:(425+m.tier*185)*(m.side?1.15:1)*difficulty;
+  const pow=duel?m.pow:(21+m.tier*3.8)*difficulty;
+  report.metBoss=true;
+  const boss=add(m.type,x,y,hp,duel?(m.type==='tiger'?209:168):m.type==='tiger'?156:107,pow,94,{boss:true,skin:m.id,special:1.25,name:m.boss,broken:0,cast:'',turn:0});
+  boss.cool=.8;return boss
+ }
  function spawn(){
   wave++;next=-1;const last=wave===m.waves;
   const size=duel?0:(m.side?3:m.id===0?3:4)+Math.round((m.tier-1)*1.3)+Math.min(3,wave-1);
@@ -78,12 +90,7 @@ function create(s,m,finish,notify,difficulty=1){
    const unit=add(kind,rear?56+R(0,58):850+R(0,330),195+((i*107+wave*57)%384),Math.round((64+15*m.tier+wave*5)*(wild?.93:arm?1.36:1)*difficulty),wild?145:bow?97:arm?82:108,(8+2.4*m.tier)*(wild?.87:1)*difficulty,bow?305:66,{face:rear?1:-1,ambush:rear,focus:cart&&i%2===1});
    unit.cool=R(.75,1.4)
   }
-  if(last){
-   const hp=duel?m.hp:(425+m.tier*185)*(m.side?1.15:1)*difficulty;
-   const pow=duel?m.pow:(21+m.tier*3.8)*difficulty;
-   report.metBoss=true;
-   const boss=add(m.type,duel?864:1062,348,hp,duel?(m.type==='tiger'?209:168):m.type==='tiger'?156:107,pow,94,{boss:true,skin:m.id,special:1.25,name:m.boss,broken:0,cast:'',turn:0});boss.cool=.8;
-  }
+  if(last)spawnBoss(duel?864:1062,348);
   event(last?'首领现身 · '+m.boss:'第 '+wave+' 波 · '+(cart?'敌军正在包抄粮车':m.id===0&&wave===1?'狼群来袭':'敌军来袭'));
   Fx.sound(last?'warn':'start')
  }
@@ -109,6 +116,10 @@ function create(s,m,finish,notify,difficulty=1){
    report.warded+=Math.min(u.hp,d)-Math.min(u.hp,reduced);d=reduced
   }
   d=Math.min(d,u.hp);u.hp-=d;u.hurt=1;
+  if(report.axe&&hazard&&src?.boss&&u===party[0]){
+   report.axe.hits++;report.axe.damage+=d;
+   if(u.cd>0)report.axe.cooling++
+  }
   if(u.hero)report.performance[u.skin].taken+=d;
   if(src?.hero){report.performance[src.skin].damage+=d;report.performance[src.skin].lead+=.22}
   if(u===general){flash=.28;shake=3;Fx.sound('hit')}
@@ -919,6 +930,14 @@ function create(s,m,finish,notify,difficulty=1){
   }
  }
  function auto(u,dt,enemies,rain){
+  // One approach and one genuine windup. No pursuit during feedback.
+  if(practice){
+   if(!u.turn){
+    stride(u,general.x,general.y,u.speed,dt,125);
+    if(u.x-general.x<=125.001)windup(u,general)
+   }
+   return
+  }
   let v=closest(u,enemies);
   let speed=u.speed,shouldFollow=false,goal=null;
   if(u.ally){
@@ -1092,6 +1111,7 @@ function create(s,m,finish,notify,difficulty=1){
  }
  function action(k,onReady){
   if(won!==null||done||duel&&report.kills)return;
+  if(practice&&(!zones.length||k!=='KeyQ'&&k!=='Space'))return;
   if(duel&&(k==='Tab'||k==='KeyE'||k.startsWith('Digit')))return;
   if(k==='KeyE'&&drum>0)return;
   if(k==='KeyQ'&&general.cd>0){
@@ -1330,8 +1350,15 @@ function create(s,m,finish,notify,difficulty=1){
   }
   route=zones.length?escapeGuide():null;
  }
+ if(practice){
+  ready=0;wave=m.waves;
+  general.x=578;general.y=380;general.cd=practice.mode==='roll'?4:0;
+  const boss=spawnBoss(703,general.y);
+  if(practice.approach)boss.x+=boss.speed*practice.approach;
+  else windup(boss,general)
+ }
  Fx.clear();return {s,m,units,party,bolts,strokes,zones,loot,labels,keys,player,report,medicineGain,artPreview,canCounter,breakOptions,fireOrder,canIntercept,cartThreat,cartGuarded,escortCount,cartAlert,reliefTarget,raider,chaseBoss,nearby,focusTarget,formation,fireRisk,inFire,lanceRisk,inLance,canLeadRoll,volleyRisk,inVolley,escapeGuide,waiting,action,pick,point,dispatch,tick,objective,
   threatened,inCut,rollBounds,cancelRoll,canQueueRoll,cancelArt,canQueueArt,focusCount,refusalNote,get view(){return {time,takeoverAt,flash,shake,ready,fire,wave,next,won,done,command,rate,order,manual,meds,beat,drum,war,streak,general,gate,cart,rollQueued:!!pendingRoll,artQueued:!!pendingArt}}}
 }
-return {create,contains,canHeal,openingTime}
+return {create,axePractice,contains,canHeal,openingTime}
 })();

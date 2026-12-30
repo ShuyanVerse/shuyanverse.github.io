@@ -3036,3 +3036,50 @@ button.primary:not(:disabled):hover{filter:brightness(1.18);border-color:#f5d29b
  .panel-heroes .roster.tabs .face{display:none}
  .panel-heroes .roster.tabs button>span:has(small){align-items:center}
 }
+
+/* A one-swing rematch from the village defeat report. */
+.panel-result .axe-review{display:grid;grid-template-columns:1fr auto;align-items:center;gap:4px 12px;padding-block:6px}
+.axe-review b{color:#ffda90}
+.axe-review span{grid-column:1/-1}
+.paperbody .axe-review button:not(.primary){min-height:44px;padding:6px 12px;gap:6px;border-color:#cea463;color:#ffe5ac;background:#60421e7a}
+.paper.panel-axe{width:min(680px,96vw,300dvh - 732px)}
+.panel-axe header .back-link{min-height:44px}
+.panel-axe .paperbody{padding:0}
+.panel-axe .axe-field{position:relative;overflow:hidden;container-type:size;height:clamp(100px,100dvh - 244px,360px)}
+.axe-field canvas{position:absolute;width:100%;height:min(175cqh,620px);left:0;top:50%;transform:translateY(-54%)}
+.axe-field i{position:absolute;inset:auto 0 0;height:5px;transform-origin:left;background:linear-gradient(90deg,#b94123,#ffbe62);box-shadow:0 0 8px #94240b}
+.axe-note{text-align:center;font-size:17px;padding:12px 0;color:#ffdfaa}
+.axe-note.passed{color:#adf5d6}
+.axe-note.missed{color:#ffb79c}
+.axe-keys{display:grid;grid-template-columns:2fr 3fr;gap:12px;max-width:450px;margin:auto;padding:0 12px 8px}
+.panel-axe .axe-keys button{min-height:48px;padding:6px;letter-spacing:.05em}
+@media(max-width:500px),(max-height:445px){
+ .paper.panel-axe header{padding:4px 8px}
+ .paper.panel-axe header h2{font-size:17px;gap:6px;letter-spacing:.04em}
+ .paper.panel-axe{width:min(680px,96vw,300dvh - 570px)}
+ .panel-axe .axe-field{height:clamp(85px,100dvh - 192px,295px)}
+ .panel-axe .axe-note{font-size:14px;padding:9px 0}
+ .panel-axe .axe-keys{gap:8px;padding:0 6px 4px}
+ .panel-axe .axe-keys button{font-size:16px}
+ .panel-result .axe-review{padding:4px 7px;column-gap:5px}
+ .paperbody .axe-review button:not(.primary){padding:5px 7px;font-size:14px;gap:4px;letter-spacing:0}
+}
+@media(max-height:320px){
+ .paper.panel-axe header{padding-block:0}
+ .panel-axe .axe-note{padding:3px 0}
+ .panel-axe .axe-field{height:calc(100dvh - 153px)}
+ .paper.panel-axe{width:min(96vw,max(280px,300dvh - 456px))}
+ .panel-axe .axe-note{font-size:13px}
+ .panel-axe .axe-keys button{min-height:44px}
+}
+@media(max-width:355px){
+ .panel-result .axe-review{font-size:13px}
+ .axe-review button svg{display:none}
+ .panel-axe .axe-note{font-size:13px}
+}
+.panel-axe .axe-keys .lit{color:#daffef;border-color:#bcffdd;background:#1e584b;box-shadow:0 0 12px #73ffce6b,inset 0 0 0 2px #16332d}
+@media(max-height:290px){
+ .panel-result .paperbody:has(.axe-review){display:flex;flex-direction:column}
+ .panel-result .paperbody:has(.axe-review)>*{flex-shrink:0}
+ .panel-result .axe-review{order:-1;margin:3px 0 0}
+}

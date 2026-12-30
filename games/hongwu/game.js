@@ -256,7 +256,7 @@ function guidePage(i,touch,mission){
     ['Q','横扫、突斩、箭雨或护阵'],['E','击鼓，振奋七秒并治疗将士'],['R','服药，每战两瓶，演武一瓶'],
     ['1 – 4','切换在场武将'],['Tab / G','切换指挥，在指挥中集火'],['Esc','暂停或返回']
    ]),
-   section('淮右烽烟','游历和征战难度的首战，追击中还有一次短暂慢放。横扫后可看到命中数。第二波尽量留好绝技，等黑风寨主举斧蓄力，'+cast+'破招。'),
+   section('淮右烽烟','游历和征战难度的首战，追击中还有一次短暂慢放。横扫后可看到命中数。第二波尽量留好绝技，等黑风寨主举斧蓄力，'+cast+'破招。首胜前，沈砚中过裂地斧又败退，可从战报点「练一招」，单练破招或闪避，不计战绩。'),
    section('看清战场','拾取绿色药包回血。竖屏亲战时，点战场边缘的标记可追击画面外的敌人、攻城或回防粮车。切到指挥可看全场。'));
  case 1:
   return column('脚下见红，'+roll+'。青色箭头标出闪避落点。'+input('先拖动战场，再用另一指点闪避，可自行选方向。','按住方向键再按空格，可自行选方向。'),
@@ -1223,6 +1223,9 @@ function retreatAdvice(m,r){
  const heal=touch?'点药键':'按 R';
  const advice=[];
  if(m.id===1&&r.metBoss&&!r.intercepts&&!r.breaks)advice.push('在车旁'+(touch?'点亮起的青色绝技键':'按 Q')+'截箭，自己仍要闪避。');
+ else if(m.id===0&&r.axe?.hits)advice.push(r.axe.cooling?
+  '其中 '+r.axe.cooling+' 次横扫还在冷却。见红圈就'+(touch?'点闪避':'按空格闪避')+'。':
+  '等寨主举斧，'+(touch?'点亮起的横扫':'按 Q 横扫')+'破招。');
  else if(!r.breaks&&r.metBoss)advice.push(m.boss+'蓄力时，'+counter+'破招。');
  else if(r.breaks&&!r.followHits&&!r.issued)advice.push(r.distantOpening?
   '破招时首领离得远。青色「追击首领」亮起时，'+(touch?'点它':'按 F ')+'上前锁定，走位可取消。':followAdvice());
@@ -1346,12 +1349,128 @@ function battleGrowth({growth,treasure}){
   </div></div>`).join('')}
  </section>`
 }
+function lossReview(m,r){
+ if(r.win)return '';
+ const a=m.id===0&&r.axe,advice=retreatAdvice(m,r);
+ if(!a?.hits)return `<p class="battle-advice">${advice}</p>`;
+ return `<section class="battle-advice axe-review">
+  <div><b>裂地斧命中 ${a.hits} 次</b>　损失 ${Math.round(a.damage)} 气血</div>
+  ${btn('axe-drill',ic('sword',17)+'练一招')}
+  <span>${advice}</span></section>`
+}
+// Keep practice outside the campaign battle lifecycle. Returning reopens
+// the same settlement, without spending resources or granting rewards.
+let axeLesson=null;
+function openAxe(){
+ if(!campaignReport()||over.m.id!==0||over.r.win||!over.r.axe?.hits)return;
+ const from={action:'axe-drill',top:$('.paperbody').scrollTop,expanded:$('.muster').open};
+ const image=new Image(),touch=navigator.maxTouchPoints>0;
+ dialog('axe','裂地斧 · 练一招',`
+  <div class="axe-field"><canvas aria-label="沈砚与黑风寨主交手"></canvas><i></i></div>
+  <div class="axe-note" role="status"></div>
+  <div class="axe-keys">${btn('axe-switch','')}${btn('axe-go','','primary')}</div>`,false,'close','战报');
+ const canvas=$('.axe-field canvas'),meter=$('.axe-field i'),note=$('.axe-note');
+ const go=$('[data-a="axe-go"]'),swap=$('[data-a="axe-switch"]');
+ let b,render,roll,last,raf,phase,spent,after,speed;
+ function prepare(){
+  cancelAnimationFrame(raf);
+  b=Battle.axePractice(s,roll?'roll':'break',.7+Math.random()*.45);
+  render=battlefield(canvas,b,image);
+  go.classList.remove('lit')
+ }
+ function paint(dt=0){
+  render.draw(dt,b.artPreview());
+  const z=b.zones[0];
+  meter.style.transform='scaleX('+(z?z.ttl/z.max:0)+')'
+ }
+ function reset(dodge){
+  roll=dodge;phase='ready';speed=.5;
+  prepare();
+  note.className='axe-note';
+  note.textContent=roll?'横扫冷却中，见红圈就闪避。不计战绩。':'等红圈出现，用横扫破招。不计战绩。';
+  swap.textContent=roll?'改练横扫':'改练闪避';swap.disabled=false;
+  go.textContent='开始 · 半速';
+  paint()
+ }
+ function update(t){
+  const dt=Math.max(0,Math.min(.1,(t-last)/1000))*(phase==='live'?speed:1);last=t;
+  for(let left=dt;left>0;){
+   const step=Math.min(1/60,left);b.tick(step);left-=step
+  }
+  paint(dt);
+  if(phase==='wait'&&b.zones.length){
+   phase='live';go.classList.add('lit');
+   note.textContent=roll?'趁落斧前闪出红圈！':'趁寨主蓄力，横扫破招！'
+  }
+  if(phase==='live'&&!b.zones.length){
+   phase='result';after=.48;
+   const ok=roll?!b.report.axe.hits:b.report.breaks>0;
+   note.className='axe-note '+(ok?'passed':'missed');
+   note.textContent=ok?(roll?'闪避成功 · 裂地斧未命中':'破招成功 · 立刻追击，伤害提高 50%'):
+    '中斧掉了 '+Math.round(b.report.axe.damage)+' 气血。红圈一亮就出招。';
+   speed=ok?1:.5;
+   go.classList.remove('lit');
+   go.textContent=speed===1?'再练 · 原速':'再练 · 半速';
+   swap.disabled=false
+  }
+  if(phase==='result'&&(after-=dt)<=0)return;
+  raf=requestAnimationFrame(update)
+ }
+ function act(){
+  // A late tap on the swing must not immediately restart the drill.
+  if(phase==='result'&&after>.18)return;
+  if(phase==='wait'){
+   cancelAnimationFrame(raf);
+   phase='result';speed=.5;after=0;
+   note.className='axe-note missed';
+   note.textContent='出手早了 · 等红圈亮起再'+(roll?'闪避':'横扫');
+   swap.disabled=false;go.textContent='再练 · 半速';
+   return
+  }
+  if(phase==='live'){
+   if(!spent&&b.zones.length){
+    spent=true;b.action(roll?'Space':'KeyQ');
+    go.classList.remove('lit');
+    if(roll)note.textContent='已闪避 · 等寨主落斧';
+    paint()
+   }
+   return
+  }
+  if(phase==='result')prepare();
+  phase='wait';spent=false;swap.disabled=true;
+  go.focus({preventScroll:true});
+  go.textContent=roll?(touch?'闪避':'空格 · 闪避'):(touch?'横扫':'Q · 横扫');
+  note.className='axe-note';
+  note.textContent='寨主逼近 · 等红圈亮起再'+(roll?'闪避':'横扫');
+  last=performance.now();paint();raf=requestAnimationFrame(update)
+ }
+ function resize(){render.resize();paint()}
+ function resume(){last=performance.now()}
+ axeLesson={act,switchMode(){if(!swap.disabled)reset(!roll)},
+  key(k){
+   if(!swap.disabled)return false;
+   if(k===(roll?'Space':'KeyQ'))act();
+   else if(!spent)note.textContent=roll?'横扫还在冷却，见红圈按空格闪避。':'这次练横扫，见红圈按 Q。';
+   return true
+  },
+  end(){
+   cancelAnimationFrame(raf);image.onload=null;Fx.clear();
+   window.removeEventListener('resize',resize);
+   document.removeEventListener('visibilitychange',resume);
+   axeLesson=null;showResult(from)
+  }};
+ reset(!!over.r.axe.cooling);
+ image.onload=()=>paint();image.src=A(over.m.scene);
+ window.addEventListener('resize',resize);
+ document.addEventListener('visibilitychange',resume);
+ go.focus({preventScroll:true})
+}
 function showResult(from=null){
  const {m,r,conclusion:c}=over;
  if(m.duel){duelResult(m,r,c);return}
  const joined=newcomerIndex();
  dialog('result',m.name+' · 战报',`${battlePay(c,r.win)}
- ${!r.win?`<p class="battle-advice">${retreatAdvice(m,r)}</p>`:''}
+ ${lossReview(m,r)}
  <div class="battle-ledger"><div class="battle-officers">
  ${joined<0?'':btn('newcomer',face(joined)+'<span><b>武将来投 · '+s.heroes[joined].name+'</b><small>'+W.weapons[joined]+'　'+W.arts[joined].name+'</small></span><em><span>查看</span>列传</em>'+ic('right',15),'newcomer')}
  ${battleGrowth(c.rewards)}</div>
@@ -1368,7 +1487,7 @@ function showResult(from=null){
  if(reopening)book.open=true;
  if(from)body.scrollTop=from.top;
  const next=layer.querySelector('.actions .primary');
- const resume=from&&layer.querySelector(from.action==='newcomer'?'.newcomer':'.actions [data-a="study"]:not([hidden])');
+ const resume=from&&layer.querySelector(from.action==='axe-drill'?'[data-a="axe-drill"]':from.action==='newcomer'?'.newcomer':'.actions [data-a="study"]:not([hidden])');
  (resume||next)?.focus({preventScroll:true});
  book.ontoggle=()=>{
   if(reopening&&book.open){reopening=false;return}
@@ -2124,6 +2243,7 @@ function fight(m=W.missions[selected]){
   const beatHint=meetBoss||rescueBeat?(touch?'点「击鼓」':'按 E 击鼓')+
    (rescueBeat?' · 可治 '+wounded+' 人':preview?' · 留绝技破招':' · 迎战守将'):'';
   let advice=advance||helpCart?'':v.command?ordersHint(v,boss,count,formation,threat,guarded,exposed,backToArt,fire,saveBoth,alarm,restoreGuard,returnCover):dangerText||guardText||fireHelp||rescue||swordHelp||(waitHint?(waitMed?medHelp:'暂缓追击 · 仍可走位'):follow?follow:counter?counterText+(m.id===0&&teaching&&inDanger&&rollReady?(touch?' 或点闪避':' 或空格闪避'):''):
+    b.report.axe&&g.skin===0&&inDanger&&g.cd>nextHit&&!v.rollQueued?'横扫冷却 · '+evade:
     focusHelp?(inDanger&&!breakFirst?evade+' 或 ':'')+focusHelp:
     swapHelp?(inDanger?evade+' 或 ':'')+swapHelp:
     inDanger?(!rollReady?'躲开红区':leadRoll?evade+' · 带兵散开':touch?'点闪避 · 拖动战场选方向':'空格闪避 · 可按方向键'):
@@ -2279,6 +2399,7 @@ function fight(m=W.missions[selected]){
 }
 function dismiss(){
  if(!modal)return;
+ if(modal==='axe'){axeLesson.end();return}
  if(modal==='help'){closeGuide();return}
  if(modal==='result'&&over?.m.duel){map();arena();return}
  if(['decree','result','conflict'].includes(modal))return;
@@ -2341,6 +2462,9 @@ function send(action){
  case 'map':if(modal==='ending')leaveEnding();else map();break;
  case 'start':start();break;
  case 'close':dismiss();break;
+ case 'axe-drill':openAxe();break;
+ case 'axe-switch':axeLesson?.switchMode();break;
+ case 'axe-go':axeLesson?.act();break;
  case 'settings':settings();break;
  case 'full':if(document.fullscreenElement)document.exitFullscreen();else if(document.documentElement.requestFullscreen)document.documentElement.requestFullscreen().catch(()=>tip('当前浏览器不支持全屏'));else tip('当前浏览器不支持全屏');break;
  case 'sound':
@@ -2641,6 +2765,10 @@ document.addEventListener('keydown',e=>{
  unlock();const k=e.code;
  if(e.repeat&&(k==='Escape'||k==='Enter'||k==='NumpadEnter')){e.preventDefault();return}
  if(modal){
+  if(modal==='axe'&&(k==='KeyQ'||k==='Space'&&e.target.dataset?.a==='axe-go')){
+   if(e.repeat||axeLesson.key(k))e.preventDefault();
+   return
+  }
   if(modal==='help')guideKey(e);
   if(k==='Escape'){e.preventDefault();dismiss()}
   if(k==='Tab'){const tabbable=[...layer.querySelectorAll(modal==='help'?'button:not([tabindex="-1"]),#field-page':'button:not(:disabled),summary')].filter(el=>el.getClientRects().length);const first=tabbable[0],last=tabbable.at(-1);
