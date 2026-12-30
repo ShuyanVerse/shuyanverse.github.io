@@ -773,13 +773,47 @@ function renderLesson(){
  <div class="actions"><div class="lesson-quote" role="status"><strong>${name}</strong><small>${lost?'<em>'+lost+'</em> · ':''}<b>${balance}</b></small></div>
  ${btn('close','取消')}${btn('learn',price,'primary',allowed?'':'disabled')}</div>`)
 }
-function drillMeter(title,lv,toLv,xp,toXP,max,delta,detail,bonus=0){
- const up=toLv>lv;
+function drillStat(label,x,y){
+ return `<div><span>${label}</span><b>${x}${x===y?'':' → <em>'+y+'</em>'}</b></div>`
+}
+// Use the same rounding as the officer and sortie screens. The army always
+// follows the appointed commander, even when a different officer trains.
+function drillMeter(plan,army,done){
+ const {before:b,after:a,gain:g,bonus,morale}=plan;
+ const [lv,next,xp,end,max,delta]=army?
+  [b.armyLevel,a.armyLevel,b.armyXP,a.armyXP,100,g.practice]:
+  [b.level,a.level,b.xp,a.xp,90,g.art+g.guard];
+ const up=next>lv,ceiling=1+Math.floor(3*W.progressLimit/max);
+ const capped=lv>=ceiling,finishes=next>=ceiling;
+ const title=army?'军伍历练':'武将历练';
+ const grade=up?`${lv} → <em>${next} 级</em>`:`${lv} 级`;
+ const progress=capped?'等级已满':
+  `<span>当前 ${xp}/${max}</span><span>${finishes?'练后满级':delta?'练后 '+end+'/'+max:'差 '+(max-xp)+' 点升级'}</span>`;
+ const bar=capped?100:100*xp/max,advance=capped?0:100*Math.min(max-xp,delta)/max;
+ const detail=army?drillStat('士兵气血',Math.ceil(b.troopHp),Math.ceil(a.troopHp))+
+  drillStat('士兵攻击',b.troopDmg.toFixed(1),a.troopDmg.toFixed(1))+
+  drillStat('军心',morale,morale+g.morale):
+  drillStat('气血',b.hp,a.hp)+drillStat('攻击',b.power,a.power);
+ const practice=[g.art?'武艺 +'+g.art:'',g.guard?'守御 +'+g.guard:''].filter(Boolean);
  return `<section class="drill-meter${up?' rising':''}">
- <div><b>${title} <em>${delta?'+'+delta:'本次无增长'}</em>${bonus?` <small class="drill-bonus">含追赶 +${bonus}</small>`:''}</b><strong>${lv} 级${up?' → '+toLv+' 级':''}</strong></div>
- <div class="drill-bar" aria-hidden="true"><i style="width:${100*xp/max}%"></i><i style="width:${100*Math.min(max-xp,delta)/max}%"></i></div>
- <div><small>当前 ${xp}/${max} · 差 ${max-xp} 点</small><small>${up?'升级':'练'}后 ${toXP}/${max}</small></div>
- <div class="drill-detail">${detail}</div></section>`
+  <div class="drill-title"><b>${title}${delta?' <em>+'+delta+'</em>':''}</b><strong>${grade}</strong>
+   ${bonus&&!army?'<small class="drill-bonus">含追赶 +'+bonus+'</small>':''}</div>
+  ${done?'':`<div class="drill-bar" aria-hidden="true"><i style="width:${bar}%"></i>${advance?'<i style="width:'+advance+'%"></i>':''}</div>`}
+  <div class="drill-detail">${detail}
+  ${army?'':`<small class="drill-calc">${practice.map(v=>'<span>'+v+'</span>').join('')||'武艺、守御已满'}</small>`}</div>
+  ${done?'':`<small class="drill-progress">${progress}</small>`}
+ </section>`
+}
+function drillBlock(plan,done,hint){
+ const {cost,leader,full}=plan;
+ const caption=done?'本次实得':full?'当前战力':drillState.report?'再练预览':'操练预览';
+ const note=done?`已用 ${cost.silver} 银 · ${cost.food} 粮`:hint;
+ const large=plan.after.level>=10000||plan.after.armyLevel>=1000;
+ return `<section class="${done?'drill-outcome':'drill-preview'}${large?' long-values':''}"${done?' role="status"':''}>
+  <div class="drill-head"><b>${done?ic('check',17):''}${caption}</b><span>${note}</span></div>
+  <div class="drill-values">${drillMeter(plan,false,done)+drillMeter(plan,true,done)}</div>
+  ${done&&leader!==s.active?'<small>操练时由'+W.heroNames[leader]+'领军</small>':''}
+ </section>`
 }
 function drillGoal(h,after,study){
  if(study)return '现可免费'+study;
@@ -788,42 +822,41 @@ function drillGoal(h,after,study){
  if(after.level<4)return '进阶需 4 级、2 胜';
  return h.wins<2?'进阶还需 '+(2-h.wins)+' 胜':'练后可选进阶'
 }
+function drillQuote({cost,affordable,full}){
+ const lack=[s.silver<cost.silver?(cost.silver-s.silver)+' 银':'',s.food<cost.food?(cost.food-s.food)+' 粮':''].filter(Boolean);
+ const funds=(icon,label,value,fee)=>`<span>${ic(icon,16)}${label} <b>${value}${affordable?' → <em>'+(value-fee)+'</em>':''}</b></span>`;
+ const large=s.silver>9999||s.food>9999;
+ return `<div class="drill-funds${large?' long-funds':''}">
+  ${drillState.report&&affordable?'<i>再练</i>':''}${funds('coin','银两',s.silver,cost.silver)+funds('food','粮草',s.food,cost.food)}
+  ${!full&&lack.length?'<small class="drill-short">还差 '+lack.join('、')+'，可重访旧战场补给</small>':''}</div>`
+}
 function drill(){
- const {index:i,report}=drillState,h=s.heroes[i],plan=W.trainingPlan(s,i);
- const {before:b,after:a,cost,gain,affordable,bonus,full}=plan;
- const study=studyLabel(h),hint=drillGoal(h,a,study);
+ const {index:i,report}=drillState,h=s.heroes[i];
+ const plan={...W.trainingPlan(s,i),leader:s.active,morale:s.morale};
+ const {after,cost,affordable,full}=plan;
+ const study=studyLabel(h),hint=drillGoal(h,after,study);
  const leveled=report&&report.after.level>report.before.level;
  const armyUp=report&&report.after.armyLevel>report.before.armyLevel;
- const heading=h.name+' · '+(leveled?'升至 '+b.level+' 级':armyUp?'军伍升至 '+b.armyLevel+' 级':report?'操练完成':'武将操练');
- const lack=[s.silver<cost.silver?(cost.silver-s.silver)+' 银':'',s.food<cost.food?(cost.food-s.food)+' 粮':''].filter(Boolean).join('、');
- const diff=(label,x,y)=>`<span>${label} ${x}${x===y?'':' → <em>'+y+'</em>'}</span>`;
+ const heading=h.name+' · '+(leveled?'武将升级':armyUp?'军伍升级':report?'操练完成':'武将操练');
  const roster=s.heroes.map((hero,j)=>{
   if(!hero.open)return '';
   const p=j===i?plan:W.trainingPlan(s,j),up=p.after.level>p.before.level;
   return btn('trainee:'+j,face(j)+`<span>${hero.name}<small>${p.before.level} 级${up&&p.affordable?' <em>可升级</em>':''}</small></span>`,i===j?'selected':'','aria-pressed="'+(i===j)+'"')
  }).join('');
+ const banner=`<div class="drill-portrait">${face(i)}</div>
+  <small class="drill-role">${W.weapons[i]} · ${W.arts[i].name}</small>
+  <span class="drill-command">主将 ${s.heroes[s.active].name}<small>操练不换将</small></span>`;
  dialog('drill',heading,`
- <div class="between drill-stock">${res()}<small>主将 ${s.heroes[s.active].name} · 操练不换将</small></div>
  <div class="drill-list" role="group" aria-label="选择操练武将">${roster}</div>
- <div class="drill-view">
- <div class="idpic">${face(i)}<div><b>${h.name}</b><small>${W.weapons[i]} · ${W.arts[i].name}</small></div></div>
- <div class="drill-values">
- <div class="between drill-head"><b>${report?'下次预览':'操练预览'}</b><span>${hint}</span></div>
- ${drillMeter('武将历练',b.level,a.level,b.xp,a.xp,90,gain.art+gain.guard,
-    diff('气血',b.hp,a.hp)+diff('攻击',b.power,a.power),bonus)}
- ${drillMeter('军伍历练',b.armyLevel,a.armyLevel,b.armyXP,a.armyXP,100,gain.practice,
-    diff('士兵气血',Math.ceil(b.troopHp),Math.ceil(a.troopHp))+diff('军心',s.morale,s.morale+gain.morale))}
- </div></div>
- <div class="drill-calc">武艺 +${gain.art} ${bonus?' <em>含追赶 +'+bonus+'</em>':''}　守御 +${gain.guard}${s.morale===100?'　军心已满':''}</div>
+ ${report?drillBlock(report,true):''}
+ ${drillBlock(plan,false,hint)}
  <div class="actions">
- <div class="drill-receipt" role="status">${report?
-  `<b>已得</b> <span>历练 +${report.gain.art+report.gain.guard}</span> · <span>军伍 ${armyUp?'升至 '+b.armyLevel+' 级':'+'+report.gain.practice}</span>${report.gain.morale?' · <span>军心 +'+report.gain.morale+'</span>':''}`:
-  affordable?'练后余 '+(s.silver-cost.silver)+' 银 · '+(s.food-cost.food)+' 粮':''}
- ${lack&&!full?`<small class="drill-short">还差 ${lack}，可重访旧战场补给</small>`:''}</div>
+ ${drillQuote(plan)}
  ${btn('inspect',study||'武将列传',study?'learn':'')}
  ${btn('train',full?'已达操练上限':(report?'再练':'操练')+' · '+cost.silver+' 银 '+cost.food+' 粮','primary',affordable?'':'disabled')}
- </div>`);
- if(report)layer.firstElementChild.classList.add('trained')
+ </div>`,false,'close','',banner);
+ if(report)layer.firstElementChild.classList.add('trained');
+ $('.paperbody').scrollTop=0
 }
 function openStudy(i){
  const target=s.heroes[i].path<0?'.choices button':'.advanced button';
@@ -2345,7 +2378,7 @@ function send(action){
    if(modal==='drill'){
     const plan=W.trainingPlan(s,drillState.index);
     if(!plan?.affordable)break;
-    drillState.report=plan;
+    drillState.report={...plan,leader:s.active,morale:s.morale};
     W.manage(s,a,drillState.index);persist();drill();
     sound(plan.after.level>plan.before.level||plan.after.armyLevel>plan.before.armyLevel?'level':'coin');break
    }
