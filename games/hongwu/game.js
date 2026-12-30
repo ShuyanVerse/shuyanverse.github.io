@@ -543,12 +543,43 @@ function decree(){
   <div class="decisions${longStats?' large-stats':''}">${plans.map(choice).join('')}</div>
   <small class="edict-shared">${ic('signet',16)}${rule?(plans.some(p=>p.disabled)?'议事后':'两策均得')+'内政 +'+rule:'内政已满'}${after.lordLevel>before.lordLevel?'，主公升至 '+after.lordLevel+' 级':''}</small>`,true,'','',banner)
 }
+function experienceBar({xp,gap},old=0){
+ const fraction=gap?100/(xp+gap):0;
+ return `<span class="merit-bar" aria-hidden="true"><i style="width:${gap?xp*fraction:100}%"><i style="width:${gap&&xp?100*old/xp:0}%"></i></i></span>`
+}
+function lordService({kind,n,gain,cost}){
+ const name=kind==='recruit'?'招募乡勇':kind==='feast'?'犒赏将士':'兴建'+['屯田','商铺','校场'][n];
+ const {after}=W.campPlan(s,kind,n);
+ const effect=kind==='feast'?'含军心加成，士兵攻击可达 '+after.dmg:'士兵攻击可达 '+after.dmg;
+ return btn('lordCamp',`<span><b>${name}可升级</b><small>${kind==='recruit'?'统御':'内政'} +${gain}　需 ${price(cost)}</small><small>${effect}</small></span><em>前往军营 ${ic('right',15)}</em>`,'lord-route')
+}
 function lord(){
- dialog('lord','主公志',`<div class="sovereign"><div><small>${W.ranks[s.chapter]}　·　${W.lordLevel(s)} 级</small><h3>朱元璋</h3><span>濠州钟离人，初名重八</span></div></div>
- <div class="stats">${[['内政',s.lord.rule],['统御',s.lord.command],['谋略',s.lord.wit],['威望',s.renown]].map(([k,n])=>`<span>${k}<b>${n}</b></span>`).join('')}</div>
- <p>治军、理政、明断军情皆能积累历练。主公每升一级，全军攻击随之提升。威望越高，军令越有分量。</p>
- <div class="ladder">${W.ranks.map((n,i)=>`<span class="${s.chapter===i?'on':''}">${n}</span>`).join('')}</div><p class="dim">演义中的身份进阶。${s.chapter<5?'下一战 · '+W.missions[s.chapter].name:'已平定江南，可返回应天登基。'}</p>
-`,true)
+ const {now,next,service}=W.lordPlan(s),{lord:l}=now;
+ const title=s.chapter<5?'赢下「'+W.missions[s.chapter].name+'」晋为'+W.ranks[s.chapter+1]:'已平定江南，可返回应天登基';
+ const sources=[['内政',l.rule,'议事、营建、犒赏'],['统御',l.command,'招兵、军令、固守'],['谋略',l.wit,'断案、闪避、破招']];
+ dialog('lord','主公志',`<div class="sovereign"><div><small>${W.ranks[s.chapter]}　·　${l.level} 级</small><h3>朱元璋</h3><span>濠州钟离人，初名重八</span></div></div>
+ <section class="lord-merit">
+  <div><b>主公历练 ${l.gap?l.xp+' / 55':''}</b><strong>${l.gap?'再得 '+l.gap+' 点升级':'已满级'}</strong></div>
+  ${experienceBar(l)}
+  <div><span>${W.heroNames[now.leader]}领军 · 士兵攻击</span><b>${now.dmg}${next?' → <strong>'+next+'</strong>':''}</b></div>
+  <small>${next?'仅预估主公升级的效果。':''}武将攻击不受影响。</small>
+ </section>
+ ${service?lordService(service):''}
+ <div class="lord-sources">${sources.map(([k,v,how])=>`<div><b>${k}　${v}</b><span>${how}</span></div>`).join('')}</div>
+ <p class="lord-rule">三项每满 55 点升一级。威望 ${s.renown} 另计，可减少抗命。</p>
+ <div class="ladder">${W.ranks.map((n,i)=>`<span class="${s.chapter===i?'on':''}">${n}</span>`).join('')}</div>
+ <p class="lord-rank">${title}</p>`,true)
+}
+function visitLordCamp(){
+ if(modal!=='lord'||view!=='map')return;
+ const service=W.lordPlan(s).service;
+ if(!service)return;
+ const {kind,n}=service;
+ camp();
+ const target=layer.querySelector('[data-a="'+kind+(kind==='build'?':'+n:'')+'"]');
+ target.classList.add('lord-target');
+ target.focus({preventScroll:true});
+ target.scrollIntoView({block:'center'})
 }
 // Browsing or training a hero must not change which general leads the next fight.
 let profile=0,drillState=null,parentCamp=null;
@@ -624,7 +655,7 @@ function rewardGear(){
  const item=prize.index,owner=s.heroes.findIndex(h=>h.open&&h.gear===item);
  const plan=W.gearPlan(s,owner<0?s.active:owner,item,campMission());
  if(!plan)return;
- gearDraft={plan,from:{action:'rewardGear',top:$('.paperbody').scrollTop,expanded:$('.muster').open}};
+ gearDraft={plan,from:{action:'rewardGear',...reportPosition()}};
  renderGear()
 }
 function chooseWearer(who){
@@ -1065,7 +1096,7 @@ function payCamp(k,n,confirm=false){
  const receipt=k==='recruit'?'在册 +'+(after.before-before.before)+' · '+change:
   k==='build'?msg+' · '+s.holdings[n]+' 级':k==='feast'?'军心升至 '+s.morale:'粮草 +35';
  const notice=$(k==='build'?'.camp-built':'.camp-bought');
- notice.textContent=receipt;
+ notice.textContent=receipt+(after.lordLevel>before.lordLevel?' · 主公升至 '+after.lordLevel+' 级':'');
  layer.querySelector('[data-a="'+k+(k==='build'?':'+n:'')+'"]')?.classList.add('just-paid')
 }
 // Visiting a file is local UI state. Only a paid report or a ruling changes
@@ -1449,8 +1480,41 @@ function battlePay(c,win){
   <span>${ic('coin')}${silver?'银两 +'+silver:'银两已满'}</span><span>${ic('food')}${food?'粮草 +'+food:'粮草已满'}</span>
  </div>
  <div class="battle-honors"><strong>${ic(treasure?'signet':c.advanced?'crown':'flag',19)}${honor}</strong>
-  ${promoted?'<span>'+promoted+' 人升级</span>':''}${awakened?'<span>觉醒 '+awakened+' 项</span>':''}
+  ${promoted?'<span>武将 '+promoted+' 人升级</span>':''}${awakened?'<span>觉醒 '+awakened+' 项</span>':''}
  </div>`
+}
+function fieldReport({before,after}){
+ const rows=[['lord','主公','crown',[['command','统御'],['wit','谋略']]],
+             ['army','军伍','team',[['practice','操练'],['attack','攻坚'],['hold','守备']]]];
+ const meters=rows.map(([k,name,glyph,stats])=>{
+  const a=before[k],b=after[k],up=b.level>a.level;
+  const gain=stats.reduce((v,[stat])=>v+b[stat]-a[stat],0);
+  const level=(up?a.level+' → ':'')+b.level+' 级';
+  return `<span class="merit-line${up?' promoted':''}">
+   <b>${ic(glyph,16)}${name}</b><strong>${level}</strong>
+   <span>历练 +${gain}</span><span>${b.gap?'还差 '+b.gap+' 点':'已满级'}</span>
+   ${experienceBar(b,up?0:a.xp)}
+  </span>`
+ }).join('');
+ const details=rows.map(([k,name,,stats])=>{
+  const {xp,gap}=after[k];
+  const gains=stats.map(([stat,label])=>{
+   return compareStat(label,before[k][stat],after[k][stat])
+  }).join('');
+  return `<div class="merit-totals"><b>${name}　${gap?xp+' / '+(xp+gap):'已满级'}</b>${gains}</div>`
+ }).join('');
+ const long=after.army.level>=100||after.lord.level>=100;
+ return `<details class="field-gains${long?' long-levels':''}">
+  <summary><span class="merit-head">主公与军伍<em>历练明细 ${ic('right',14)}</em></span>${meters}</summary>
+  <div class="merit-detail">
+   ${details}
+   <small>主公升级增加士兵攻击，军伍升级还增加士兵气血。破招、闪避所得已计入谋略。</small>
+   <b>${W.heroNames[after.leader]}领军 · 本战结算时</b>
+   <div>${compareStat('士兵气血',before.hp,after.hp)}${compareStat('士兵攻击',before.dmg,after.dmg)}</div>
+   <div>${compareStat('军心',before.morale,after.morale)}${compareStat('威望',before.renown,after.renown)}</div>
+   <small>已计入主将统军、流派、奇珍和军心。战后另行整备的变化不计入本表。</small>
+  </div>
+ </details>`
 }
 function rewardButton({index,wearer}){
  const [name,,effect]=W.gear[index],now=s.heroes.findIndex(h=>h.gear===index);
@@ -1503,7 +1567,7 @@ function combatClock(b){
 let axeLesson=null;
 function openAxe(){
  if(!campaignReport()||over.m.id!==0||over.r.win||!over.r.axe?.hits)return;
- const from={action:'axe-drill',top:$('.paperbody').scrollTop,expanded:$('.muster').open};
+ const from={action:'axe-drill',...reportPosition()};
  const image=new Image(),touch=navigator.maxTouchPoints>0;
  dialog('axe','裂地斧 · 练一招',`
   <div class="axe-field"><canvas aria-label="沈砚与黑风寨主交手"></canvas><i></i></div>
@@ -1605,6 +1669,9 @@ function openAxe(){
  document.addEventListener('visibilitychange',resume);
  go.focus({preventScroll:true})
 }
+function reportPosition(){
+ return {top:$('.paperbody').scrollTop,expanded:$('.muster').open,fieldOpen:!!$('.field-gains')?.open}
+}
 function showResult(from=null){
  const {m,r,conclusion:c}=over;
  if(m.duel){duelResult(m,r,c);return}
@@ -1613,7 +1680,8 @@ function showResult(from=null){
  ${lossReview(m,r)}
  <div class="battle-ledger"><div class="battle-officers">
  ${joined<0?'':btn('newcomer',face(joined)+'<span><b>武将来投 · '+s.heroes[joined].name+'</b><small>'+W.weapons[joined]+'　'+W.arts[joined].name+'</small></span><em><span>查看</span>列传</em>'+ic('right',15),'newcomer')}
- ${battleGrowth(c.rewards)}</div>
+ ${battleGrowth(c.rewards)}
+ ${c.rewards.field?fieldReport(c.rewards.field):''}</div>
  <section class="battle-review"><h4>战场纪要</h4>
  ${musterReport(m,r,c.roster)}
  ${c.advanced?`<p>${s.chapter===5?'班师应天，准备登基。':'密报阁收到一封新的军情。'}</p>`:''}
@@ -1622,7 +1690,16 @@ function showResult(from=null){
  <div class="reward">${c.rewards.tactics.map(([k,d])=>`<div class="between"><b>${k}</b><span>${d}</span></div>`).join('')}</div>
  </section></div>
  <div class="actions">${studyButton()}${!r.win?btn('map','返回舆图')+btn('fight','再战','primary'):btn(c.advanced&&s.chapter===5?'ending':'map',c.advanced&&s.chapter===5?'应天登基':c.advanced?'军帐议事':'返回舆图','primary')}</div>`,false,'','',battleBanner(m,r))
- const book=$('.muster'),body=$('.paperbody');
+ const book=$('.muster'),body=$('.paperbody'),field=$('.field-gains');
+ if(field){
+  let restoring=!!from?.fieldOpen;
+  if(restoring)field.open=true;
+  field.ontoggle=()=>{
+   if(restoring||!field.open){restoring=false;return}
+   const bounds=field.getBoundingClientRect(),panel=body.getBoundingClientRect();
+   body.scrollTop+=Math.min(bounds.top-panel.top-6,Math.max(0,bounds.bottom-panel.bottom+6))
+  }
+ }
  let reopening=!!from?.expanded;
  if(reopening)book.open=true;
  if(from)body.scrollTop=from.top;
@@ -2872,12 +2949,13 @@ function send(action){
  case 'newcomer':case 'study':{
   const recruit=a==='newcomer',i=recruit?newcomerIndex():studyIndex();
   if(i<0||!(modal==='result'||!recruit&&modal==='mission'))break;
-  if(modal==='result')returnToBattlePlan={result:true,action:a,top:$('.paperbody').scrollTop,expanded:$('.muster').open};
+  if(modal==='result')returnToBattlePlan={result:true,action:a,...reportPosition()};
   if(recruit)heroes(i);else openStudy(i);
   break
  }
  case 'logs':logs();break;
  case 'lord':lord();break;
+ case 'lordCamp':visitLordCamp();break;
  case 'camp':camp();break;
  case 'recruit':case 'feast':case 'trade':case 'build':payCamp(a,n);break;
  case 'confirmHire':payCamp('recruit',0,true);break;
@@ -3062,7 +3140,7 @@ document.addEventListener('click',e=>{
  // the very same fingertip. Only guard the newly opened panel at this spot.
  const homeTransition=homePanel!==(view==='title'?modal:null);
  const reportTransition=!match&&fromReport!==campaignReport();
- const officerTap=changedOfficerPanel(previous)||el.dataset.a.startsWith('appoint:')||el.dataset.a==='train'||
+ const officerTap=changedOfficerPanel(previous)||previous==='lord'||modal==='lord'||el.dataset.a.startsWith('appoint:')||el.dataset.a==='train'||
   (modal==='lesson'||modal==='gear')&&previous===modal&&panelBefore!==layer.firstElementChild;
  panelTap=e.detail>0&&(officerTap||homeTransition||reportTransition||fromEnding||modal==='ending'||fromCouncil||modal==='decree'||
   !fromMission&&modal==='mission'||modal==='load'||fromGear&&modal==='heroes'||!fromGear&&modal==='gear')?
@@ -3080,6 +3158,12 @@ document.addEventListener('keydown',e=>{
    return
   }
   if(modal==='help')guideKey(e);
+  if((modal==='lord'||campaignReport())&&(k==='PageDown'||k==='PageUp')){
+   e.preventDefault();
+   const panel=$('.paperbody');
+   panel.scrollTop+=(k==='PageDown'?1:-1)*Math.max(30,panel.clientHeight-28);
+   return
+  }
   if(k==='Escape'){e.preventDefault();dismiss()}
   if(k==='Tab'){const tabbable=[...layer.querySelectorAll(modal==='help'?'button:not([tabindex="-1"]),#field-page':'button:not(:disabled),summary')].filter(el=>el.getClientRects().length);const first=tabbable[0],last=tabbable.at(-1);
    const beyond=modal==='intel'&&last&&(last.compareDocumentPosition(document.activeElement)&Node.DOCUMENT_POSITION_FOLLOWING);

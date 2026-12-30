@@ -50,7 +50,8 @@ const missions=[
 const unlocks=[0,1,2,3,4,0,2,3];
 const practiceTotal=h=>h.art+h.guard+h.lead;
 const level=h=>1+Math.floor(practiceTotal(h)/90);
-const lordLevel=s=>1+Math.floor((s.lord.rule+s.lord.wit+s.lord.command)/55);
+const lordTotal=s=>s.lord.rule+s.lord.wit+s.lord.command;
+const lordLevel=s=>1+Math.floor(lordTotal(s)/55);
 const armyTotal=s=>s.army.practice+s.army.attack+s.army.hold;
 const armyLevel=s=>1+Math.floor(armyTotal(s)/100);
 function init(){
@@ -278,8 +279,8 @@ function stats(s,i){
 }
 // For comparison we can also show a locked technique at the hero's current
 // level and equipment. Battles always go through stats() and its unlock check.
-function studyStats(s,i,sp,branch=-1){
- const h=s.heroes[i],lv=level(h),a=armyLevel(s),l=lordLevel(s),gear=h.gear;
+function studyStats(s,i,sp,branch=-1,l=lordLevel(s)){
+ const h=s.heroes[i],lv=level(h),a=armyLevel(s),gear=h.gear;
  const skill=sp>=0&&branch>=0?sp*2+branch:-1;
  const rad=skill===3?258:sp===1?216:176;
  const reach=i===1?285:i===2?510:rad;
@@ -340,8 +341,42 @@ function strength(s,m){
  return {...roster,officer:hold?.name||'',caseId:hold?.id??null,
   armyLevel:armyLevel(s),lordLevel:lordLevel(s),hp:Math.ceil(unit.troopHp),dmg:unit.troopDmg.toFixed(1)}
 }
+// Same leader, equipment and morale as the campaign, at the instant of settlement.
+// Keep only numbers and display values, so later training cannot rewrite a report.
+function fieldProgress(s){
+ const unit=stats(s,s.active);
+ function meter(values,total,level,step){
+  const xp=total%step, gap=total+step-xp<=3*progressLimit?step-xp:0;
+  return {...values,level,xp,gap}
+ }
+ return {leader:s.active,hp:Math.ceil(unit.troopHp),dmg:unit.troopDmg.toFixed(1),
+  morale:s.morale,renown:s.renown,
+  lord:meter(s.lord,lordTotal(s),lordLevel(s),55),
+  army:meter(s.army,armyTotal(s),armyLevel(s),100)}
+}
+// Forecast just the contribution of one lord level. The optional camp
+// shortcut only points to an affordable service that actually reaches it.
+function lordPlan(s){
+ const now=fieldProgress(s),h=s.heroes[s.active],{gap,level}=now.lord;
+ const next=gap?studyStats(s,s.active,h.path,canStudy(h)?h.branch:-1,level+1).troopDmg.toFixed(1):null;
+ const plan={now,next,service:null};
+ if(!gap||gap>12)return plan;
+ const builds=[0,1,2].sort((i,j)=>s.holdings[i]-s.holdings[j]);
+ for(const [kind,n] of [['feast',0],['recruit',0],...builds.map(i=>['build',i])]){
+  const order=campOrder(s,kind,n);
+  if(order.full||order.silver>s.silver||order.food>s.food)continue;
+  const copy={...s,lord:{...s.lord},holdings:s.holdings.slice()};
+  order.apply(copy);
+  if(lordLevel(copy)>level){
+   plan.service={kind,n,gain:lordTotal(copy)-lordTotal(s),cost:{silver:order.silver,food:order.food}};
+   break
+  }
+ }
+ return plan
+}
 function settle(s,m,r){
  if(m.duel)return {duel:true,record:scoreDuel(s,m,r)};
+ const before=fieldProgress(s);
  // Take the muster before promotion can change the number of troops withheld.
  const roster=deployment(s,m),beforeTroops=roster.before;
  let recruits=0;
@@ -400,7 +435,8 @@ function settle(s,m,r){
  if(r.losses||advanced)report('归营兵员',beforeTroops+' → '+s.troops+' 人'+(recruits?'　新募 '+recruits+' 人':advanced?'　已满编':''));
  const lost=beforeTroops+recruits-s.troops;
  Object.assign(roster,{losses:r.losses,lost,returned:r.losses-lost,recruits,after:s.troops});
+ rewards.field={before,after:fieldProgress(s)};
  return {rows,advanced,newcomers,roster,rewards}
 }
-return {progressLimit,duel,duelStats,duelOrder,validDuels,arts,tactics,branches,canStudy,deploy,deployment,strength,missions,heroNames,traits,kinds,weapons,ranks,campNames,deeds,styles,gear,level,lordLevel,armyLevel,init,log,norm,manage,gearPlan,campPlan,studyPlan,studyImpact,study,studyStats,trainingPlan,stats,settle,unlocks,decrees,decreeOptions,decreePreview,choose,clamp};
+return {progressLimit,fieldProgress,lordPlan,duel,duelStats,duelOrder,validDuels,arts,tactics,branches,canStudy,deploy,deployment,strength,missions,heroNames,traits,kinds,weapons,ranks,campNames,deeds,styles,gear,level,lordLevel,armyLevel,init,log,norm,manage,gearPlan,campPlan,studyPlan,studyImpact,study,studyStats,trainingPlan,stats,settle,unlocks,decrees,decreeOptions,decreePreview,choose,clamp};
 })();
