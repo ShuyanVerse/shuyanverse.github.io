@@ -40,7 +40,7 @@ function lastMatch(data){
 }
 function loadSave(str){
  const o=JSON.parse(str);if(!o||o.version!==1||!Number.isInteger(o.chapter)||o.chapter<0||o.chapter>5||!Array.isArray(o.heroes)||o.heroes.length!==4||o.heroes.some((h,i)=>h.name!==W.heroNames[i]||h.kind!==W.kinds[i]||h.open!==(i<=o.chapter)||![-1,0,1,2].includes(h.path)||![-1,0,1,2].includes(h.gear)||!Array.isArray(h.feats))||!o.heroes[o.active]?.open||!Array.isArray(o.wins)||o.wins.length!==8||o.intel?.cases?.length!==o.chapter+1||!Array.isArray(o.decrees)||!Array.isArray(o.logs)||!Array.isArray(o.holdings)||!o.army||!o.lord||!Number.isInteger(o.troops)||o.troops<3||o.troops>18)throw Error('存档格式不符');
- const num=(n,max=1e8)=>Number.isInteger(n)&&n>=0&&n<=max;
+ const num=(n,max=W.progressLimit)=>Number.isInteger(n)&&n>=0&&n<=max;
  const valid=(a,length,check)=>Array.isArray(a)&&a.length===length&&a.every(check);
  if(o.duels!==undefined&&!W.validDuels(o.duels))throw Error('演武战绩格式不符');
  if(o.lastDuel!==undefined&&!lastMatch(o))delete o.lastDuel;
@@ -57,20 +57,43 @@ function loadSave(str){
  for(const h of o.heroes)h.branch??=-1;
  W.norm(o);Intel.render(o);return o
 }
+// Old builds could award more than the v1 reader accepted. Only offer a
+// repair for known counters on this device. Imported files always use the
+// strict reader. The original string stays on disk until explicit consent.
+function repairOffer(raw){
+ try{
+  const o=JSON.parse(raw),changes=[];
+  function cap(obj,k,label,limit=W.progressLimit){
+   const n=obj[k];
+   if(Number.isInteger(n)&&n>limit&&n<=4294967295){
+    changes.push({label,from:n,to:limit});obj[k]=limit
+   }
+  }
+  for(const [k,label] of Object.entries({silver:'银两',food:'粮草',time:'征战时间',orders:'下令次数',defeats:'战败次数'}))cap(o,k,label);
+  for(const [k,label] of Object.entries({rule:'内政',wit:'谋略',command:'统御'}))cap(o.lord,k,label);
+  for(const [k,label] of Object.entries({attack:'攻坚',hold:'守备',practice:'军伍历练'}))cap(o.army,k,label);
+  W.missions.forEach((m,i)=>cap(o.wins,i,m.name+'胜场'));
+  W.heroNames.forEach((name,i)=>{
+   for(const [k,label] of Object.entries({art:'武艺',lead:'统军',guard:'守御',wins:'胜场'}))cap(o.heroes[i],k,name+label);
+   if(i)cap(o.intel.officers[i],'power',name+'兵权',10)
+  });
+  return changes.length?{data:loadSave(JSON.stringify(o)),changes}:null
+ }catch{return null}
+}
 // Keep the exact string we read. Normalising a v1 save can add fields.
 const backupKey=key+'.backup';
-let baseline=null,damaged=false;
+let baseline=null,damaged=false,repair=null;
 function readCampaign(){
  try{const b=localStorage.getItem(key);
-  baseline=b;
+  baseline=b;repair=null;
   try{s=b===null?null:loadSave(b);damaged=false}
-  catch{s=null;damaged=true}
+  catch{s=null;damaged=true;repair=repairOffer(b)}
   storageFail='';
   return true
  }catch{storageFail='unavailable';return false}
 }
-function backup(){
- try{const raw=localStorage.getItem(backupKey);return raw&&loadSave(raw)}catch{return null}
+function backup(raw){
+ try{if(raw===undefined)raw=localStorage.getItem(backupKey);return raw&&loadSave(raw)}catch{return null}
 }
 readCampaign();
 try{const p=JSON.parse(localStorage.getItem(key+'.settings'));if(p&&[0,1,2].includes(p.diff))prefs=p}catch{}
@@ -90,8 +113,14 @@ function save(replacing=false){
   if(current!==baseline){storageFail='changed';return false}
   if(damaged&&!replacing){storageFail='damaged';return false}
   if(next!==current){
+   // Never rotate a valid backup or replace the last good campaign with
+   // data that cannot survive a reload.
+   try{loadSave(next)}catch{storageFail='invalid';return false}
    const rotate=replacing&&current!==null&&!damaged;
    const prior=rotate?localStorage.getItem(backupKey):null;
+   if(replacing&&pending&&pendingBackup!==undefined&&localStorage.getItem(backupKey)!==pendingBackup){
+    storageFail='changed';return false
+   }
    if(rotate)localStorage.setItem(backupKey,current);
    try{localStorage.setItem(key,next)}
    catch(e){
@@ -103,12 +132,13 @@ function save(replacing=false){
    }
    baseline=next
   }
-  damaged=false;storageFail='';return true
+  repair=null;damaged=false;storageFail='';return true
  }catch{storageFail='unavailable';return false}
 }
 function persist(){
  if(!save()){
   if(storageFail==='changed')setTimeout(conflict,0);
+  else if(storageFail==='invalid')setTimeout(()=>tip('本次进度异常，已保留上次存档'),0);
   else setTimeout(()=>tip('本页未能自动保存，请在设置中导出存档'),0)
  }
 }
@@ -127,10 +157,10 @@ function title(){
  clearBattle();hide();view='title';music();
  app.innerHTML=`<section class="cover scene"><div class="coverhead"><div class="imprint"><span>明</span>山河志</div>${tools()}</div>
  <div class="lockup"><h1 aria-label="洪武">洪<span>武</span>${seal('开国')}</h1><div class="sub">从布衣到帝王</div></div>
- <nav class="menu">${btn(s?'map':'start',ic('sword',25)+(s?'继续征程':'开启征程')+ic('right',21),'brush') }
- ${s?btn('start',ic('flag')+'另启新局','simple'):backup()?btn('backup',ic('back')+'找回备份','simple'):''}
+ <nav class="menu">${btn(s?'map':repair?'repair':'start',ic(repair?'save':'sword',25)+(s?'继续征程':repair?'修复进度':'开启征程')+ic('right',21),'brush') }
+ ${s||repair?btn('start',ic('flag')+'另启新局','simple'):backup()?btn('backup',ic('back')+'找回备份','simple'):''}
  ${btn('help',ic('book')+'征战指南','simple')+btn('settings',ic('tune')+'游戏设置','simple')}</nav>
- <div class="coverfoot"><span>${s?'当前进度　'+W.ranks[s.chapter]+' · '+stages[s.chapter]:damaged?'存档异常　·　可在设置中恢复':'至正十二年　·　濠州'}</span><span>洪武纪　壹</span></div>
+ <div class="coverfoot"><span>${s?'当前进度　'+W.ranks[s.chapter]+' · '+stages[s.chapter]:repair?'旧档数值超限　·　可修复':damaged?'存档异常　·　可在设置中恢复':'至正十二年　·　濠州'}</span><span>洪武纪　壹</span></div>
  <div class="leaves" aria-hidden="true">${Array.from({length:14},(_,i)=>`<i style="--i:${i};--x:${(i*37)%98}%;--s:${8+i%7}s"></i>`).join('')}</div></section>`
 }
 function hide(){inquiry=null;lesson=null;gearDraft=null;modal='';layer.hidden=true;layer.innerHTML='';app.inert=false;if(lastFocus?.isConnected)lastFocus.focus({preventScroll:true});lastFocus=null;match?.resetInput?.()}
@@ -160,7 +190,7 @@ function start(diff=prefs.diff){
  newDifficulty=diff;
  dialog('start','烽火初起',`<div class="beginpic"></div><div class="eyebrow">元末　·　濠州钟离</div><h3>一介布衣，如何能坐天下？</h3><p>放过牛，做过游方僧，朱重八如今要去投军。临行前，村外火起。你将替他调兵用将，先接管乡勇沈砚，带回这批救命粮。</p><div class="pickmode">${modes.map((n,i)=>btn('diff:'+i,n,newDifficulty===i?'selected':'')).join('')}</div>
  <p class="dim">${['轻松体验故事，敌军的攻防较弱。','标准战局，善用闪避与军令可减少损失。','敌军精锐，善用军备、培养和志怪奇珍。'][newDifficulty]}</p>
- ${s?'<p class="dim">确认换档后，原进度会保留为备份。</p>':''}
+ ${s?'<p class="dim">确认换档后，原进度会保留为备份。</p>':repair?'<p class="danger">开局将覆盖可修复的旧档。</p>':''}
  <div class="actions">${btn('new',ic('flag')+'起兵濠州','primary')}</div>`,true);
 }
 function settings(){
@@ -168,7 +198,7 @@ function settings(){
  dialog('settings','游戏设置',`<div class="options">
  ${[['music','背景乐','山河 · 行军'],['fx','战斗音效','兵刃、军令与战鼓']].map(([k,n,d])=>`<div class="between"><div><b>${n}</b><small>${d}</small></div>${btn('opt:'+k,prefs[k]?'已开启':'已关闭',prefs[k]?'selected':'')}</div>`).join('')}
  <div class="between"><div><b>难度</b><small>下一场战役生效，演武台难度固定</small></div><div class="pickmode">${modes.map((n,i)=>btn('diff:'+i,n,prefs.diff===i?'selected':'')).join('')}</div></div></div>
- <p class="${storageFail||damaged?'danger':'dim'}">${damaged?'当前存档无法读取，请恢复备份或导入存档。':storageFail?'当前进度未保存。请先导出本页存档。':s?'战后和处理军务时自动保存。对战中退出会回到战前。':'存档保留在当前浏览器。可从文件恢复已有进度。'}</p>
+ <p class="${storageFail||damaged?'danger':'dim'}">${repair?'旧档数值超限。回到首页选择「修复进度」，可先核对变动。':damaged?'当前存档无法读取，请恢复备份或导入存档。':storageFail?'当前进度未保存。请先导出本页存档。':s?'战后和处理军务时自动保存。对战中退出会回到战前。':'存档保留在当前浏览器。可从文件恢复已有进度。'}</p>
  ${old?btn('backup',ic('back',19)+'<span>找回备份<small>'+W.ranks[old.chapter]+' · '+stages[old.chapter]+'</small></span>'+ic('right',18),'recovery'):''}
  <div class="actions">${s?btn('export',ic('save')+'导出存档'):''}${view!=='battle'?btn('import','导入存档'):''}${btn('help','玩法指南')}</div>
  <div class="fine">本作采用架空演义。主公朱元璋以静态画面呈现，出战武将均为虚构人物。场景插画、人物立绘与配乐使用 AI 辅助制作。</div>`,true,view==='battle'?'pause':'close')
@@ -427,7 +457,7 @@ function compareStat(label,from,to,unit=''){
 }
 function decree(){
  const index=s.decrees.length,[event,story]=W.decrees[index],place=W.missions[index];
- const plans=W.decreePreview(s),{before,after}=plans.find(o=>!o.disabled);
+ const plans=W.decreePreview(s),{before,after,rule}=plans.find(o=>!o.disabled);
  const stock=[['coin','银两',s.silver],['food','粮草',s.food],['flag','军心',s.morale],['crown','威望',s.renown]];
  const longStats=plans.some(({after:v})=>v.hp>=10000||Number(v.dmg)>=1000);
  const choice=({title,desc,disabled,after:v},i)=>{
@@ -447,7 +477,7 @@ function decree(){
   <div><p>${story}</p><div class="edict-lead"><span>${s.heroes[s.active].name}领军</span><i>在册 ${s.troops} / 18</i>${before.held?'<i>'+before.officer+'扣兵 '+before.held+' 人</i>':''}</div></div></div>
   <div class="decree-stock${s.silver>999||s.food>999?' large-stock':''}">${inventory}</div>
   <div class="decisions${longStats?' large-stats':''}">${plans.map(choice).join('')}</div>
-  <small class="edict-shared">${ic('signet',16)}${plans.some(p=>p.disabled)?'议事后':'两策均得'}内政 +20${after.lordLevel>before.lordLevel?'，主公升至 '+after.lordLevel+' 级':''}</small>`,true,'','',banner)
+  <small class="edict-shared">${ic('signet',16)}${rule?(plans.some(p=>p.disabled)?'议事后':'两策均得')+'内政 +'+rule:'内政已满'}${after.lordLevel>before.lordLevel?'，主公升至 '+after.lordLevel+' 级':''}</small>`,true,'','',banner)
 }
 function lord(){
  dialog('lord','主公志',`<div class="sovereign"><div><small>${W.ranks[s.chapter]}　·　${W.lordLevel(s)} 级</small><h3>朱元璋</h3><span>濠州钟离人，初名重八</span></div></div>
@@ -668,7 +698,7 @@ function renderLesson(){
 function drillMeter(title,lv,toLv,xp,toXP,max,delta,detail,bonus=0){
  const up=toLv>lv;
  return `<section class="drill-meter${up?' rising':''}">
- <div><b>${title} <em>+${delta}</em>${bonus?` <small class="drill-bonus">含追赶 +${bonus}</small>`:''}</b><strong>${lv} 级${up?' → '+toLv+' 级':''}</strong></div>
+ <div><b>${title} <em>${delta?'+'+delta:'本次无增长'}</em>${bonus?` <small class="drill-bonus">含追赶 +${bonus}</small>`:''}</b><strong>${lv} 级${up?' → '+toLv+' 级':''}</strong></div>
  <div class="drill-bar" aria-hidden="true"><i style="width:${100*xp/max}%"></i><i style="width:${100*Math.min(max-xp,delta)/max}%"></i></div>
  <div><small>当前 ${xp}/${max} · 差 ${max-xp} 点</small><small>${up?'升级':'练'}后 ${toXP}/${max}</small></div>
  <div class="drill-detail">${detail}</div></section>`
@@ -682,7 +712,7 @@ function drillGoal(h,after,study){
 }
 function drill(){
  const {index:i,report}=drillState,h=s.heroes[i],plan=W.trainingPlan(s,i);
- const {before:b,after:a,cost,gain,affordable,bonus}=plan;
+ const {before:b,after:a,cost,gain,affordable,bonus,full}=plan;
  const study=studyLabel(h),hint=drillGoal(h,a,study);
  const leveled=report&&report.after.level>report.before.level;
  const armyUp=report&&report.after.armyLevel>report.before.armyLevel;
@@ -692,7 +722,7 @@ function drill(){
  const roster=s.heroes.map((hero,j)=>{
   if(!hero.open)return '';
   const p=j===i?plan:W.trainingPlan(s,j),up=p.after.level>p.before.level;
-  return btn('trainee:'+j,face(j)+`<span>${hero.name}<small>${p.before.level} 级${up&&affordable?' <em>可升级</em>':''}</small></span>`,i===j?'selected':'','aria-pressed="'+(i===j)+'"')
+  return btn('trainee:'+j,face(j)+`<span>${hero.name}<small>${p.before.level} 级${up&&p.affordable?' <em>可升级</em>':''}</small></span>`,i===j?'selected':'','aria-pressed="'+(i===j)+'"')
  }).join('');
  dialog('drill',heading,`
  <div class="between drill-stock">${res()}<small>主将 ${s.heroes[s.active].name} · 操练不换将</small></div>
@@ -711,9 +741,9 @@ function drill(){
  <div class="drill-receipt" role="status">${report?
   `<b>已得</b> <span>历练 +${report.gain.art+report.gain.guard}</span> · <span>军伍 ${armyUp?'升至 '+b.armyLevel+' 级':'+'+report.gain.practice}</span>${report.gain.morale?' · <span>军心 +'+report.gain.morale+'</span>':''}`:
   affordable?'练后余 '+(s.silver-cost.silver)+' 银 · '+(s.food-cost.food)+' 粮':''}
- ${lack?`<small class="drill-short">还差 ${lack}，可重访旧战场补给</small>`:''}</div>
+ ${lack&&!full?`<small class="drill-short">还差 ${lack}，可重访旧战场补给</small>`:''}</div>
  ${btn('inspect',study||'武将列传',study?'learn':'')}
- ${btn('train',(report?'再练':'操练')+' · '+cost.silver+' 银 '+cost.food+' 粮','primary',affordable?'':'disabled')}
+ ${btn('train',full?'已达操练上限':(report?'再练':'操练')+' · '+cost.silver+' 银 '+cost.food+' 粮','primary',affordable?'':'disabled')}
  </div>`);
  if(report)layer.firstElementChild.classList.add('trained')
 }
@@ -771,17 +801,19 @@ function camp(){
   const info=i===2?compareStat('士兵气血',v.hp,plan.after.hp):compareStat(i?'胜利额外银两':'胜利额外粮草',level*(i?18:16),(level+Number(!plan.full))*(i?18:16));
   return campItem(plan,'build:'+i,name+' · '+level+' 级',info,'','已满级')
  });
- const xp=W.trainingPlan(s).before.armyXP;
+ const training=W.trainingPlan(s),xp=training.before.armyXP;
+ const trade=W.campPlan(s,'trade',0,m);
+ const grain=trade.full?(s.food===W.progressLimit?'粮仓已满':'存放空间不足 35 份'):'粮草 +35<br>'+compareStat('库存',s.food,s.food+35);
  dialog('camp','军营 · '+W.campNames[s.chapter],`${res()}${campLineup(hire,m)}
   <h4>整军备战<span class="camp-bought" role="status"></span></h4><div class="service">
    ${campItem(hire,'recruit','招募乡勇',recruit,'team','无需招募')}
-   ${btn('drill','<b>'+ic('sword',20)+'武将操练</b><small>择将查看收益<br>军伍历练 +55</small><em>20 银 · 8 粮</em>')}
+   ${btn('drill','<b>'+ic('sword',20)+'武将操练</b><small>择将查看收益<br>军伍历练'+(training.gain.practice?' +'+training.gain.practice:'已满')+'</small><em>20 银 · 8 粮</em>')}
    ${campItem(meal,'feast','犒赏将士',feast,'flag','无需犒赏')}
-   ${campItem(W.campPlan(s,'trade',0,m),'trade','购入军粮','粮草 +35<br>'+compareStat('库存',s.food,s.food+35),'food')}
+   ${campItem(trade,'trade','购入军粮',grain,'food','无法购入')}
   </div>
   <h4>营地建设<span class="camp-built" role="status"></span></h4><div class="service buildings">${buildings.join('')}</div>
   <div class="camp-drill"><b>军伍 ${v.armyLevel} 级</b><span>历练 ${xp} / 100</span><span>攻坚 ${s.army.attack}</span><span>守备 ${s.army.hold}</span></div>
-  <div class="between footnote"><small>落后最高等级的武将多得 27 历练</small>${btn('heroes','武将培养')}</div>`)
+  <div class="between footnote"><small>等级落后的武将额外获得最多 27 点历练</small>${btn('heroes','武将培养')}</div>`)
 }
 function rememberCamp(action){
  parentCamp={action,top:$('.paperbody').scrollTop}
@@ -1979,7 +2011,7 @@ function dismiss(){
  if(modal==='help'){closeGuide();return}
  if(modal==='result'&&over?.m.duel){map();arena();return}
  if(['decree','result','conflict'].includes(modal))return;
- if(modal==='load'){pending=null;if(pendingSource==='new')start(newDifficulty);else settings();return}
+ if(modal==='load'){pending=null;if(pendingSource==='new')start(newDifficulty);else if(pendingSource==='repair')hide();else settings();return}
  if(modal==='ending'){map();return}
  if(modal==='ruling'){cancelRuling();return}
  if(modal==='gear'){returnFromGear();return}
@@ -2016,7 +2048,7 @@ function dismiss(){
 function send(action){
  const [a,val]=action.split(':'),n=Number(val);
  if(match&&!modal&&!['pause','sound','full'].includes(a)){match.input(a);return}
- if(['new','load','map','hero','appoint','drill','lead','choose','fight','duelfight','duels','path','branch','learn','equip','gearMode','confirmGear','intel','inquest','ratify','recruit','confirmHire','train','feast','build','trade'].includes(a)&&outdated()){conflict();return}
+ if(['new','repair','load','map','hero','appoint','drill','lead','choose','fight','duelfight','duels','path','branch','learn','equip','gearMode','confirmGear','intel','inquest','ratify','recruit','confirmHire','train','feast','build','trade'].includes(a)&&outdated()){conflict();return}
  if(!['fight','close','sound','opt','train','ratify'].includes(a))sound('click');
  if(modal==='mission'&&['camp','intel','study'].includes(a))returnToBattlePlan={action:a,scout:$('.scout').open,top:$('.paperbody').scrollTop};
  switch(a){
@@ -2032,9 +2064,13 @@ function send(action){
  case 'opt':prefs[val]=!prefs[val];Fx.audio(prefs.fx);music();savePrefs();if($('.tools'))$('.tools').outerHTML=tools();settings();break;
  case 'export':if(s)download(s);break;
  case 'import':$('#importFile').click();break;
- case 'load':if(pending)replaceCampaign(pending);break;
+ case 'repair':if(repair&&damaged&&view==='title')preview(repair.data,'repair');break;
+ case 'load':if(modal==='load'&&pending)replaceCampaign(pending);break;
  case 'backup':{const old=backup();if(old)preview(old,'backup');else tip('没有可用的备份');break}
- case 'exportOld':if(pending)download(pending);break;
+ case 'exportOld':{
+  const old=modal==='load'&&pending&&backup(pendingBackup);
+  if(old)download(old,pendingBackup);break
+ }
  case 'latest':if(readCampaign()){pending=null;over=null;if(s)map();else title()}else tip('暂时无法读取，请先导出本页进度');break;
  case 'help':help();break;
  case 'topic':guideTopic(n);break;
@@ -2129,9 +2165,9 @@ function send(action){
   }
  }
 }
-let pending,pendingSource='';
-function download(data){
- const url=URL.createObjectURL(new Blob([JSON.stringify(data)],{type:'application/json'})),a=document.createElement('a');
+let pending,pendingSource='',pendingBackup;
+function download(data,raw=JSON.stringify(data)){
+ const url=URL.createObjectURL(new Blob([raw],{type:'application/json'})),a=document.createElement('a');
  a.href=url;a.download='洪武-'+W.ranks[data.chapter]+'-'+new Date().toISOString().slice(0,19).replace(/[-:T]/g,'')+'.json';
  a.click();setTimeout(()=>URL.revokeObjectURL(url),4000)
 }
@@ -2145,27 +2181,44 @@ function saveCard(data,label){
 }
 function preview(data,source){
  pending=data;pendingSource=source;
+ // Another window may change the backup and then restore the very same
+ // primary save. Compare both slots before accepting this preview.
+ try{pendingBackup=localStorage.getItem(backupKey)}catch{pendingBackup=undefined}
+ if(source==='repair'){
+  const changes=repair.changes.map(({label,from,to})=>
+   '<li><b>'+label+'</b><span>'+from.toLocaleString('zh-CN')+' → <strong>'+to.toLocaleString('zh-CN')+'</strong></span></li>');
+  dialog('load','修复进度',saveCard(data,'当前战役')+
+   '<p>将以下数值调回上限。战役进度和已有备份不变。</p>'+
+   '<ul class="repair-list">'+changes.join('')+'</ul>'+
+   '<div class="actions">'+btn('close','取消')+btn('load','确认修复','primary')+'</div>',true);
+  return
+ }
  const isNew=source==='new',old=source==='backup';
- const note=damaged?'原存档无法读取，确认后将替换损坏的存档。':
-  s?old?'恢复后，当前进度将成为备份，仍可换回。':'当前进度会保留为备份，可在游戏设置中找回。仅保留最近一次换档前的进度。':'确认后将使用这份进度。';
+ const prior=old?data:s&&pendingBackup&&backup(pendingBackup);
+ const same=s&&JSON.stringify(data)===baseline;
+ const overwrite=!old&&!same&&s&&pendingBackup;
+ const note=repair?'将覆盖可修复的旧档，备份不变。':damaged?'将替换损坏的存档，备份不变。':
+  !s?'将从这份进度继续。':same?'与当前进度相同，备份不变。':old?'当前进度将与备份互换。':
+  overwrite?'当前进度将覆盖'+(prior?'「'+stages[prior.chapter]+'」':'原')+'备份。':'当前进度将存为备份，可在游戏设置中找回。';
+ const exportBtn=old||overwrite&&prior?btn('exportOld',old?'导出备份':'导出旧备份'):'';
  dialog('load',isNew?'另启新局':old?'找回备份':'恢复进度',
   saveCard(s,'当前进度')+saveCard(data,isNew?'新征程 · '+modes[newDifficulty]:old?'上次备份':'导入文件')+
-  `<p class="dim">${note}</p><div class="actions">${btn('close','取消')}${old?btn('exportOld','导出备份'):''}${btn('load',isNew?'确认开局':'确认恢复','primary')}</div>`,true)
+  `<div class="actions"><small class="save-impact${overwrite||damaged?' warning':''}">${note}</small>${btn('close','取消')}${exportBtn}${btn('load',isNew?'确认开局':'确认恢复','primary')}</div>`,true)
 }
 function replaceCampaign(data){
- const previous=s,starting=modal==='start'||pendingSource==='new',priorError=storageFail;
+ const previous=s,starting=modal==='start'||pendingSource==='new',repairing=pendingSource==='repair',priorError=storageFail;
  s=data;
  if(!save(true)){
   if(storageFail==='changed'){s=previous;conflict();return}
   if(previous||damaged){s=previous;storageFail=priorError;tip('写入失败，已保留原进度。请导出存档并检查可用空间');return}
  }
  if(starting&&prefs.diff!==newDifficulty){prefs.diff=newDifficulty;savePrefs()}
- pending=null;pendingSource='';over=null;map();
+ pending=null;pendingSource='';pendingBackup=undefined;over=null;map();
  if(storageFail)tip('本页无法自动保存，请在游戏设置中导出存档');
  else if(!starting&&modal==='decree'){
-  const status=document.createElement('small');status.textContent='进度已恢复';
+  const status=document.createElement('small');status.textContent=repairing?'进度已修复':'进度已恢复';
   status.setAttribute('role','status');$('.panel-decree header').append(status)
- }else if(!starting)tip('进度已恢复')
+ }else if(!starting)tip(repairing?'进度已修复':'进度已恢复')
 }
 function conflict(){
  let current=null;
@@ -2230,7 +2283,7 @@ document.addEventListener('click',e=>{
  send(el.dataset.a);
  // Continue, a battle report or an import can put a binding choice under
  // the very same fingertip. Only guard the newly opened panel at this spot.
- panelTap=e.detail>0&&(modal==='decree'||fromGear&&modal==='heroes'||!fromGear&&modal==='gear')?
+ panelTap=e.detail>0&&(modal==='decree'||modal==='load'||fromGear&&modal==='heroes'||!fromGear&&modal==='gear')?
   {panel:layer.firstElementChild,time:e.timeStamp,x:e.clientX,y:e.clientY}:null;
  campTap=e.detail>0&&(modal==='camp'||modal==='hire')?
   {panel:layer.firstElementChild,time:e.timeStamp,x:e.clientX,y:e.clientY}:null

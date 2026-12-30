@@ -58,8 +58,17 @@ function init(){
  Intel.init(s);return s
 }
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+// All permanent v1 counters have the same ceiling. Quote only what fits,
+// so the preview, promotion thresholds, receipt and saved game agree.
+const progressLimit=1e8;
+const credit=(value,amount)=>Math.min(amount,Math.max(0,progressLimit-value));
+function award(target,field,amount){
+ const gain=credit(target[field],amount);
+ target[field]+=gain;return gain
+}
+const rewardText=(name,value)=>value?name+' +'+value:name+'已满';
 function log(s,msg){s.logs.unshift(msg);s.logs.length=Math.min(s.logs.length,45)}
-function norm(s){s.morale=clamp(s.morale,20,100);s.renown=clamp(s.renown,0,100);s.food=Math.max(0,s.food);s.silver=Math.max(0,s.silver);s.troops=clamp(s.troops,3,18)}
+function norm(s){s.morale=clamp(s.morale,20,100);s.renown=clamp(s.renown,0,100);s.food=clamp(s.food,0,progressLimit);s.silver=clamp(s.silver,0,progressLimit);s.troops=clamp(s.troops,3,18)}
 function pay(s,cost,food=0){if(s.silver<cost||s.food<food)return false;s.silver-=cost;s.food-=food;return true}
 const decrees=[
  ['流民叩营','暮色中数十户人家投奔义军。新募的兵也在等着分粮。',['开仓赈济',{food:-20,renown:12,morale:6}],['招募乡勇',{troops:3,morale:-5}]],
@@ -72,24 +81,30 @@ const decreeLabels={silver:'银两',food:'粮草',renown:'威望',morale:'军心
 function decreePlan(s){
  const event=decrees[s.decrees.length];
  if(!event||s.decrees.length>=s.chapter)return [];
- return event.slice(2).map(([title,reward])=>{
+ const rule=credit(s.lord.rule,20);
+ const plans=event.slice(2).map(([title,reward])=>{
   const after={},parts=[];
   for(const k of Object.keys(decreeLabels))after[k]=s[k]+(reward[k]||0);
-  const short=after.food<0,practice=Math.max(0,after.troops-18)*10;
+  const short=after.food<0,practice=credit(s.army.practice,Math.max(0,after.troops-18)*10);
   norm(after);
   for(const k of Object.keys(reward)){
    const delta=after[k]-s[k];
    if(delta)parts.push(decreeLabels[k]+(delta>0?' +':' −')+Math.abs(delta));
+   else if(s[k]===progressLimit)parts.push(decreeLabels[k]+'已满');
    if(k==='troops'&&practice)parts.push((delta?'余员':'满员')+'转操练 +'+practice)
   }
   const gain=practice>0||Object.keys(reward).some(k=>after[k]>s[k]);
-  const reason=short?'粮草不足，需 '+(-reward.food):!gain?'威望、军心已满':'';
-  return {title,desc:reason||parts.join('　'),disabled:!!reason,after,practice}
- })
+  const reason=short?'粮草不足，需 '+(-reward.food):gain?'':reward.food<0?'威望、军心已满':'收益已满';
+  return {title,desc:reason||parts.join('　'),disabled:!!reason,after,practice,rule}
+ });
+ // A mandatory council must remain dismissible, even when neither order
+ // has any benefit. Do not consume grain or morale just to continue.
+ if(plans.every(p=>p.disabled))plans[1]={title:'结束议事',desc:'维持现状',disabled:false,after:{},practice:0,rule};
+ return plans
 }
 function decreeOptions(s){return decreePlan(s).map(({title,desc,disabled})=>({title,desc,disabled}))}
 function applyDecree(s,option){
- Object.assign(s,option.after);s.army.practice+=option.practice;s.lord.rule+=20
+ Object.assign(s,option.after);s.army.practice+=option.practice;s.lord.rule+=option.rule
 }
 function decreePreview(s){
  const choices=decreePlan(s);if(!choices.length)return [];
@@ -99,7 +114,7 @@ function decreePreview(s){
   if(disabled)return {title,desc,disabled,before,after:before};
   const next={...s,army:{...s.army},lord:{...s.lord}};
   applyDecree(next,option);
-  return {title,desc,disabled,before,after:strength(next)}
+  return {title,desc,disabled,before,after:strength(next),rule:option.rule}
  })
 }
 function choose(s,i){
@@ -124,10 +139,13 @@ function applyDrill(s,i,gain){
 function trainingPlan(s,i=s.active){
  if(!Number.isInteger(i)||!s.heroes[i]?.open)return null;
  const h=s.heroes[i],catchUp=s.heroes.some(other=>other.open&&level(other)>level(h));
- const bonus=catchUp?27:0,gain={art:38+bonus,guard:8,practice:55,morale:Math.min(3,100-s.morale)};
+ const art=credit(h.art,catchUp?65:38),bonus=Math.max(0,art-38);
+ const gain={art,guard:credit(h.guard,8),practice:credit(s.army.practice,55),morale:Math.min(3,100-s.morale)};
+ const full=!(gain.art||gain.guard||gain.practice);
+ if(full)gain.morale=0;
  const next={...s,heroes:s.heroes.slice(),army:{...s.army}};
  next.heroes[i]={...h};applyDrill(next,i,gain);
- return {index:i,catchUp,bonus,cost:drillCost,gain,affordable:s.silver>=drillCost.silver&&s.food>=drillCost.food,
+ return {index:i,catchUp,bonus,cost:drillCost,gain,full,affordable:!full&&s.silver>=drillCost.silver&&s.food>=drillCost.food,
   before:drillStats(s,i),after:drillStats(next,i)}
 }
 // Quote a complete loadout first. Switching schools includes the new school's
@@ -165,17 +183,17 @@ function campOrder(s,k,n){
  switch(k){
  case 'recruit':
   return {silver:26,food:10,full:s.troops>=18&&'军伍已满',need:'招募需 26 两银、10 粮草',
-   apply(t){t.troops+=3;t.lord.command+=5;return '乡勇前来投军，兵员补充'}}
+   apply(t){t.troops+=3;award(t.lord,'command',5);return '乡勇前来投军，兵员补充'}}
  case 'feast':
   return {silver:0,food:18,full:s.morale>=100&&'军心已满',need:'犒赏需 18 粮草',
-   apply(t){t.morale+=20;t.renown+=2;t.lord.rule+=4;return '全军饱食，军心振奋'}}
+   apply(t){t.morale+=20;t.renown+=2;award(t.lord,'rule',4);return '全军饱食，军心振奋'}}
  case 'trade':
-  return {silver:20,food:0,need:'购粮需 20 两银',
+  return {silver:20,food:0,full:s.food>progressLimit-35&&'粮仓余量不足 35 份',need:'购粮需 20 两银',
    apply(t){t.food+=35;return '购入 35 份粮草'}}
  case 'build':
   if(!Number.isInteger(n)||n<0||n>=3)return null;
   return {silver:35+s.holdings[n]*25,food:0,full:s.holdings[n]>=3&&'此处已升至最高等级',need:'银两不足，重访已通关地点可获得银两',
-   apply(t){t.holdings[n]++;t.lord.rule+=12;return ['新垦良田','开设商铺','扩建校场'][n]}}
+   apply(t){t.holdings[n]++;award(t.lord,'rule',12);return ['新垦良田','开设商铺','扩建校场'][n]}}
  default:return null
  }
 }
@@ -245,6 +263,7 @@ function manage(s,k,n,who=s.active){
   const plan=trainingPlan(s,Number.isNaN(n)?s.active:n);
   if(!plan)return '这名武将尚未加入';
   const {index,cost,gain,before,after}=plan;
+  if(plan.full)return '已达操练上限';
   if(!pay(s,cost.silver,cost.food))return '训练需 20 两银、8 粮草';
   applyDrill(s,index,gain);
   msg=s.heroes[index].name+'操练 · 历练 +'+(gain.art+gain.guard)+(after.level>before.level?'，升至 '+after.level+' 级':'')+
@@ -328,36 +347,37 @@ function settle(s,m,r){
  let recruits=0;
  const advanced=r.win&&!m.side&&m.id===s.chapter,first=!s.wins[m.id],rows=[],newcomers=[];
  const report=(k,v)=>rows.push([k,v]);
- if(r.breaks){const bonus=5*Math.min(3,r.breaks);s.lord.wit+=bonus;report('破招 '+r.breaks+' 次','谋略 +'+bonus)}
+ if(r.breaks)report('破招 '+r.breaks+' 次',rewardText('谋略',award(s.lord,'wit',5*Math.min(3,r.breaks))));
  if(m.id===2&&r.lanceCover)report('截断贯阵枪','单次最多护住 '+r.lanceCover+' 名士兵');
  if(m.id===2&&r.lanceEscapes)report('士兵避开贯阵枪',r.lanceEscapes+' 人次');
  if(r.followHits)report('破招追击 '+r.followHits+' 次','造成 '+Math.max(1,Math.round(r.followDamage))+' 点伤害');
- if(r.dodges)report('闪避 '+r.dodges+' 次','谋略 +'+r.dodges);
+ if(r.dodges)report('闪避 '+r.dodges+' 次',rewardText('谋略',award(s.lord,'wit',r.dodges)));
  if(m.id===1)report('粮车剩余 '+Math.ceil(r.cart)+'%',r.intercepts?'截下断粮箭 '+r.intercepts+' 次':r.cart<=0?'粮车失守':r.cart>60?'守住六成以上':'粮道告急');
  if(m.id===1&&r.arrowEscapes)report('士兵避开断粮箭',r.arrowEscapes+' 人次');
  if(r.drums)report('击鼓 '+r.drums+' 次',r.drumHealing?'共回复 '+Math.max(1,Math.round(r.drumHealing))+' 点气血':'将士满血 · 仅振奋');
  if(r.medsUsed)report('服药 '+r.medsUsed+' 次','共回复 '+r.medHealing+' 点气血');
  if(r.warded)report('震山河 · 护阵','为我方抵挡 '+Math.round(r.warded)+' 点伤害');
- s.time+=Math.round(r.time);s.orders+=r.orders;
- s.lord.command+=r.orders*3+Math.min(20,r.saved)+ (r.win?9:2);s.lord.wit+=(r.win?12:3)+r.dodges;
- s.army.attack+=Math.round(r.kills*1.7);s.army.hold+=Math.min(35,r.saved)+(m.id===1&&r.win?40:0);s.army.practice+=r.win?27:10;
+ award(s,'time',Math.round(r.time));award(s,'orders',r.orders);
+ award(s.lord,'command',r.orders*3+Math.min(20,r.saved)+(r.win?9:2));award(s.lord,'wit',r.win?12:3);
+ award(s.army,'attack',Math.round(r.kills*1.7));award(s.army,'hold',Math.min(35,r.saved)+(m.id===1&&r.win?40:0));award(s.army,'practice',r.win?27:10);
  for(const [i,d] of r.performance.entries()){
   const h=s.heroes[i];if(!h.open||!d.used)continue;const old=level(h),before=h.feats.length;
   const art=Math.min(120,Math.floor(d.damage/34)+d.kills*4+6),guard=Math.min(60,Math.floor(d.taken/17)+(i===3?Math.min(12,Math.ceil((r.warded||0)/15)):0)+d.dodges*6+(m.id===1&&r.win?24:2)),lead=Math.min(52,Math.round(d.lead/2)+r.orders*3+(r.win?12:3));
-  h.art+=art;h.guard+=guard;h.lead+=lead;if(r.win)h.wins++;
+  const gains=[rewardText('武艺',award(h,'art',art)),rewardText('守御',award(h,'guard',guard)),rewardText('统军',award(h,'lead',lead))];
+  if(r.win)award(h,'wins',1);
   if(d.kills>=7&&!h.feats.includes('破阵'))h.feats.push('破阵');
   if(d.dodges>=3&&!h.feats.includes('踏风'))h.feats.push('踏风');
   if(r.win&&m.id===1&&r.cart>60&&!h.feats.includes('护粮'))h.feats.push('护粮');
-  report(h.name+' · '+(old<level(h)?'升至 '+level(h)+' 级':'历练'),'武艺 +'+art+'　守御 +'+guard+'　统军 +'+lead);
+  report(h.name+' · '+(old<level(h)?'升至 '+level(h)+' 级':'历练'),gains.join('　'));
   if(before<h.feats.length)report('天赋觉醒',h.feats.slice(before).join('、'));
  }
  const coin=r.win?Math.floor((first?92+m.tier*14:41)+r.kills*1.3):18,grain=r.win?(first?43:20):8;
- s.silver+=coin+(r.win?s.holdings[1]*18:0);s.food+=grain+(r.win?s.holdings[0]*16:0);
- report('战功所得','银两 +'+(coin+(r.win?s.holdings[1]*18:0))+'　粮草 +'+(grain+(r.win?s.holdings[0]*16:0)));
+ const silver=award(s,'silver',coin+(r.win?s.holdings[1]*18:0)),food=award(s,'food',grain+(r.win?s.holdings[0]*16:0));
+ report('战功所得',rewardText('银两',silver)+'　'+rewardText('粮草',food));
  s.morale+=r.win?5:-4;s.renown+=r.win?(first?7:1):0;s.troops-=Math.floor(r.losses/4);
- if(!r.win){s.defeats++;log(s,m.name+' · 兵退重整，保留历练');}
+ if(!r.win){award(s,'defeats',1);log(s,m.name+' · 兵退重整，保留历练');}
  else{
-  s.wins[m.id]++;
+  award(s.wins,m.id,1);
   if(m.side&&first){
    const n=m.id-5;report('获得奇珍',gear[n][0]+' · '+gear[n][2]);if(s.heroes[s.active].gear===-1)s.heroes[s.active].gear=n;
   }
@@ -374,5 +394,5 @@ function settle(s,m,r){
  Object.assign(roster,{losses:r.losses,lost,returned:r.losses-lost,recruits,after:s.troops});
  return {rows,advanced,newcomers,roster}
 }
-return {duel,duelStats,duelOrder,validDuels,arts,tactics,branches,canStudy,deploy,deployment,strength,missions,heroNames,traits,kinds,weapons,ranks,campNames,deeds,styles,gear,level,lordLevel,armyLevel,init,log,norm,manage,gearPlan,campPlan,studyPlan,studyImpact,study,studyStats,trainingPlan,stats,settle,unlocks,decrees,decreeOptions,decreePreview,choose,clamp};
+return {progressLimit,duel,duelStats,duelOrder,validDuels,arts,tactics,branches,canStudy,deploy,deployment,strength,missions,heroNames,traits,kinds,weapons,ranks,campNames,deeds,styles,gear,level,lordLevel,armyLevel,init,log,norm,manage,gearPlan,campPlan,studyPlan,studyImpact,study,studyStats,trainingPlan,stats,settle,unlocks,decrees,decreeOptions,decreePreview,choose,clamp};
 })();

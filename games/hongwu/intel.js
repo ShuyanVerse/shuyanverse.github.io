@@ -60,6 +60,8 @@
   ];
   const num='一二三四五六';
   const costs=[6,8,10],easeCost=18;
+  // v1 save limits. Intel can run on its own before World loads.
+  const resourceLimit=1e8,powerLimit=10;
   const clamp=(n,lo,hi)=>Math.max(lo,Math.min(hi,n));
   const escape=x=>String(x).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
   const fill=(c,str)=>escape(str.replace(/@/g,()=>c.name));
@@ -86,7 +88,7 @@
       let accused=0;
       let candidates=[1,2,3].filter(i=>i<=id && hero(s,i)?.open);
       if(id && candidates.length){
-        for(const i of candidates) if(i<id) d.officers[i].power++;
+        for(const i of candidates) if(i<id) d.officers[i].power=Math.min(powerLimit,d.officers[i].power+1);
         if(id<=3 && candidates.includes(id)) accused=id;
         else {
           const last=d.cases[id-1]?.officer;
@@ -175,11 +177,14 @@
     const values={},changes=[];
     for(const k of Object.keys(delta)){
       const prev=Number(s[k])||0;
-      values[k]=clamp(prev+delta[k],0,k==='renown'?100:Infinity);
+      values[k]=clamp(prev+delta[k],0,k==='renown'?100:resourceLimit);
       const amt=values[k]-prev;
       if(amt)changes.push(labels[k]+(amt>0?' +':' −')+Math.abs(amt));
     }
-    return {values,changes};
+    const wit=Number.isFinite(s.lord?.wit)?Math.min(resourceLimit,s.lord.wit+(right?8:2)):null;
+    if(wit!==null&&wit>s.lord.wit)changes.push('谋略 +'+(wit-s.lord.wit));
+    if(!changes.length)changes.push(right?'奖励已达上限':'府库已空');
+    return {values,wit,changes};
   }
   const sealCost=s=>Math.min(5,Math.max(0,s.renown||0));
   // Only the selected file, officers and lord can change during settlement.
@@ -204,12 +209,13 @@
       const ease=op==='ease',cost=ease?easeCost:sealCost(s);
       if(!u||u.i!==id||(ease&&s.silver<cost))return null;
       const amount=ease?s.silver:s.renown;
+      const easeNote=s.intel.officers[u.i].loyal===100?'忠心已满。':'安抚提升忠心。';
       return {release:true,officer:u.i,title:scrolls[u.id].title+'案 · 调兵',
         order:ease?'安抚'+u.name:'收回'+u.name+'的兵符',button:ease?'确认安抚':'确认收符',
         summary:u.name+'部 '+u.held+' 人即刻归队'+(u.late?'，案卷仍待裁决。':'，原判保持不变。'),
         lines:[['出战兵员',(s.troops-u.held)+' → '+s.troops+' 人'],[ease?'余银':'威望',amount+' → '+(amount-cost)+(ease?' 两':'')]],
         preview:[previewOrder(s,op,u.i)],expense:{heading:ease?'安抚后':'收符后',label:ease?'余银':'威望',amount,cost,unit:ease?' 两':''},
-        caution:(ease?'安抚提升忠心。':'收符削弱兵权，也会降低忠心。')+peace(s)+'。'};
+        caution:(ease?easeNote:'收符削弱兵权，也会降低忠心。')+peace(s)+'。'};
     }
     const c=s.intel.cases[id];
     if(!c||id!==visible||c.verdict)return null;
@@ -217,7 +223,7 @@
     const gap=remaining(c)-s.silver;
     const summary=n===3?'已查 3 / 3 · 「'+a.paths[c.falseLead]+'」为伪证':
       '已查 '+n+' / 3 · '+(gap>0?'查齐还差 '+gap+' 两':'查齐还需 '+remaining(c)+' 两');
-    const forecast=right=>changesFor(s,c,right).changes.concat('谋略 +'+(right?8:2)).join('　');
+    const forecast=right=>changesFor(s,c,right).changes.join('　');
     return {release:false,officer:c.officer,title:a.title+'案 · 核对判词',
       order:(op==='trust'?'信任':'问罪')+name,button:'确认落印',summary,
       lines:[['明断',forecast(true)],['误判',forecast(false)]],
@@ -228,19 +234,16 @@
     const u=standOff(s);
     const right=c.truth===Number(decision==='punish');
     const p=s.intel.officers[c.officer];
-    const {values,changes}=changesFor(s,c,right);
+    const {values,wit,changes}=changesFor(s,c,right);
+    const grainFull=s.food===resourceLimit;
     Object.assign(s,values);
+    if(wit!==null)s.lord.wit=wit;
     if(p){
       p.loyal=clamp(p.loyal+(right?(c.truth?6:13):(c.truth?-12:-20)),15,100);
-      p.power=clamp(p.power+(right?(c.truth?-3:0):(c.truth?3:1)),0,10);
+      p.power=clamp(p.power+(right?(c.truth?-3:0):(c.truth?3:1)),0,powerLimit);
     }
     if(!right && !c.truth){
       for(const other of s.intel.officers) if(other && other!==p) other.loyal=Math.max(15,other.loyal-3);
-    }
-    if(Number.isFinite(s.lord?.wit)){
-      const wit=right?8:2;
-      s.lord.wit+=wit;
-      changes.push('谋略 +'+wit);
     }
     if(right&&u){
       calm(s);
@@ -248,8 +251,9 @@
     }
     c.verdict=decision;
     c.right=right;
-    c.effects=changes.join('　')||'府库已空';
-    c.aftermath=p?(right?(c.truth?'兵权收归中军，军令更易推行。':'洗清嫌疑，今后更愿听令。'):(c.truth?'私党坐大，日后抗命的风险上升。':'无辜受罚，怨气已传到别营。')):(right?'民心渐安，乡民送来一车粮食。':'乡民怨声四起，赈济蒙受损失。');
+    c.effects=changes.join('　');
+    const relief=grainFull?'民心渐安，粮仓已满。':'民心渐安，乡民送来一车粮食。';
+    c.aftermath=p?(right?(c.truth?'兵权收归中军，军令更易推行。':'洗清嫌疑，今后更愿听令。'):(c.truth?'私党坐大，日后抗命的风险上升。':'无辜受罚，怨气已传到别营。')):(right?relief:'乡民怨声四起，赈济蒙受损失。');
     return (right?'明断':'误判')+' · '+c.effects;
   }
   function act(s,choice,visible=s.intel?.focus){
