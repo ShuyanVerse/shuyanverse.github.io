@@ -280,9 +280,9 @@ function guidePage(i,touch,mission){
    section('主将退阵','亲战中主将退阵，下一位武将自动接管。若接管时气血不超过一半，战斗会短暂慢放，出招或走位即可恢复常速。从低血主将切到轻伤武将时，刚换将误点药键会保留药瓶，再点一次即可服药。'),
    section('查看药量','药键显示余量和可回复的点数。演武只有一瓶药，服药会失去疾战星。'));
  case 4:
-  return column(order+'切到指挥，拉远视角并放慢到一成速度。'+back+'，恢复亲战和常速。',
+  return column(order+'切到指挥，立即看全场，战斗放慢到一成速度。'+back+'，恢复亲战和常速。',
    section('暂停布阵',input('点调速栏的「暂停」可停下战斗，再选速度继续。右上角的暂停键则打开菜单。','指挥时按空格可在暂停布阵与 0.1 倍速之间切换。按 Esc 打开暂停菜单。')+'布阵时仍可下令和击鼓。按住普攻切换视角，回亲战后会继续连打，中途松开则停止。'+input('另一根手指可调速、换将或下令。','')),
-   section('移师和集火','点地面移师。青旗标出目的地，红旗表示这里有危险。「固守」守住旗位，「出击」恢复进攻。指挥时'+focus+'，可锁定主将附近的敌人，首领出现后改攻首领。首领蓄力时，等三名听令友军近身，再下集火令才能破招。'),
+   section('移师和集火','点地面立即移师。按住不放，拖动可调整同一面旗的位置，松手停在最后一处。头像挡住目的地时，可从旁边空地拖过去。青旗标出目的地，红旗表示这里有危险。「固守」守住旗位，「出击」恢复进攻。指挥时'+focus+'，可锁定主将附近的敌人，首领出现后改攻首领。首领蓄力时，等三名听令友军近身，再下集火令才能破招。'),
    section('回亲战后谁在集火','指挥键下行显示当前军令。青色双箭头是听令队友的集火目标，金色虚线圈是你追击的敌人。可以分头打。集火人数不含你接管的主将、抗命者和留守粮车的士兵。抗命期间仍能亲自接管该将。'),
    section('战鼓',input('点「击鼓」','按 E 击鼓')+'，亲战、指挥和暂停布阵时都能使用。绿色数字表示可治疗人数。将士立即回复自身气血上限的 15%，脚边亮起绿十字。七秒内我军普攻伤害提高 35%，所受伤害降低 22%。粮车只减伤。战鼓冷却十八秒，主将习得「擂鼓」可缩短到十二秒。'),
    section('何时击鼓','若前几波守得住，可把战鼓留到首领近身。鄱阳湖亲战时，士兵伤重会提示击鼓。可治疗人数包括负伤武将。先避火、破招，等战鼓冷却结束还可再用。战后展开「在册兵员」，对照振奋时段和退阵时刻。冷却中误按战鼓不会取消预按的绝技或闪避。'));
@@ -1726,7 +1726,10 @@ function fight(m=W.missions[selected]){
    else if(p.count)p.lostAim=true
   }
  }
- const releaseMove=()=>{drag=null;stick.hidden=true;b.player.stick=null};
+ const releaseMove=()=>{
+  if(drag?.pin)stage.classList.remove('placing');
+  drag=null;stick.hidden=true;b.player.stick=null
+ };
  function syncHolds(){
   b.keys.clear();
   if(!b.view.command)for(const k of held)b.keys.add(k);
@@ -1804,6 +1807,7 @@ function fight(m=W.missions[selected]){
    if(receipt.startsWith('已换将 · ')){receipt='';cueUntil=0}
    medNote={hero:v.general,text:gain?'+'+gain:v.meds?'已满':'药尽',until:performance.now()+1150}
   }
+  if(drag?.pin&&(b.view.order!=='point'||b.player.pos!==drag.pin))releaseMove();
   if(k==='Tab'&&!m.duel){
    if(teaching&&b.view.command){teaching=false;lessonDone=true}
    releaseMove();syncHolds()
@@ -1817,7 +1821,13 @@ function fight(m=W.missions[selected]){
   resumeControl();
   followSlow=0;
   const p=render.target(e.clientX,e.clientY);
-  if(b.view.command||e.pointerType==='mouse'){b.point(p.x,p.y,p.mark);return}
+  if(b.view.command){
+   b.point(p.x,p.y);
+   drag={id:e.pointerId,x:e.clientX,y:e.clientY,pin:b.player.pos,active:false};
+   canvas.setPointerCapture(e.pointerId);
+   return
+  }
+  if(e.pointerType==='mouse'){b.point(p.x,p.y,p.mark);return}
   const rect=stage.getBoundingClientRect();
   const mark=p.mark===undefined?b.pick(p.x,p.y):p.mark;
   drag={id:e.pointerId,x:e.clientX,y:e.clientY,p,mark,active:false};
@@ -1828,6 +1838,14 @@ function fight(m=W.missions[selected]){
   if(drag?.id!==e.pointerId)return;
   const dx=e.clientX-drag.x,dy=e.clientY-drag.y,d=Math.hypot(dx,dy);
   if(!drag.active&&d<7)return;
+  if(drag.pin){
+   const p=render.target(e.clientX,e.clientY);
+   const pin=b.movePin(drag.pin,p.x,p.y);
+   if(!pin){releaseMove();return}
+   if(!drag.active)stage.classList.add('placing');
+   drag.active=true;drag.pin=pin;
+   return
+  }
   if(!drag.active)resumeControl();
   drag.active=true;stick.hidden=false;
   const scale=Math.min(1,32/(d||1));
@@ -1836,7 +1854,12 @@ function fight(m=W.missions[selected]){
  };
  canvas.onpointerup=e=>{
   if(drag?.id!==e.pointerId)return;
-  if(!drag.active&&!modal&&match===b)b.point(drag.p.x,drag.p.y,drag.mark);
+  if(drag.pin){
+   if(drag.active&&!modal&&match===b){
+    const p=render.target(e.clientX,e.clientY);
+    b.movePin(drag.pin,p.x,p.y)
+   }
+  }else if(!drag.active&&!modal&&match===b)b.point(drag.p.x,drag.p.y,drag.mark);
   releaseMove()
  };
  canvas.onlostpointercapture=canvas.onpointercancel=e=>{if(drag?.id===e.pointerId)releaseMove()};
@@ -1873,12 +1896,13 @@ function fight(m=W.missions[selected]){
  // Only read layout when a panel moves or changes size. Pass screen coordinates
  // to the canvas so its camera can apply the current pan and zoom independently.
  const wheel=$('.wheel');
- const panels=[aim,combatant,$('.btools'),$('.team'),$('.duel-track'),cue,wheel].filter(Boolean);
+ const mapTools=[$('.speed'),$('.orders'),hint];
+ const panels=[aim,combatant,$('.btools'),$('.team'),$('.duel-track'),cue,wheel,...mapTools].filter(Boolean);
  const allies=$('.field-count span:first-child'),battleTime=$('.field-count b'),enemies=$('.field-count span:last-child');
  let bounds=null,layoutKey='';
  if(typeof ResizeObserver!=='undefined'){
   b.hudObserver=new ResizeObserver(()=>{bounds=null});
-  for(const el of panels)b.hudObserver.observe(el)
+  for(const el of panels)if(el!==hint)b.hudObserver.observe(el)
  }
  function panelBounds(){
   const key=[prev,prevMode,bossBar.hidden,bossBar.classList.contains('broken')?'broken':heading.textContent,cue.hidden?'':cue.textContent].join('|');
@@ -1887,7 +1911,11 @@ function fight(m=W.missions[selected]){
   bounds=[];layoutKey=key;
   if(!r.width||!r.height)return bounds;
   for(const el of panels){
+   if(!prevMode&&mapTools.includes(el))continue;
    const q=el.getBoundingClientRect();
+   // In a short portrait layout the speed buttons flank the map. The
+   // transparent grid between them is not an obstruction.
+   if(el===mapTools[0]&&q.width>=r.width*.85)continue;
    if(!q.width||!q.height||q.bottom<=r.top||q.top>=r.bottom)continue;
    bounds.push({wheel:el===wheel,left:(q.left-r.left)*1280/r.width,right:(q.right-r.left)*1280/r.width,
     top:(q.top-r.top)*720/r.height,bottom:(q.bottom-r.top)*720/r.height})
@@ -1988,7 +2016,7 @@ function fight(m=W.missions[selected]){
   }
   if(v.order==='group')return '向'+v.general.name+'集结';
   if(lakeOpener(v))return (navigator.maxTouchPoints?'点集火':'按 G 集火')+' · 回亲战仍有效';
-  return !v.rate?'暂停布阵 · 点地移师':navigator.maxTouchPoints?'点击地面调兵':'点地移师 · 空格暂停'
+  return !v.rate?'暂停布阵　可拖旗':navigator.maxTouchPoints?'点地移师　按住拖旗':'拖旗移师　空格暂停'
  }
  // Update the label in place. The original button sets the hit area at all times.
  function artHUD(g,preview,now,counterVerb,queued){
@@ -2061,6 +2089,7 @@ function fight(m=W.missions[selected]){
   }
   return {text:!landed&&triedAttack?(foes?'还没打中':'未接敌')+' · '+(touch?'长按普攻追击':'按住 J 追击'):hold+' · 自动追击',key:hit}
  }
+ let heroFill=-1,bossFill=-1;
  function hud(now,preview){
   if(queuedBeat&&now>cueUntil)alert(queuedBeat);
   const v=b.view,g=v.general;
@@ -2079,7 +2108,9 @@ function fight(m=W.missions[selected]){
   if(taking&&relay.slow>0)combatant.style.setProperty('--reaction',String(relay.slow/relayWindow));
   write($('#bname').lastChild,taking?' · 接管':'  ·  '+g.st.lv+' 级');
   const breaks=b.report.breaks;
-  hp.style.width=100*g.hp/g.max+'%';write(info,Math.ceil(g.hp)+' / '+Math.ceil(g.max)+(m.duel?'　破招 '+breaks+(breaks>=2?' ✓':'/2'):taking&&relay.slow>0?'　 慢放':'　　我军 '+friends));
+  const health=100*g.hp/g.max;
+  if(heroFill!==health){heroFill=health;hp.style.width=health+'%'}
+  write(info,Math.ceil(g.hp)+' / '+Math.ceil(g.max)+(m.duel?'　破招 '+breaks+(breaks>=2?' ✓':'/2'):taking&&relay.slow>0?'　 慢放':'　　我军 '+friends));
   const boss=b.units.find(u=>u.boss&&u.hp>0);
   const foes=b.units.filter(u=>!u.ally&&!u.fixed&&u.hp>0).length;
   if(v.command){
@@ -2155,8 +2186,11 @@ function fight(m=W.missions[selected]){
   }else write(goal,boss?status+(v.cart?' · '+progress:''):clearing?'余敌 '+foes+' · '+progress:
     v.cart&&v.won===false&&b.objective.hp<=0?'粮车失守':'第 '+Math.max(v.wave,1)+' / '+m.waves+' 波　'+progress);
   const gauge=boss||((v.gate||clearing)&&b.objective.hp>0?b.objective:null);
-  bossBar.hidden=!gauge;
-  if(gauge)bossBar.firstChild.style.width=(100*gauge.hp/gauge.max)+'%';
+  if(bossBar.hidden!==!gauge)bossBar.hidden=!gauge;
+  if(gauge){
+   const fill=100*gauge.hp/gauge.max;
+   if(bossFill!==fill){bossFill=fill;bossBar.firstChild.style.width=fill+'%'}
+  }
   if(prevMode!==v.command){
    prevMode=v.command;$('.speed').hidden=orders.hidden=!v.command;wheel.hidden=$('.bhelp').hidden=v.command;
    if(drumKey){
@@ -2466,6 +2500,7 @@ function fight(m=W.missions[selected]){
     write(hitLabel,!foes?'待敌':b.player.pursuit&&!b.report.performance[g.skin].damage?'追击':'连打')
    }
   }
+  hint.classList.toggle('flag-tip',v.command&&advice.includes('拖旗'));
   write(hint,advice);
   if(quickKey){
    if(hint.hidden!==!!repeatFocus)hint.hidden=!!repeatFocus;
@@ -2521,7 +2556,8 @@ function fight(m=W.missions[selected]){
   const notice=rainAlert||arrowAlert||bladeAlert||(lance?warning:plan);
   cue.classList.toggle('order-receipt',notice===receipt&&/抗命|集火|军令|未破招|已撤守粮/.test(receipt));
   write(cue,notice);
-  cue.hidden=!rainAlert&&!lance&&!volley&&!endangered&&now>cueUntil;
+  const hideNotice=!rainAlert&&!lance&&!volley&&!endangered&&now>cueUntil;
+  if(cue.hidden!==hideNotice)cue.hidden=hideNotice;
   return loss
  }
  const advanceClock=combatClock(b);
@@ -2571,7 +2607,7 @@ function fight(m=W.missions[selected]){
   }
   const preview=b.artPreview();
   const loss=hud(t,preview);
-  render.draw(elapsed,preview,panelBounds(),loss);
+  render.draw(elapsed,preview,panelBounds(),loss,Math.max(0,dt));
   // Keep the duel objective on the far side. A dead band around centre
   // prevents it bouncing back and forth as fighters trade places.
   if(m.duel&&(render.fighterX<560||render.fighterX>720)){

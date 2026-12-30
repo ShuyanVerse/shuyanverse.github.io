@@ -80,12 +80,28 @@ function create(s,m,finish,notify,difficulty=1,practice=null){
   const boss=add(m.type,x,y,hp,duel?(m.type==='tiger'?209:168):m.type==='tiger'?156:107,pow,94,{boss:true,skin:m.id,special:1.25,name:m.boss,broken:0,cast:'',turn:0});
   boss.cool=.8;return boss
  }
+ const waveSize=n=>duel?0:(m.side||m.id===0?3:4)+Math.round((m.tier-1)*1.3)+Math.min(3,n-1);
+ function rankKind(n,i){
+  const wild=m.id===0&&n===1||m.id===5||m.side&&i%2===1;
+  return wild?'wolf':i%4===3?'archer':(i+n)%3===0?'guard':'bandit'
+ }
+ // Preview only the kinds that will move at the signal. No spawning,
+ // random numbers or references to the live formation cross this boundary.
+ function openingRanks(){
+  if(duel||practice||wave)return [];
+  const ranks=[];
+  function include(kind,ally){
+   if(!ranks.some(r=>r.kind===kind&&r.ally===ally))ranks.push({kind,ally})
+  }
+  for(let i=0;i<waveSize(1);i++)include(rankKind(1,i),false);
+  for(const u of units)if(u.ally&&!u.fixed&&!u.hero)include(u.kind,true);
+  return ranks
+ }
  function spawn(){
   wave++;next=-1;const last=wave===m.waves;
-  const size=duel?0:(m.side?3:m.id===0?3:4)+Math.round((m.tier-1)*1.3)+Math.min(3,wave-1);
+  const size=waveSize(wave);
   for(let i=0;i<size;i++){
-   const wild=m.id===0&&wave===1||m.id===5||m.side&&i%2===1;
-   const kind=wild?'wolf':i%4===3?'archer':(i+wave)%3===0?'guard':'bandit';
+   const kind=rankKind(wave,i),wild=kind==='wolf';
    const bow=kind==='archer',arm=kind==='guard',rear=(cart||m.id===3)&&i%3===1;
    const unit=add(kind,rear?56+R(0,58):850+R(0,330),195+((i*107+wave*57)%384),Math.round((64+15*m.tier+wave*5)*(wild?.93:arm?1.36:1)*difficulty),wild?145:bow?97:arm?82:108,(8+2.4*m.tier)*(wild?.87:1)*difficulty,bow?305:66,{face:rear?1:-1,ambush:rear,focus:cart&&i%2===1});
    unit.cool=R(.75,1.4)
@@ -1102,6 +1118,13 @@ function create(s,m,finish,notify,difficulty=1,practice=null){
  function dispatch(o,p){
   if(command)issueOrder(o,p)
  }
+ // Dragging refines the same order. Replace the pin so routes, arrival
+ // checks and the paused map see the change, without rerolling obedience.
+ function movePin(pin,x,y){
+  if(!command||won!==null||order!=='point'||!pin||pin!==player.pos)return null;
+  if(pin.x!==x||pin.y!==y)player.pos={x,y};
+  return player.pos
+ }
  function issueOrder(o,p){
   if(!['hold','group','point','push','focus'].includes(o))return;
   const dropGuard=cart&&order==='hold'&&o!=='hold';
@@ -1459,7 +1482,7 @@ function create(s,m,finish,notify,difficulty=1,practice=null){
   if(practice.approach)boss.x+=boss.speed*practice.approach;
   else windup(boss,general)
  }
- Fx.clear();return {s,m,units,party,bolts,strokes,zones,loot,labels,keys,player,report,medicineGain,artPreview,canCounter,breakOptions,fireOrder,canIntercept,cartThreat,cartGuarded,escortCount,cartAlert,reliefTarget,raider,chaseBoss,nearby,focusTarget,formation,fireRisk,inFire,lanceRisk,inLance,canLeadRoll,volleyRisk,inVolley,escapeGuide,waiting,action,pick,point,dispatch,tick,objective,
+ Fx.clear();return {s,m,units,party,openingRanks,bolts,strokes,zones,loot,labels,keys,player,report,medicineGain,artPreview,canCounter,breakOptions,fireOrder,canIntercept,cartThreat,cartGuarded,escortCount,cartAlert,reliefTarget,raider,chaseBoss,nearby,focusTarget,formation,fireRisk,inFire,lanceRisk,inLance,canLeadRoll,volleyRisk,inVolley,escapeGuide,waiting,action,pick,point,movePin,dispatch,tick,objective,
   canRiposte,threatened,inCut,rollBounds,cancelRoll,canQueueRoll,cancelArt,canQueueArt,focusCount,refusalNote,get view(){return {time,takeoverAt,flash,shake,ready,fire,wave,next,won,done,command,rate,order,manual,meds,beat,drum,war,streak,general,gate,cart,rollQueued:!!pendingRoll,artQueued:!!pendingArt}}}
 }
 return {create,axePractice,contains,distanceToAxis,canHeal,openingTime}

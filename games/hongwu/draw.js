@@ -728,6 +728,22 @@ function battlefield(canvas,battle,image){
  }
  function banner({x,y,k,dir,risk,guard},t){
   const gold='#ffda86',ink='#24170f';
+  // The pin and its hazard check stay on the chosen ground, even
+  // under a portrait or speed control. Offset only the cloth and pole.
+  const clear=(a,b)=>a>6&&a<1274&&b>76*k&&b<710&&
+   !blocked(a+dir*28*k,68*k,b-75*k,b+4*k);
+  if(!clear(x,y)){
+   const ox=x,oy=y;
+   find:for(let i=1;i<=6;i++){
+    const d=i*26;
+    for(const [dx,dy] of [[dir*d,0],[0,-d],[0,d],[-dir*d,0],[dir*d,-d],[dir*d,d]]){
+     if(clear(x+dx,y+dy)){x+=dx;y+=dy;break find}
+    }
+   }
+   c.save();c.beginPath();c.moveTo(ox,oy);c.lineTo(x,y);
+   c.strokeStyle=ink;c.lineWidth=4;c.stroke();
+   c.strokeStyle=gold;c.lineWidth=2;c.stroke();c.restore()
+  }
   reserve(x+dir*28*k,66*k,y-73*k,y-16*k);
   c.save();c.translate(x,y);c.scale(k*dir,k);c.lineJoin='round';c.lineCap='round';
   ellipse(0,1,9,3,ink+'aa');
@@ -1013,7 +1029,10 @@ function battlefield(canvas,battle,image){
   const top=ceiling-z*Math.min(reach.top,head);
   return {left:42-z*left,right:1238-z*right,top,bottom}
  }
- function draw(dt,preview,panels=[],loss=0){
+ // Never delay the first visible frame. On subsequent ready frames the
+ // sprite cache can absorb a small part of the first wave's painting cost.
+ let prepare=null,started=false;
+ function draw(dt,preview,panels=[],loss=0,wallDt=dt){
   if(dirty)fit()
   const b=battle,v=b.view,g=v.general,t=v.time;
   // Reserve a stable strip for the controls. Portrait controls lie outside
@@ -1026,9 +1045,13 @@ function battlefield(canvas,battle,image){
   // After a downward roll, the top status panel would cover the leap.
   // Use the same bounds as a duel but keep a group shot for the wolves.
   const tiger=!b.m.duel&&b.m.id===5&&wheel&&!cut&&b.units.find(u=>u.boss&&u.hp>0);
-  if(tiger){
+  if(v.command){
+   // A map is a pointing surface. Its first frame must use exactly the
+   // same transform as a paused order, even in the middle of a hit.
+   cam.k=1;cam.x=cam.y=0
+  }else if(tiger){
    cam.set=true;
-   frame=duelFrame(dt,g,tiger,reach,ceiling,floor,1.16)
+   frame=duelFrame(wallDt,g,tiger,reach,ceiling,floor,1.16)
   }else if(b.m.duel){
    const rival=b.units.find(u=>u.boss)||{x:864,y:348};
    frame=duelFrame(dt,g,rival,reach,ceiling,floor)
@@ -1040,11 +1063,12 @@ function battlefield(canvas,battle,image){
    cam.y=clamp(360-cam.k*g.y,720*(1-cam.k),0);
    if(v.gate)cam.y*=clamp((g.y-418)/120,0,1)
   }else{
-   cam.k=v.command&&v.rate===0?1:cam.k+((v.command?1:1.16)-cam.k)*.16;
+   // Preserve the 60 Hz follow shot independently of display refresh.
+   cam.k+=(1.16-cam.k)*(1-Math.pow(.84,Math.max(0,wallDt)*60));
    cam.x=clamp(640-cam.k*g.x,1280*(1-cam.k),0);cam.y=clamp(360-cam.k*g.y,720*(1-cam.k),0);
   }
   const z=cam.k;
-  const shake=dt>0&&v.won===null?v.shake:0;
+  const shake=!v.command&&dt>0&&v.won===null?v.shake:0;
   panX=cam.x+Math.sin(t*109)*shake*.5;panY=cam.y+Math.sin(t*137)*shake*.5;
   // Apply to the whole scene, including hit testing. Never move just the
   // arrow: the point under its tip is the actual destination of the roll.
@@ -1227,7 +1251,14 @@ function battlefield(canvas,battle,image){
    if(streakSlot)text(v.streak+' 连斩',streakSlot[0]-cut,streakSlot[1],26,'#ffd384','right')
   }else streakSlot=null
   flanks.length=0;
-  if(cut&&!v.command&&!b.m.duel&&v.won===null)flankPins(b,v,raid?.urgent||raid?.cleanup)
+  if(cut&&!v.command&&!b.m.duel&&v.won===null)flankPins(b,v,raid?.urgent||raid?.cleanup);
+  if(!started){
+   started=true;
+   if(!v.wave&&!b.m.duel&&b.openingRanks&&paintFighter.prepare){
+    const kinds=b.openingRanks();
+    if(kinds.length)prepare=paintFighter.prepare(kinds)
+   }
+  }else if(prepare&&(v.wave||v.won!==null||dt>0&&prepare()))prepare=null
  }
  return {target,draw,resize,get fighterX(){return cam.x+cam.k*battle.view.general.x}}
 }

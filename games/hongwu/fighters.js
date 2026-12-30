@@ -580,25 +580,32 @@ const frames={spear:[64,112,168,120],guard:[72,112,168,120],blade:[72,120,172,12
  bow:quiver,archer:quiver,bandit:[52,112,132,120],wolf:[88,92,164,100],
  wraith:[88,132,236,168],other:[100,130,225,154]};
 let pixels=0;
-const maxPixels=4608000;
+const maxPixels=4608000,walkFrames=12;
+function surface(width,height){
+ try{
+  let tile;
+  if(typeof OffscreenCanvas==='function')tile=new OffscreenCanvas(width,height);
+  else if(typeof document!=='undefined'){
+   tile=document.createElement('canvas');tile.width=width;tile.height=height
+  }
+  const ctx=tile?.getContext?.('2d');
+  return ctx?{tile,ctx}:null
+ }catch{return null}
+}
 function sprite(kind,ally,m,phase,attack){
  const moving=m>.2,attacking=attack>0;
- const count=attacking?10:moving?12:8;
+ const count=attacking?10:moving?walkFrames:8;
  const f=attacking?Math.min(count-1,Math.floor((1-attack)*count)):Math.floor(phase/tau*count)%count;
  const key=kind+(ally?'+':'-')+(attacking?'a':moving?'w':'i')+f;
  const cached=cache.get(key);
  if(cached){cache.delete(key);cache.set(key,cached);return cached}
  const [ox,oy,width,height]=frames[kind]||frames.other;
- let tile;
- if(typeof OffscreenCanvas==='function')tile=new OffscreenCanvas(width,height);
- else if(typeof document!=='undefined'){
-  tile=document.createElement('canvas');tile.width=width;tile.height=height
- }else return null;
- const ct=tile.getContext('2d');if(!ct)return null;
- const prev=c;c=ct;
- c.translate(ox,oy);
- draw(kind,false,0,ally?warm:kind==='general'?chief:cool,attacking?0:tau*f/count,attacking?0:moving?1:0,attacking?1-(f+.5)/count:0,0,0);
- c=prev;
+ const sheet=surface(width,height);if(!sheet)return null;
+ const {tile,ctx}=sheet,prev=c;c=ctx;
+ try{
+  c.translate(ox,oy);
+  draw(kind,false,0,ally?warm:kind==='general'?chief:cool,attacking?0:tau*f/count,attacking?0:moving?1:0,attacking?1-(f+.5)/count:0,0,0);
+ }finally{c=prev}
  pixels+=width*height;
  while(cache.size>=240||pixels>maxPixels){
   const oldest=cache.keys().next().value;
@@ -657,5 +664,31 @@ window.paintFighter=function paintFighter(ctx,u,t=0){
   orb(1,animalKind?-37:-50,47,'rgba(255,173,91,.83)')
  }
  done();done()
+};
+// March poses first become visible together when the opening wave moves.
+// Spread their work across ready frames, taking turns between troop types.
+// Sampling each new tile also resolves lazy rasterisation before the rush.
+window.paintFighter.prepare=function prepare(kinds){
+ const ranks=kinds.filter(u=>Object.hasOwn(frames,u.kind)&&u.kind!=='other');
+ const end=ranks.length*walkFrames;
+ let cursor=0,stamp=null;
+ return function next(){
+  if(cursor>=end)return true;
+  try{
+   for(let built=0;cursor<end&&built<2;){
+    const {kind,ally}=ranks[cursor%ranks.length],f=Math.floor(cursor/ranks.length);
+    cursor++;
+    if(cache.has(kind+(ally?'+w':'-w')+f))continue;
+    stamp??=surface(1,1)?.ctx;
+    if(!stamp?.drawImage){cursor=end;break}
+    const pose=sprite(kind,ally,1,tau*(f+.5)/walkFrames,0);
+    if(!pose){cursor=end;break}
+    stamp.drawImage(pose.tile,0,0,1,1);
+    built++
+   }
+  }catch{cursor=end}
+  if(cursor>=end)stamp=null;
+  return cursor>=end
+ }
 };
 })();

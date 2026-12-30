@@ -256,6 +256,13 @@ button.primary:not(:disabled):hover{filter:brightness(1.18);border-color:#f5d29b
 @media (max-width:355px) and (orientation:portrait){.stage .hudtop{bottom:calc(100% + 61px)}.stage .teammate .face{width:28px;height:28px}.btools{gap:4px}.combatant{padding:5px}.stage .combatant small{font-size:10px}.stage .hp{width:30vw}}
 
 .stage,.stage button{touch-action:none;-webkit-touch-callout:none}
+.stage.placing canvas{cursor:grabbing}
+.stage.strategic .flag-tip{word-break:keep-all}
+/* In landscape the portraits and orders overlap the battlefield. Reveal
+   the ground underneath only while the captured pointer adjusts a flag. */
+@media (aspect-ratio>6/5),(orientation:landscape) and (max-height:299px){
+ .stage.strategic.placing :is(.team,.bottombar .strip){opacity:.23}
+}
 .joystick{position:absolute;z-index:3;pointer-events:none;width:92px;height:92px;transform:translate(-50%,-50%);border:2px solid #f0c88a99;border-radius:50%;background:radial-gradient(circle,#442b16a3,#1f1f1e66);box-shadow:inset 0 0 12px #08191899}
 .joystick i{position:absolute;inset:27px;border:1px solid #ffdf94;border-radius:50%;background:radial-gradient(#e6c994df,#956a39e8);box-shadow:0 3px 9px #16100880}
 .strip .skill.pressed{background:#9b3b20;color:#fff1c7;border-color:#fcda92}
