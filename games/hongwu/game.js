@@ -1403,10 +1403,11 @@ function openAxe(){
    note.textContent=roll?'趁落斧前闪出红圈！':'趁寨主蓄力，横扫破招！'
   }
   if(phase==='live'&&!b.zones.length){
-   phase='result';after=.48;
+   // Let the strike, labels and flash finish even after the result appears.
+   phase='result';after=.9;
    const ok=roll?!b.report.axe.hits:b.report.breaks>0;
    note.className='axe-note '+(ok?'passed':'missed');
-   note.textContent=ok?(roll?'闪避成功 · 裂地斧未命中':'破招成功 · 立刻追击，伤害提高 50%'):
+   note.textContent=ok?(roll?'闪避成功 · 裂地斧未命中':'破招成功 · 实战趁机追击，伤害提高 50%'):
     '中斧掉了 '+Math.round(b.report.axe.damage)+' 气血。红圈一亮就出招。';
    speed=ok?1:.5;
    go.classList.remove('lit');
@@ -1418,7 +1419,7 @@ function openAxe(){
  }
  function act(){
   // A late tap on the swing must not immediately restart the drill.
-  if(phase==='result'&&after>.18)return;
+  if(phase==='result'&&after>.6)return;
   if(phase==='wait'){
    cancelAnimationFrame(raf);
    phase='result';speed=.5;after=0;
