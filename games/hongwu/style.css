@@ -1682,6 +1682,38 @@ button.primary:not(:disabled):hover{filter:brightness(1.18);border-color:#f5d29b
 .panel-hire .actions button{min-height:44px;letter-spacing:.04em;padding:7px 12px;font-size:16px}
 
 /* Keep the next deployment, pending holdbacks and prices together. */
+.panel-camp.paper header{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:5px 12px;padding-block:10px}
+.panel-camp header .back-link{grid-column:2;grid-row:1;min-height:44px}
+.panel-camp header .balance{grid-column:1/-1;grid-row:2;gap:4px 20px;margin:0;line-height:1.45;font-variant-numeric:tabular-nums}
+.panel-camp header .balance b{padding-inline:5px;font-weight:600;font-family:system-ui;font-size:13px;border-radius:3px}
+.panel-camp header .cost{background:#6c301c77;color:#ffc39f}
+.panel-camp header .credit{background:#19544088;color:#a9ffda}
+.camp-stop{display:grid;min-width:0}
+.camp-stop:focus-visible{outline:2px solid #fff2ac;outline-offset:1px}
+.panel-camp .service :is(button,.camp-stop){scroll-margin-block:5px}
+@media(min-width:890px){
+ .panel-camp.paper header{grid-template-columns:auto minmax(0,1fr) auto;padding-block:12px}
+ .panel-camp header .balance{grid-column:2;grid-row:1;justify-content:center}
+ .panel-camp header .back-link{grid-column:3}
+}
+@media(max-width:540px){
+ .panel-camp.paper header{padding:6px 10px 9px;gap:3px 6px}
+ .panel-camp header .balance{justify-content:space-between;gap:3px 6px;font-size:14px}
+ .panel-camp header .balance span{gap:3px}
+ .panel-camp header .balance b{padding-inline:3px}
+ .panel-camp header .balance.large-stock svg{display:none}
+}
+@media(max-width:405px){
+ .panel-camp header .balance svg{display:none}
+ .panel-camp header .back-link{padding-inline:6px}
+}
+@media(max-width:359px){
+ .panel-camp header .back-link svg{display:none}
+ .panel-camp header .balance{font-size:13px}
+}
+@media(max-height:440px){
+ .panel-camp.paper header{padding:2px 9px 5px;row-gap:1px}
+}
 .panel-camp .paperbody{padding-top:12px}
 .camp-lineup{margin:10px 0 14px;background:#07151473;border-block:1px solid #9d815350}
 .troop-line{padding:12px 14px}

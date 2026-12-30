@@ -517,7 +517,15 @@ function mission(i){
  <p class="scout-tip">${hint}</p><p>${W.tactics[i][1]}</p><p>蓄力时首领会格挡。亲战用绝技命中，或三名听令友军近身后切到指挥，点「集火」或按 G 破招。破招后有 1.6 秒反击时间。</p></details></div></section>
  <div class="actions">${studyButton()+btn('camp','整备')+btn('fight',ic('sword')+(s.wins[i]?'再战':'出战')+' · '+modes[prefs.diff],'primary')}</div>`,true,'close','',banner)
 }
-function res(){return `<div class="balance"><span>${ic('coin',17)} 银两 ${s.silver}</span><span>${ic('food',17)} 粮草 ${s.food}</span><span>${ic('flag',17)} 军心 ${s.morale}</span></div>`}
+function campBalance(previous){
+ const fields=[['silver','coin','银两'],['food','food','粮草'],['morale','flag','军心']];
+ const amounts=fields.map(([key,glyph,name])=>{
+  const value=s[key],delta=previous?value-previous[key]:0;
+  const change=delta?`<b class="${delta>0?'credit':'cost'}">${delta>0?'+':'−'}${Math.abs(delta)}</b>`:'';
+  return `<span>${ic(glyph,17)} ${name} ${value}${change}</span>`
+ });
+ return `<div class="balance${Math.max(s.silver,s.food)>9999?' large-stock':''}" role="status" aria-label="当前军资与本次变化">${amounts.join('')}</div>`
+}
 function compareStat(label,from,to,unit='',lowerIsBetter=false){
  const tone=to===from?'':(Number(to)>Number(from))!==lowerIsBetter?'gain':'loss';
  return `<span class="forecast ${tone}"><i>${label}</i> ${from}${tone?' → <b>'+to+'</b>':''}${unit}</span>`
@@ -1037,10 +1045,11 @@ function campLineup(plan,m){
 function campItem(plan,a,title,detail,glyph,cap){
  const {full,affordable,cost,short}=plan;
  const gap=price(short);
- return btn(a,`<b>${glyph?ic(glyph,20):''}${title}</b><small>${detail}</small>
+ const item=btn(a,`<b>${glyph?ic(glyph,20):''}${title}</b><small>${detail}</small>
   <em>${full?cap:price(cost)}</em>${gap?'<span class="shortage">还差 '+gap+'</span>':''}`,'',affordable?'':'disabled')
+ return affordable?item:'<div class="camp-stop">'+item+'</div>'
 }
-function camp(){
+function camp(previous){
  const m=campMission(),hire=W.campPlan(s,'recruit',0,m),meal=W.campPlan(s,'feast',0,m);
  const {before:v,after:r}=hire;
  const drafted=r.before-v.before,stays=r.deployed===v.deployed;
@@ -1054,7 +1063,7 @@ function camp(){
  const training=W.trainingPlan(s),xp=training.before.armyXP;
  const trade=W.campPlan(s,'trade',0,m);
  const grain=trade.full?(s.food===W.progressLimit?'粮仓已满':'存放空间不足 35 份'):'粮草 +35<br>'+compareStat('库存',s.food,s.food+35);
- dialog('camp','军营 · '+W.campNames[s.chapter],`${res()}${campLineup(hire,m)}
+ dialog('camp','军营 · '+W.campNames[s.chapter],`${campLineup(hire,m)}
   <h4>整军备战<span class="camp-bought" role="status"></span></h4><div class="service">
    ${campItem(hire,'recruit','招募乡勇',recruit,'team','无需招募')}
    ${btn('drill','<b>'+ic('sword',20)+'武将操练</b><small>择将查看收益<br>军伍历练'+(training.gain.practice?' +'+training.gain.practice:'已满')+'</small><em>20 银 · 8 粮</em>')}
@@ -1063,14 +1072,15 @@ function camp(){
   </div>
   <h4>营地建设<span class="camp-built" role="status"></span></h4><div class="service buildings">${buildings.join('')}</div>
   <div class="camp-drill"><b>军伍 ${v.armyLevel} 级</b><span>历练 ${xp} / 100</span><span>攻坚 ${s.army.attack}</span><span>守备 ${s.army.hold}</span></div>
-  <div class="between footnote"><small>等级落后的武将额外获得最多 27 点历练</small>${btn('heroes','武将培养')}</div>`)
+  <div class="between footnote"><small>等级落后的武将额外获得最多 27 点历练</small>${btn('heroes','武将培养')}</div>`,
+  false,'close',returnToBattlePlan?'返回战前':'返回舆图',campBalance(previous))
 }
 function rememberCamp(action){
  parentCamp={action,top:$('.paperbody').scrollTop}
 }
-function backToCamp(){
+function backToCamp(previous){
  const {top,action}=parentCamp;
- parentCamp=null;camp();
+ parentCamp=null;camp(previous);
  const body=$('.paperbody');
  body.scrollTop=top;
  const target=layer.querySelector('[data-a="'+action+'"]:not(:disabled)')||
@@ -1092,15 +1102,26 @@ function payCamp(k,n,confirm=false){
  if(!plan?.affordable)return;
  const {before,after}=plan;
  if(k==='recruit'&&!confirm&&before.deployed===after.deployed){checkHire(plan);return}
+ const previous={silver:s.silver,food:s.food,morale:s.morale};
  const msg=W.manage(s,k,n);
  persist();
- if(confirm)backToCamp();else camp();
+ if(confirm)backToCamp(previous);else camp(previous);
  const change=before.deployed===after.deployed?'随军不变':'随军 +'+(after.deployed-before.deployed);
  const receipt=k==='recruit'?'在册 +'+(after.before-before.before)+' · '+change:
   k==='build'?msg+' · '+s.holdings[n]+' 级':k==='feast'?'军心升至 '+s.morale:'粮草 +35';
  const notice=$(k==='build'?'.camp-built':'.camp-bought');
  notice.textContent=receipt+(after.lordLevel>before.lordLevel?' · 主公升至 '+after.lordLevel+' 级':'');
- layer.querySelector('[data-a="'+k+(k==='build'?':'+n:'')+'"]')?.classList.add('just-paid')
+ const paid=layer.querySelector('[data-a="'+k+(k==='build'?':'+n:'')+'"]');
+ paid?.classList.add('just-paid');
+ // A full or newly unaffordable order cannot take focus. Keep Tab next to it
+ // without arming a different purchase for the next Enter.
+ const stop=paid?.closest?.('.camp-stop');
+ if(stop){
+  stop.tabIndex=-1;
+  stop.setAttribute('role','group');stop.setAttribute('aria-label',notice.textContent);
+  stop.focus({preventScroll:true});
+  stop.scrollIntoView({block:'nearest'})
+ }
 }
 // Visiting a file is local UI state. Only a paid report or a ruling changes
 // the saved case. A new chapter or imported campaign gets its own selection.
@@ -1136,7 +1157,7 @@ function revealIntel(el){
  }
 }
 function showIntel(selector,top){
- dialog('intel','密报阁',Intel.render(s,inquiry.id,inquiry.receipt),false,'close',parentCamp?'返回军营':'');
+ dialog('intel','密报阁',Intel.render(s,inquiry.id,inquiry.receipt),false,'close',parentCamp?'返回军营':returnToBattlePlan?'返回战前':'');
  if(top!=null)$('.paperbody').scrollTop=top;
  intelFocus(layer.querySelector(selector))
 }
@@ -2884,9 +2905,16 @@ function dismiss(){
   return
  }
  if(view==='map'){
-  // The report and coronation replace their own launch buttons when they rebuild the map.
-  const trigger=modal==='arena'?'duels':lastFocus?.dataset?.a,foot=lastFocus?.closest?.('.destination')?'.destination ':'';
-  map();if(trigger)app.querySelector(foot+'[data-a="'+trigger+'"]')?.focus({preventScroll:true});return
+  // The portrait and the lower menu both open the lord. A pin and 出征
+  // likewise share an action, so remember which copy launched the dialog.
+  const trigger=modal==='arena'?'duels':lastFocus?.dataset?.a;
+  const region=lastFocus?.closest?.('.mapnav')?'.mapnav ':lastFocus?.closest?.('.destination')?'.destination ':'';
+  map();
+  if(trigger&&!modal){
+   const selector='[data-a="'+trigger+'"]';
+   (app.querySelector(region+selector)||app.querySelector(selector))?.focus({preventScroll:true})
+  }
+  return
  }
  hide()
 }
@@ -2909,7 +2937,7 @@ function send(action){
  case 'full':if(document.fullscreenElement)document.exitFullscreen();else if(document.documentElement.requestFullscreen)document.documentElement.requestFullscreen().catch(()=>tip('当前浏览器不支持全屏'));else tip('当前浏览器不支持全屏');break;
  case 'sound':
   prefs.music=prefs.fx=!(prefs.music||prefs.fx);playing=true;Fx.audio(prefs.fx);music();savePrefs();$('.tools').outerHTML=tools();
-  if(view==='title')app.querySelector('[data-a="sound"]')?.focus({preventScroll:true});
+  if(view==='title'||view==='map')app.querySelector('[data-a="sound"]')?.focus({preventScroll:true});
   break;
  case 'diff':if(modal==='start')start(n);else{prefs.diff=n;savePrefs();settings()}break;
  case 'opt':prefs[val]=!prefs[val];Fx.audio(prefs.fx);music();savePrefs();if($('.tools'))$('.tools').outerHTML=tools();settings();break;
@@ -3164,7 +3192,8 @@ document.addEventListener('click',e=>{
  if(!el){
   if(e.target===layer){
    dismiss();
-   if(e.detail>0&&(changedOfficerPanel(previous)||fromEnding||!fromReport&&campaignReport()||homePanel!==null&&modal!==homePanel))panelTap=rememberPanelTap(e)
+   // Dismissing a narrow confirmation can expose a paid order underneath.
+   if(e.detail>0&&(modal==='camp'||changedOfficerPanel(previous)||fromEnding||!fromReport&&campaignReport()||homePanel!==null&&modal!==homePanel))panelTap=rememberPanelTap(e)
   }
   return
  }
