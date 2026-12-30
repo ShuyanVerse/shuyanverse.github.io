@@ -709,6 +709,42 @@ button.primary:not(:disabled):hover{filter:brightness(1.18);border-color:#f5d29b
  .stage:has(.chase-archer):not(.strategic) .hintline:not(:empty){bottom:2.6%;max-width:40%;white-space:normal;line-height:1.2;text-align:left}
 }
 .stage .chase-key:hover{background-color:#873c1f;filter:brightness(1.15)}
+.theatre .stage .chase-key.guard-key{
+ color:#fff1c9;border-color:#efc67b;background:linear-gradient(105deg,#315846,#132f29);
+ box-shadow:inset 0 0 0 2px #10271f,inset 0 0 0 3px #dbb35c85,0 2px 9px #0309068f;
+ min-height:44px;line-height:1.14;gap:7px;padding:5px 12px;letter-spacing:.04em
+}
+.guard-key small{font-size:12px;font-weight:500;color:#bbefd1;margin-top:2px;letter-spacing:0}
+.guard-key kbd{font:600 13px system-ui,sans-serif;padding:0 4px;border:1px solid #ead6989c}
+.guard-key svg{color:#ffe597;flex:none}
+/* Keep the two orders reachable side by side. In short landscape layouts
+   leave the attack strip and the map free for simultaneous touches. */
+@media (aspect-ratio>6/5),(orientation:landscape) and (max-height:299px){
+ .theatre .stage .chase-key.guard-key{width:clamp(98px,19cqw,162px);padding-inline:4px}
+ .theatre .stage:has(.guard-key:not([hidden])) .chase-archer{left:calc(1.7% + clamp(98px,19cqw,162px) + 8px)}
+ @container (max-width:650px){
+  .theatre .stage .chase-key.guard-key{width:clamp(46px,15.5cqw,94px);gap:2px;font-size:14px;padding-inline:1px}
+  .theatre .stage .guard-key svg{display:none}
+  .theatre .stage:has(.guard-key:not([hidden])) .chase-archer{
+   left:calc(1.7% + clamp(46px,15.5cqw,94px) + 5px);width:clamp(46px,15.5cqw,96px);
+   min-height:44px;line-height:1.19;white-space:normal;font-size:13px;padding:3px;gap:3px;letter-spacing:0;text-wrap:balance
+  }
+  .theatre .stage:has(.guard-key:not([hidden])) .chase-archer svg{display:none}
+ }
+ @container (max-width:489px){
+  .theatre .stage .guard-key small{display:none}
+  .theatre .stage .guard-key kbd{font-size:12px}
+  .theatre .stage:has(.guard-key:not([hidden])) .chase-archer{flex-wrap:nowrap}
+ }
+}
+@media (max-aspect-ratio:6/5) and (min-height:300px){
+ .theatre .stage:has(.chase-archer:not([hidden])) .chase-key.guard-key,
+ .theatre .stage:has(.guard-key:not([hidden])) .chase-archer{
+  width:min(45vw,154px);min-width:0;min-height:44px;padding-inline:4px;gap:5px;transform:none
+ }
+ .theatre .stage:has(.chase-archer:not([hidden])) .chase-key.guard-key{left:calc(50% - min(45vw,154px) - 4px)}
+ .theatre .stage:has(.guard-key:not([hidden])) .chase-archer{left:calc(50% + 4px)}
+}
 .stage .aim.cart-alarm{color:#ffe7ad;border-color:#ffb565;background:linear-gradient(110deg,#39130bfa,#8a2516fa 55%,#39130bfa)}
 .stage .aim.cart-alarm small{font-weight:700;color:#fff4dc;font-variant-numeric:tabular-nums}
 .stage .chase-key[data-role="relief"]{background:linear-gradient(125deg,#a93b18,#57170e);border-color:#faca83;color:#fff0c2}
@@ -1878,6 +1914,10 @@ button.primary:not(:disabled):hover{filter:brightness(1.18);border-color:#f5d29b
   top:calc(100% + var(--deck) + var(--buttons) + 9px)
  }
  .theatre .stage .chase-key{min-height:40px}
+ .theatre .stage:not(.strategic):has(.guard-key) :is(.guard-key,.chase-archer).chase-key{
+  min-height:40px;height:clamp(40px,var(--bank) - 62px,46px);padding-block:2px
+ }
+ .theatre .stage .guard-key small{margin-top:0}
  .theatre .stage .hintline{
   width:max-content;max-width:97vw;white-space:normal;text-wrap:balance;line-height:max(18px,1.2em)
  }
@@ -2844,6 +2884,13 @@ button.primary:not(:disabled):hover{filter:brightness(1.18);border-color:#f5d29b
 .battle-ledger .reward .between{padding:7px 0;gap:5px 10px;flex-wrap:wrap;font-size:15px}
 .battle-ledger .reward .between span{margin-left:auto}
 .battle-ledger .battle-review p,.panel-result .battle-advice{margin:7px 0;font-size:14px;line-height:1.6}
+.wagon-report{border:1px solid #80caa358;background:#182d28a8;padding:10px 12px;margin:9px 0;font-size:14px;line-height:1.6;color:#eadfc8}
+.wagon-report>.between{gap:2px 8px;flex-wrap:wrap;color:#a3e5c5;font-size:16px}
+.wagon-report>span{display:block}
+.wagon-waves{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:7px 0 9px;text-align:center}
+.wagon-waves>div{background:#ffffff0a;box-shadow:inset 0 -3px #b8c4ac31;padding-top:4px}
+.wagon-waves strong{display:block;color:#ffd394;font-size:17px}
+.wagon-waves i{display:block;height:3px;background:#e8a361;margin-top:3px}
 .panel-result .battle-advice{
  border-left:2px solid #c18c50;background:#80532d20;color:#ffe3ba;
  padding:7px 11px;margin:0 0 10px

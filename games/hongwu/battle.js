@@ -63,6 +63,7 @@ function create(s,m,finish,notify,difficulty=1,practice=null){
  const num=duel||practice?0:World.deploy(s,m);
  for(let i=0;i<num;i++)add(i%4===3?'bow':i%2?'guard':'spear',215-Math.floor(i/6)*42,238+i%6*59,stats.troopHp,108+R(-9,12),stats.troopDmg,i%4===3?305:72,{ally:true,face:1,group:i%3});
  if(gate||cart)objective=add(gate?'gate':'cart',gate?664:357,gate?206:389,(gate?510+m.tier*86:560)*(gate?difficulty:1),0,0,0,{fixed:true,ally:cart,name:cart?'粮车':'城门'});
+ if(cart)report.wagon={max:objective.max,reached:0,damage:[0,0,0],arrows:[0,0],firstHold:null};
  // Spread the escort beyond the wagon's own arrow circle, within the
  // 150-unit rally area. Assign once so a casualty never rotates the line.
  if(cart){
@@ -101,6 +102,7 @@ function create(s,m,finish,notify,difficulty=1,practice=null){
  }
  function spawn(){
   wave++;next=-1;const last=wave===m.waves;
+  if(cart)report.wagon.reached=wave;
   const size=waveSize(wave);
   for(let i=0;i<size;i++){
    const kind=rankKind(wave,i),wild=kind==='wolf';
@@ -134,6 +136,7 @@ function create(s,m,finish,notify,difficulty=1,practice=null){
    report.warded+=Math.min(u.hp,d)-Math.min(u.hp,reduced);d=reduced
   }
   d=Math.min(d,u.hp);u.hp-=d;u.hurt=1;
+  if(cart&&u===objective&&wave)report.wagon.damage[wave-1]+=d;
   if(report.axe&&hazard&&src?.boss&&u===party[0]){
    report.axe.hits++;report.axe.damage+=d;
    if(u.cd>0)report.axe.cooling++
@@ -632,9 +635,10 @@ function create(s,m,finish,notify,difficulty=1,practice=null){
     event('已替粮车截箭');continue
    }
    if(boss&&exposedAtDraw)exposedAtDraw.delete(u);
-   const before=tally&&soldier(u)?u.hp:0;
+   const before=(tally&&soldier(u)||cart&&u===objective)?u.hp:0;
    receive(boss,u,z.dmg,true,true);
-   if(before&&u.hp<before){
+   if(cart&&u===objective&&boss)report.wagon.arrows[z.wagon?1:0]+=before-u.hp;
+   if(tally&&before&&u.hp<before){
     tally.hits++;
     if(!life(u))tally.losses++
    }
@@ -1174,6 +1178,7 @@ function create(s,m,finish,notify,difficulty=1,practice=null){
  }
  function issueOrder(o,p){
   if(!['hold','group','point','push','focus'].includes(o))return;
+  if(cart&&o==='hold'&&report.wagon.firstHold===null)report.wagon.firstHold=time;
   const dropGuard=cart&&order==='hold'&&o!=='hold';
   const pin=o==='hold'&&(order==='point'||order==='hold')&&player.pos;
   order=o;player.pos=cart&&o==='hold'?objective:p||pin||{x:general.x,y:general.y};
@@ -1260,7 +1265,17 @@ function create(s,m,finish,notify,difficulty=1,practice=null){
   art(general,now.enemies,false,now.plan);
   a.onReady?.({count:now.plan.hits.length,broken:report.breaks>before})
  }
+ // A field guard order is an explicit alternative to the default advance.
+ // Only the command map can supersede another deliberate formation.
+ function canEscort(){
+  return cart&&!command&&order==='push'&&won===null&&!done&&life(objective)&&life(general)&&
+   !units.some(u=>u.boss&&life(u)&&u.cast)
+ }
  function action(k,onReady){
+  if(k==='KeyH'){
+   if(canEscort())issueOrder('hold');
+   return
+  }
   if(won!==null||done||duel&&report.kills)return;
   if(practice&&(!zones.length||k!=='KeyQ'&&k!=='Space'))return;
   if(duel&&(k==='Tab'||k==='KeyE'||k.startsWith('Digit')))return;
@@ -1536,7 +1551,7 @@ function create(s,m,finish,notify,difficulty=1,practice=null){
   else windup(boss,general)
  }
  Fx.clear();return {s,m,units,party,openingRanks,bolts,strokes,zones,loot,labels,keys,player,report,medicineGain,artPreview,canCounter,breakOptions,fireOrder,canIntercept,cartThreat,cartGuarded,escortCount,cartAlert,reliefTarget,raider,chaseBoss,nearby,focusTarget,formation,fireRisk,inFire,lanceRisk,inLance,canLeadRoll,volleyRisk,inVolley,escapeGuide,waiting,action,pick,point,movePin,dispatch,tick,objective,
-  canRiposte,threatened,inCut,inTide,tideRisk,rollBounds,cancelRoll,canQueueRoll,cancelArt,canQueueArt,focusCount,refusalNote,support,get view(){return {time,takeoverAt,flash,shake,ready,fire,wave,next,won,done,command,rate,order,manual,meds,beat,drum,war,streak,general,gate,cart,rollQueued:!!pendingRoll,artQueued:!!pendingArt}}}
+  canEscort,canRiposte,threatened,inCut,inTide,tideRisk,rollBounds,cancelRoll,canQueueRoll,cancelArt,canQueueArt,focusCount,refusalNote,support,get view(){return {time,takeoverAt,flash,shake,ready,fire,wave,next,won,done,command,rate,order,manual,meds,beat,drum,war,streak,general,gate,cart,rollQueued:!!pendingRoll,artQueued:!!pendingArt}}}
 }
 return {create,axePractice,contains,distanceToAxis,canHeal,openingTime}
 })();
