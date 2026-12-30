@@ -23,9 +23,9 @@ const branches=[
 ];
 function canStudy(h){return level(h)>=4&&h.wins>=2}
 const gear=[
- ['赤霄战甲','铁甲护身','气血 +80，任主将时部众气血 +25%'],
- ['破阵长锋','利刃催锋','伤害 +24%，任主将时部众伤害 +15%'],
- ['定风古印','旗鼓相应','绝技冷却缩短三成，任主将时部众士气 +12']
+ ['赤霄战甲','铁甲护身','气血 +80，领军时士兵气血 +25%'],
+ ['破阵长锋','利刃催锋','攻击 +24%，领军时士兵攻击 +15%'],
+ ['定风古印','旗鼓相应','绝技冷却 −2.1 秒，领军时士兵军心 +12']
 ];
 const tactics=[
  ['裂地斧','寨主高举巨斧后猛砸一处，离开红圈再回身出枪。'],
@@ -185,6 +185,34 @@ function campPlan(s,k,n,m){
  }
  return {before,after,cost,affordable,full,short}
 }
+// A transfer puts the recipient's previous relic in storage. Only an
+// explicit swap equips it on the donor. Both operations keep the leader.
+function gearOrder(s,who,item,swap=false){
+ const h=s.heroes[who];
+ if(!Number.isInteger(who)||!h?.open||!Number.isInteger(item)||!gear[item]||!s.wins[5+item])return null;
+ const old=h.gear,others=[];
+ s.heroes.forEach((hero,i)=>{if(i!==who&&hero.gear===item)others.push(i)});
+ const owner=others[0],canSwap=others.length===1&&s.heroes[owner].open&&old>=0&&old!==item&&
+  !!s.wins[5+old]&&!s.heroes.some((a,i)=>i!==who&&a.gear===old);
+ if(swap&&!canSwap)return null;
+ const action=swap?'swap':old===item?'remove':others.length?'transfer':'equip';
+ const changes=[{i:who,gear:old===item?-1:item},...others.map(i=>({i,gear:swap?old:-1}))];
+ return {who,item,old,owner,canSwap,action,changes}
+}
+const troopMorale=(s,item)=>Math.min(100,s.morale+(item===2?12:0));
+function gearPlan(s,who,item,m,swap=false){
+ const order=gearOrder(s,who,item,swap);
+ if(!order)return null;
+ const next={...s,heroes:s.heroes.slice()};
+ for(const {i,gear} of order.changes)next.heroes[i]={...s.heroes[i],gear};
+ const officer=(state,i)=>{
+  const v=stats(state,i);
+  return {gear:state.heroes[i].gear,hp:Math.ceil(v.hp),power:Math.round(v.power),cd:Number(v.cd.toFixed(1))}
+ };
+ const army=state=>({...strength(state,m),morale:troopMorale(state,state.heroes[state.active].gear)});
+ const heroes=order.changes.map(({i})=>({i,before:officer(s,i),after:officer(next,i)}));
+ return {...order,heroes,before:army(s),after:army(next)}
+}
 function manage(s,k,n,who=s.active){
  const h=s.heroes[who];let msg='';
  if(!Number.isInteger(who)||!h?.open)return '这名武将尚未加入';
@@ -192,7 +220,14 @@ function manage(s,k,n,who=s.active){
  case 'select':if(!Number.isInteger(n)||!s.heroes[n]?.open)return '这名武将尚未加入';s.active=n;return '';
  case 'path':return h.path===n?'':study(s,who,n);
  case 'branch':return h.branch===n?'':study(s,who,h.path,n);
- case 'equip':if(!s.wins[5+n])return '请先通关相应志怪支线';const equipped=h.gear===n;s.heroes.forEach(z=>{if(z.gear===n)z.gear=-1});h.gear=equipped?-1:n;msg=h.name+(equipped?'卸下':'装备')+gear[n][0];break;
+ case 'equip':case 'swap':{
+  const order=gearOrder(s,who,n,k==='swap');
+  if(!order)return k==='swap'?'两人需各持一件奇珍':'请先通关相应志怪支线';
+  for(const change of order.changes)s.heroes[change.i].gear=change.gear;
+  msg=order.action==='swap'?h.name+'得'+gear[n][0]+' · '+s.heroes[order.owner].name+'得'+gear[order.old][0]:
+   h.name+(order.action==='remove'?'卸下':'装备')+gear[n][0];
+  break
+ }
  case 'recruit':case 'feast':case 'trade':case 'build':{
   const order=campOrder(s,k,n);if(!order)return '';
   if(order.full)return order.full;
@@ -225,7 +260,7 @@ function studyStats(s,i,sp,branch=-1){
  const splash=i===1?rad-102:i===2?rad-40:rad;
  return {lv,skill,hp:295+lv*35+(gear===0?80:0)+Math.min(140,h.guard*.4)+(i===3?80:0),power:(29+lv*4+Math.min(12,h.art*.035))*(gear===1?1.24:1)*(h.feats.includes('破阵')?1.08:1)*(i===1?1.12:1),range:i===2?405:123,cd:(gear===2?4.9:7)-(skill===3?1:0),tempo:sp===1?.79:1,rad,reach,splash,anti:sp===0?1.4:1,
  troopHp:(76+9*a+s.holdings[2]*10+(skill===4?28:0))*(gear===0?1.25:1),
- troopDmg:(8+a*1.4+l*.8+Math.min(6,h.lead*.025))*(sp===2?1.2:1)*(gear===1?1.15:1)*(.69+Math.min(100,s.morale+(gear===2?12:0))*.0045)}
+ troopDmg:(8+a*1.4+l*.8+Math.min(6,h.lead*.025))*(sp===2?1.2:1)*(gear===1?1.15:1)*(.69+troopMorale(s,gear)*.0045)}
 }
 // One-on-one exhibition matches never borrow campaign troops or experience.
 const duelCards=[
@@ -330,5 +365,5 @@ function settle(s,m,r){
  Object.assign(roster,{losses:r.losses,lost,returned:r.losses-lost,recruits,after:s.troops});
  return {rows,advanced,newcomers,roster}
 }
-return {duel,duelStats,duelOrder,validDuels,arts,tactics,branches,canStudy,deploy,deployment,strength,missions,heroNames,traits,kinds,weapons,ranks,campNames,deeds,styles,gear,level,lordLevel,armyLevel,init,log,norm,manage,campPlan,studyPlan,study,studyStats,trainingPlan,stats,settle,unlocks,decrees,decreeOptions,decreePreview,choose,clamp};
+return {duel,duelStats,duelOrder,validDuels,arts,tactics,branches,canStudy,deploy,deployment,strength,missions,heroNames,traits,kinds,weapons,ranks,campNames,deeds,styles,gear,level,lordLevel,armyLevel,init,log,norm,manage,gearPlan,campPlan,studyPlan,study,studyStats,trainingPlan,stats,settle,unlocks,decrees,decreeOptions,decreePreview,choose,clamp};
 })();
