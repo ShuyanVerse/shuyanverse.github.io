@@ -506,8 +506,8 @@ function mission(i){
  <div class="actions">${studyButton()+btn('camp','整备')+btn('fight',ic('sword')+(s.wins[i]?'再战':'出战')+' · '+modes[prefs.diff],'primary')}</div>`,true,'close','',banner)
 }
 function res(){return `<div class="balance"><span>${ic('coin',17)} 银两 ${s.silver}</span><span>${ic('food',17)} 粮草 ${s.food}</span><span>${ic('flag',17)} 军心 ${s.morale}</span></div>`}
-function compareStat(label,from,to,unit=''){
- const tone=to===from?'':Number(to)>Number(from)?'gain':'loss';
+function compareStat(label,from,to,unit='',lowerIsBetter=false){
+ const tone=to===from?'':(Number(to)>Number(from))!==lowerIsBetter?'gain':'loss';
  return `<span class="forecast ${tone}"><i>${label}</i> ${from}${tone?' → <b>'+to+'</b>':''}${unit}</span>`
 }
 function decree(){
@@ -543,33 +543,56 @@ function lord(){
 }
 // Browsing or training a hero must not change which general leads the next fight.
 let profile=0,drillState=null,parentCamp=null;
+function officerCard(i,h,stats){
+ const lead=i===s.active,current=lead?stats:W.stats(s,s.active);
+ const drumTime=v=>v.skill===5?12:18;
+ const large=stats.hp>=10000||h.wins>=1000;
+ const wide=[current,stats].some(v=>v.troopHp>=1000||v.troopDmg>=100);
+ return `<section class="profile-stage${large?' high-values':''}">
+  <div class="portrait">${face(i)}<em>${lead?'主将':'副将'}</em></div>
+  <div class="profile-core">
+   <div class="identity"><b>${h.name}</b><span>${h.trait} · ${W.weapons[i]}</span><strong>${stats.lv} 级</strong></div>
+   <div class="stats"><span>气血<b>${Math.ceil(stats.hp)}</b></span><span>攻击<b>${Math.round(stats.power)}</b></span><span>胜绩<b>${h.wins}</b></span></div>
+  </div>
+  ${artInfo(i)}
+ </section>
+ <div class="command-preview${wide?' wide-values':''}">
+  <strong>${lead?'当前领军':'换将预览'}<small>${lead?h.name:s.heroes[s.active].name+'→'+h.name}</small></strong>
+  ${compareStat('士兵气血',Math.ceil(current.troopHp),Math.ceil(stats.troopHp))}
+  ${compareStat('士兵攻击',current.troopDmg.toFixed(1),stats.troopDmg.toFixed(1))}
+  ${compareStat('战鼓冷却',drumTime(current),drumTime(stats),' 秒',true)}
+ </div>`
+}
 function heroes(i=s.active,learned=''){
  profile=i;
  const h=s.heroes[i],stats=W.stats(s,i),lv=stats.lv;
+ const earned=(h.art+h.lead+h.guard)%90,atMax=lv===1+Math.floor(3*W.progressLimit/90);
  const effects=h.path>=0?lessonEffects(i,h.path):null;
  const canTrade=h.gear>=0&&s.heroes.some(a=>a!==h&&a.open&&a.gear>=0);
  const perks={'破阵':'单场斩敌七人，攻击 +8%','踏风':'一战闪避三次，闪避冷却缩短','护粮':'粮车过关剩六成以上，减伤 7%'};
  dialog('heroes',h.name+' · 武将列传',`<div class="roster tabs">${s.heroes.map((a,j)=>memberButton(a,j,false,i)).join('')}</div>
- <div class="hero-layout"><div><div class="idpic">${face(i)}<div><b>${h.name}</b><small>${h.trait} · ${W.weapons[i]}　${lv} 级</small></div></div>
- <div class="stats"><span>气血<b>${Math.ceil(stats.hp)}</b></span><span>攻击<b>${Math.round(stats.power)}</b></span><span>胜绩<b>${h.wins}</b></span></div>
- <div class="dim">武艺 ${h.art}　守御 ${h.guard}　统军 ${h.lead}</div>
- <div class="xp"><i style="width:${(h.art+h.lead+h.guard)%90/90*100}%"></i></div>
- <small>距下一级还需 ${90-(h.art+h.lead+h.guard)%90} 历练</small>
- ${artInfo(i)}
- <h4>天赋</h4>${h.feats.map(t=>`<small>${t}　${perks[t]}</small>`).join('')||'<small>击杀、闪避、护粮可在实战中觉醒天赋。</small>'}
- </div><div><div class="between"><h4>武学流派</h4><small>${lv<2?'点选预览 · 二级解锁':h.path<0?'点选预览 · 首修免费':'点选预览 · 改修 20 两'}</small></div>
+ <div class="hero-layout">
+ ${officerCard(i,h,stats)}
+ <section class="profile-record">
+ <div class="between"><h4>武将历练</h4><small>${atMax?'等级已满':'距下一级还需 '+(90-earned)+' 历练'}</small></div>
+ <div class="xp"><i style="width:${atMax?100:earned/90*100}%"></i></div>
+ <div class="practices"><span>武艺 ${h.art}</span><span>守御 ${h.guard}</span><span>统军 ${h.lead}</span></div>
+ <h4>天赋</h4>${h.feats.map(t=>`<small class="talent"><b>${t}</b>${perks[t]}</small>`).join('')||'<small>击杀、闪避、护粮可在实战中觉醒天赋。</small>'}
+ </section>
+ <section class="profile-schools"><div class="between"><h4>武学流派</h4><small>${lv<2?'点选预览 · 二级解锁':h.path<0?'点选预览 · 首修免费':'点选预览 · 改修 20 两'}</small></div>
  <div class="choices">${W.styles[i].map(([title,d],j)=>btn('path:'+j,`<span>${title}</span><small>${d}</small>${h.path===j?ic('check'):''}`,h.path===j?'selected':'')).join('')}</div>
  ${h.path<0?'<small class="study">点流派查看进阶。四级且胜两场可免费选一招。</small>':`<div class="between"><h4>${W.styles[i][h.path][0]} · 进阶</h4><small>${W.canStudy(h)?h.branch<0?'二选一 · 首修免费':'改修需 15 两':'四级且胜两场可选'}</small></div>
  <div class="choices advanced">${W.branches[h.path].map(([name],j)=>btn('branch:'+j,`<span>${name}${h.branch===j?'　✓':''}</span><small>${effects[j+1]}</small>`,h.branch===j?'selected':'',W.canStudy(h)?'':'disabled')).join('')}</div>`}
- <div class="between"><h4>志怪奇珍</h4>${canTrade?'<small>点选预览 · 可转赠或互换</small>':s.wins.slice(5).some(Boolean)?'<small>点选预览 · 确认后换装</small>':''}</div>
+ </section>
+ <section class="profile-loot"><div class="between"><h4>志怪奇珍</h4>${canTrade?'<small>点选预览 · 可转赠或互换</small>':s.wins.slice(5).some(Boolean)?'<small>点选预览 · 确认后换装</small>':''}</div>
  <div class="gear-list">${W.gear.map(([title,,detail],j)=>{
   const owner=s.heroes.find(a=>a.gear===j),open=s.wins[5+j];
   const source=!open?'':owner?(owner===h?'已装备':owner.name+'持有'):'在库';
   const action=!open?ic('lock',16):owner===h?'卸下':owner?'转赠':'装备';
   return btn('equip:'+j,`${gearIcon(j)}<span><b>${title}</b><i>${source}</i></span><em>${action}</em>
    <small>${open?detail:'通关「'+W.missions[5+j].name+'」获得'}</small>`,owner===h?'selected':'',open?'':'disabled')
- }).join('')}</div></div></div>
- <div class="actions"><small role="status">${learned?'<b class="lesson-receipt">'+ic('check',16)+learned+'</b>':''}主将 ${s.heroes[s.active].name} · 余银 ${s.silver} 两</small>
+ }).join('')}</div></section></div>
+ <div class="actions"><small role="status" class="leader-funds${s.silver>99999?' rich':''}">${learned?'<b class="lesson-receipt">'+ic('check',16)+learned+'</b>':''}<span>主将 ${s.heroes[s.active].name}</span><span>余银 ${s.silver} 两</span></small>
  ${i===s.active?'':btn('appoint:'+i,'设为主将')}${drillState?btn('close','返回操练'):btn('drill','前往军营训练')}</div>`,false,'close',
   drillState?'':parentCamp?'返回军营':returnToBattlePlan?.result?'返回战报':returnToBattlePlan?'返回战前':'')
 }
@@ -2238,9 +2261,20 @@ function send(action){
   if(modal==='ending'){leaveEnding(action);if(modal)break}
   mission(n);break;
  case 'scout':if(modal==='mission')setScout(!$('.scout').open);break;
- case 'hero':if(s.heroes[n]?.open)heroes(n);break;
+ case 'hero':
+  if(s.heroes[n]?.open){
+   heroes(n);
+   $('.paperbody').scrollTop=0;
+   layer.querySelector('[data-a="hero:'+n+'"]')?.focus({preventScroll:true})
+  }
+  break;
  case 'appoint':
-  if(modal==='heroes'&&profile===n&&s.heroes[n]?.open){W.manage(s,'select',n);persist();heroes(n)}
+  if(modal==='heroes'&&profile===n&&n!==s.active&&s.heroes[n]?.open){
+   W.manage(s,'select',n);persist();heroes(n);
+   const picked=layer.querySelector('[data-a="hero:'+n+'"]');
+   picked?.focus({preventScroll:true});
+   if(picked?.matches?.(':focus-visible'))picked.scrollIntoView?.({block:'nearest'})
+  }
   break;
  case 'drill':{
   const origin=modal==='heroes'?profile:s.active;
@@ -2403,6 +2437,10 @@ let downPanel=null,campTap=null,panelTap=null;
 function rememberPanelTap(e){
  return {panel:layer.firstElementChild||app.firstElementChild,focus:document.activeElement,time:e.timeStamp,x:e.clientX,y:e.clientY}
 }
+// A preview can put a paid action directly under the finger that opened it.
+function changedOfficerPanel(previous){
+ return modal!==previous&&[previous,modal].some(id=>id==='heroes'||id==='drill')
+}
 document.addEventListener('pointerdown',e=>{
  if(e.isPrimary)downPanel=layer.firstElementChild;
  if(!e.target.closest('[data-a="sound"]'))unlock()
@@ -2418,7 +2456,7 @@ document.addEventListener('click',e=>{
   if(panelTap.focus?.isConnected)panelTap.focus.focus({preventScroll:true});
   return
  }
- const fromReport=campaignReport(),fromEnding=modal==='ending',fromCouncil=modal==='decree',homePanel=view==='title'?modal:null;
+ const previous=modal,fromReport=campaignReport(),fromEnding=modal==='ending',fromCouncil=modal==='decree',homePanel=view==='title'?modal:null;
  if(modal==='mission'&&e.target.tagName==='SUMMARY'&&e.target.closest('.scout')){
   e.preventDefault();send('scout');return
  }
@@ -2426,7 +2464,7 @@ document.addEventListener('click',e=>{
  if(!el){
   if(e.target===layer){
    dismiss();
-   if(e.detail>0&&(fromEnding||!fromReport&&campaignReport()||homePanel!==null&&modal!==homePanel))panelTap=rememberPanelTap(e)
+   if(e.detail>0&&(changedOfficerPanel(previous)||fromEnding||!fromReport&&campaignReport()||homePanel!==null&&modal!==homePanel))panelTap=rememberPanelTap(e)
   }
   return
  }
@@ -2460,7 +2498,8 @@ document.addEventListener('click',e=>{
  // the very same fingertip. Only guard the newly opened panel at this spot.
  const homeTransition=homePanel!==(view==='title'?modal:null);
  const reportTransition=!match&&fromReport!==campaignReport();
- panelTap=e.detail>0&&(homeTransition||reportTransition||fromEnding||modal==='ending'||fromCouncil||modal==='decree'||
+ const officerTap=changedOfficerPanel(previous)||el.dataset.a.startsWith('appoint:')||el.dataset.a==='train';
+ panelTap=e.detail>0&&(officerTap||homeTransition||reportTransition||fromEnding||modal==='ending'||fromCouncil||modal==='decree'||
   !fromMission&&modal==='mission'||modal==='load'||fromGear&&modal==='heroes'||!fromGear&&modal==='gear')?
   rememberPanelTap(e):null;
  campTap=e.detail>0&&(modal==='camp'||modal==='hire')?
