@@ -459,8 +459,10 @@ button.primary:not(:disabled):hover{filter:brightness(1.18);border-color:#f5d29b
 .duel-clock b{font:700 1.9cqw Georgia,serif;min-width:3.7cqw;text-align:right;font-variant-numeric:tabular-nums}
 .duel-clock .urgent{color:#ff9073}
 .duel-clock small,.duel-track{font-size:1.12cqw}
-.duel-track{position:absolute;top:15%;left:1.7%;pointer-events:none;letter-spacing:.05em}
+.duel-track{position:absolute;top:15%;left:1.7%;pointer-events:none;letter-spacing:.05em;white-space:nowrap;font-variant-numeric:tabular-nums}
 .duel-track.shattered{color:#ace2c1;border-color:#83cbb1b3}
+.duel-track.missed{color:#f5cfad;border-color:#b98d6c}
+.duel-targets .missed b,.duel-targets .missed span{color:#ffc49e}
 @media(orientation:landscape){
  .duel-track.far-side{left:auto;right:1.7%}
 }
@@ -529,7 +531,10 @@ button.primary:not(:disabled):hover{filter:brightness(1.18);border-color:#f5d29b
  .duel-best{padding-block:4px;font-size:14px;line-height:1.4;margin-bottom:4px}
  .duel-best small{width:auto;font-size:13px}
  .realm .coronate{min-height:35px;padding:6px 10px;font-size:14px}
- .duel-track{top:18%;font-size:1.52cqw}
+}
+/* The compact health card is taller on small laptops and landscape tablets, too. */
+@media(orientation:landscape) and (max-height:540px),(orientation:landscape) and (max-width:1000px){
+ .duel-track{top:18%;font-size:max(11px,1.52cqw);letter-spacing:0}
  .duel-clock b{font-size:2.45cqw}
  .duel-clock small{font-size:1.5cqw}
 }
@@ -1049,13 +1054,18 @@ button.primary:not(:disabled):hover{filter:brightness(1.18);border-color:#f5d29b
 .stage .medicine.critical-med:after{content:"!";clip-path:none;background:none;color:#fff0b8;font:900 clamp(13px,1.31cqw,21px)/1 Georgia}
 .stage .strip .medicine.needs-med{border-color:#93ffcb;box-shadow:0 0 9px #52f1ad7d}
 .stage .medicine.needs-med i{background:linear-gradient(110deg,#185644,#0c4035);color:#deffeb}
+.stage .strip .medicine.star-cost{border-color:#ffd57e;box-shadow:0 0 8px #cc963673}
+.stage .medicine.star-cost:after{background-color:#ffd57e}
+.stage .medicine.star-cost.critical-med:after{background:none}
+.stage .medicine.star-cost i,.stage .hintline.star-cost{background:linear-gradient(115deg,#684417,#402712);color:#fff0c4}
+.stage .hintline.star-cost{padding:4px 10px;box-shadow:inset 0 0 0 1px #d8a968;border-radius:4px;font-weight:700}
 .stage .hintline.med-ready{background:linear-gradient(110deg,#185644f5,#0c4035fa);color:#deffeb;padding:4px 10px;box-shadow:inset 0 0 0 1px #92ddb4;border-radius:4px;font-variant-numeric:tabular-nums}
 @media(orientation:landscape) and (max-height:560px){
  .stage .hintline.med-ready{font-size:clamp(11px,1.62cqw,15px);padding:3px 7px}
 }
 .stage .strip .medicine.critical-med{border-color:#ffbf83;box-shadow:0 0 12px #ed5c2cb0}
 .stage .medicine.critical-med i{background:linear-gradient(115deg,#9b341c,#662013);color:#fff0c2}
-.stage .medicine.spent{color:#b9b5a8;background:#18201f}
+.stage .strip .medicine.spent{color:#b9b5a8;background:#18201f;border-color:var(--edge)}
 @media(orientation:landscape) and (min-width:1001px) and (min-height:531px){
  .stage .medicine small{position:relative;z-index:1}
  .stage .medicine i:not(:empty){padding-left:2.25cqw}

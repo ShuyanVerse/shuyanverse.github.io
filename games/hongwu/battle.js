@@ -1002,6 +1002,7 @@ function create(s,m,finish,notify,difficulty=1){
    const gain=medicineGain();
    if(!gain)return 0;
    meds--;general.hp=afterDose(general);report.medHealing+=gain;
+   if(duel)report.doseAt=time;
    Fx.sound('heal');Fx.emit('heal',general.x,general.y);
    return gain
   }
