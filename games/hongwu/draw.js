@@ -368,6 +368,9 @@ function battlefield(canvas,battle,image){
   for(const u of list)if(u.hp>0&&!u.boss&&!u.hero&&!u.fixed)bar(u,g)
  }
  function warning(h,t,g,next){
+  // The delayed cut shares the centre, but not the impact time. Painting
+  // it now would cover the only refuge inside the first strike in red.
+  if(h.cut==='inner'&&battle.zones.some(z=>z.cut==='outer'&&z.src===h.src))return;
   const k=clamp(1-h.ttl/h.max,0,1),danger=Battle.contains(h,g);
   const bright=h.ttl<.38,edge=bright?'#fff6b9':h.wagon?'#ffda75':danger?'#ffcd83':'#ff9a5f';
   const fireInside=h.inner&&battle.zones.some(z=>!z.src&&Math.hypot(h.x-z.x,(h.y-z.y)*1.15)<h.inner+z.r);
@@ -401,14 +404,32 @@ function battlefield(canvas,battle,image){
    ring(h.r);paint(lead?'#ffed9c':spirit?'#e7cbff':edge,lead?5:!h.src||h.wagon?3.5:2,spirit?'#94339975':fill);
    if(!h.src)c.setLineDash([]);
    ring(Math.max(.1,inner+(h.r-inner)*k));paint('#fe8652',2.5,'#ee452d77');
-   if(inner&&!fireInside)ellipse(0,0,inner-2,inner-2,'#41bd9940','#9de9cd',3)
+   if(h.cut==='outer'){
+    ellipse(0,0,inner-2,inner-2,'#16796496','#a4ffe1',5);
+    c.setLineDash([12,9]);
+    ellipse(0,0,inner-12,inner-12,null,'#b8ffec',3);
+    c.setLineDash([])
+   }else if(inner&&!fireInside)ellipse(0,0,inner-2,inner-2,'#41bd9940','#9de9cd',3);
+   if(h.cut){
+    // Blade teeth belong to the active red band. The safe centre never
+    // carries the same markings, even without the red / jade contrast.
+    c.save();c.rotate(t*.43);
+    const count=inner?20:10;
+    for(let i=0;i<count;i++){
+     c.rotate(2*Math.PI/count);c.beginPath();
+     c.moveTo(h.r-5,-3);c.lineTo(h.r-29,10);c.lineTo(h.r-13,-6);
+     c.fillStyle=bright?'#fff7cd':'#ffcc82';c.fill()
+    }
+    c.restore()
+   }
   }
   c.restore();
+  if(h.cut==='outer'||h.cut==='inner')return;
   if(h.inner){
    const central=battle.zones.find(z=>z!==h&&z.src===h.src&&!z.inner&&Battle.contains(z,h));
    if(!central)text(fireInside?'回内圈 · 避妖火':'内圈安全',h.x,h.y+Math.min(40,h.inner*.52),compact?21:16,fireInside?'#ffe5c6':'#a9ffe5');
    else text(h.ttl<central.ttl?'先入内圈':'先到外圈',h.x,h.y+42,16,'#ffe5c6')
-  }else if(h.src&&!h.salvo)text(h.from?'突':'危',h.x,h.y,20,'#ffe5c6')
+  }else if(h.src&&!h.salvo)text(h.cut==='fan'?'斩':h.from?'突':'危',h.x,h.y,h.cut&&compact?26:20,'#ffe5c6')
  }
  // The first and last circle may be clipped to the deck edge. Offset
  // their badges from the middle one without ever renumbering a survivor.
@@ -1021,7 +1042,7 @@ function battlefield(canvas,battle,image){
    c.globalAlpha=1
   }
   if(g.hp>0){ellipse(g.x,g.y,36,14,'#ffd57533','#ffecaa',2.3);ellipse(g.x,g.y,42,18,null,'#ffdfa78e',1)}
-  const danger=g.hp>0&&b.zones.some(h=>Battle.contains(h,g));
+  const danger=g.hp>0&&b.threatened(g);
   let selected=false;
   const list=b.units.filter(u=>u.dead<1&&u.kind!=='gate').sort((a,d)=>a.y-d.y);
   for(const u of list){
@@ -1074,6 +1095,7 @@ function battlefield(canvas,battle,image){
   if(v.command&&b.zones.some(z=>!z.src))troopMarks(list,g,b.inFire);
   if(v.cart&&b.zones.length)troopMarks(list,g,b.inVolley);
   if(b.m.id===2&&!b.m.duel&&b.zones.length)troopMarks(list,g,b.inLance);
+  if(b.m.id===4&&b.zones.length)troopMarks(list,g,b.inCut);
   if(selected)revealSelected(danger);
   const guide=b.escapeGuide();
   placed.length=0;

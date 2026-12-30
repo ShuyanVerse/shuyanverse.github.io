@@ -10,11 +10,11 @@
     slash: [0.25, '#ffbc51'], spin: [0.57, '#ffb43b'], dash: [0.33, '#99ecd5'],
     hit: [0.18, '#ffc257'], crit: [0.32, '#ff7142'], arrowhit: [0.15, '#fff3bc'],
     level: [1.15, '#ffcd4c'], heal: [0.85, '#66efb8'],
-    burst: [0.68, '#fb6538'], death: [0.74, '#ce6740']
+    burst: [0.68, '#fb6538'], death: [0.74, '#ce6740'], wheel: [0.31, '#ff6932']
   };
   const effects = [], motes = [];
   const cap = { hit:24, arrowhit:15, slash:16, spin:6, crit:11, dash:8, death:20,
-                level:6, heal:12, burst:6 };
+                level:6, heal:12, burst:6, wheel:2 };
   const live = Object.create(null);
   let seq=0;
   // All variation is local to the effect. Pausing or repainting cannot change it.
@@ -22,7 +22,7 @@
     let a = seed | 0;
     return () => ((a = (Math.imul(1664525, a) + 1013904223) | 0) >>> 0) / 4294967296;
   }
-  function emit(type, x, y, direction=1, color, radius) {
+  function emit(type, x, y, direction=1, color, radius, inner=0) {
     const spec = Object.hasOwn(palette, type) ? palette[type] : null;
     if (!spec || !Number.isFinite(x) || !Number.isFinite(y)) return;
     const c = (typeof color === 'string' && /^#(?:[\da-f]{3,4}|[\da-f]{6}|[\da-f]{8})$/i.test(color)) ? color : spec[1];
@@ -34,6 +34,7 @@
     } else live[type] = (live[type]||0)+1;
     const e = {type, x, y, d, c, age:0, duration:spec[0], seed:rnd()*TAU};
     if(type==='spin')e.radius=radius||176;
+    if(type==='wheel'){e.radius=radius;e.inner=inner}
     effects.push(e);
     // Emit precomputed ballistic paths. Ink flecks, sparks, leaves and dust use
     // the same simulation but have distinct silhouettes and end-of-life curves.
@@ -266,7 +267,23 @@
     oval(g,0,0,r,r*0.28,dark,0.44*(1-t));
     arc(g,r,0.41*r,e.seed+t,4.68,(1-t)*9,dark,0.83*(1-t),e.seed,1.25);
   }
-  const brushes={slash:blade,spin:blade,hit:impact,crit:impact,arrowhit:impact,dash,level:rise,heal:rise,burst,death};
+  // The first slash sweeps only the annulus. Keep the centre clear for
+  // the second warning and its escape arrow while the outer edge fades.
+  function wheel(g,e,t) {
+    const f=1-t, band=e.radius-e.inner, k=e.inner?ease(t):1-ease(t);
+    const r=e.inner+band*(.18+.66*k), w=band*.17*f;
+    g.scale(1,1/1.15);
+    oval(g,0,0,e.radius,e.radius,gold,.74*f,3);
+    for(let j=0;j<4;j++){
+      const a=e.seed+j*TAU/4+(e.inner?1:-1)*ease(t)*2.4;
+      arc(g,r,r,a,1.72,w*1.4,dark,.66*f,e.seed,.32);
+      arc(g,r,r,a,1.64,w,e.c,f,e.seed,.24);
+      arc(g,r+3,r+3,a+.24,1.32,w*.32,ivory,f,e.seed,.13);
+      const u=a+1.45;
+      flare(g,cos(u)*r,sin(u)*r,17,11,e.c,.94*f)
+    }
+  }
+  const brushes={slash:blade,spin:blade,hit:impact,crit:impact,arrowhit:impact,dash,level:rise,heal:rise,burst,death,wheel};
   function draw(g,dt) {
     if (!effects.length && !motes.length) return;
     dt=Number.isFinite(dt)?max(0,dt):0;

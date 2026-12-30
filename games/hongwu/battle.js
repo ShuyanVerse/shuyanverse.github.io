@@ -464,8 +464,14 @@ function create(s,m,finish,notify,difficulty=1){
    u.hold+=.36
   }
   if(m.id===4){
-   if(u.turn%2){line(415,68);line(390,57,-.76);line(390,57,.76)}
-   else {circle(start,290,1.15,0,102);circle(start,99,.83,.73);u.hold+=.73}
+   if(u.turn%2){
+    for(const z of [line(415,68),line(390,57,-.76),line(390,57,.76)])z.cut='fan'
+   }else{
+    const gap=.73;
+    circle(start,290,1.15,0,102).cut='outer';
+    const inner=circle(start,99,.83,gap);
+    inner.cut='inner';inner.max=gap;u.hold+=gap
+   }
   }
   if(m.id===5)line(C(Math.hypot(p.x-u.x,p.y-u.y)+55,130,450),82,0,true);
   if(m.id===6)circle(start,320,1.18,0,102);
@@ -502,13 +508,21 @@ function create(s,m,finish,notify,difficulty=1){
     Fx.emit('dash',boss.x,boss.y,boss.face)
    }
   }
-  Fx.emit('burst',z.x,z.y);Fx.sound('burst');shake=6;
+  if(z.cut==='outer'||z.cut==='inner')Fx.emit('wheel',z.x,z.y,1,undefined,z.r,z.inner);
+  else Fx.emit('burst',z.x,z.y);
+  Fx.sound('burst');shake=6;
   if(z.from)Fx.emit('burst',(z.from.x+z.x)/2,(z.from.y+z.y)/2);
   let escaped=0;
   for(const u of ours){
    if(!contains(z,u)){
     // Only a resolved threat counts. An interrupted cast never enters impact().
-    if(u.hero&&life(u)&&u.evadeFrom?.includes(z))creditDodge(u);
+    if(u.hero&&life(u)&&u.evadeFrom?.includes(z)){
+     // All three lanes land together. A different lane may have hit
+     // already or still be waiting in the reverse-order impact loop.
+     const caught=z.cut==='fan'&&(repeated(u,boss,time)||
+      zones.some(h=>h.cut==='fan'&&h.src===boss&&contains(h,u)));
+     if(!caught)creditDodge(u)
+    }
     if(z.lanceRanks?.has(u)&&soldier(u))escaped++;
     continue
    }
@@ -597,6 +611,9 @@ function create(s,m,finish,notify,difficulty=1){
   for(let i=0;i<(assist?16:1);i++){
    const a=start+i*Math.PI/8,rx=Math.cos(a),ry=Math.sin(a);
    const p=landing(rx,ry),{x,y}=p;
+   // A roll straight into the wall can move only by a rounding error.
+   // Such a landing must not win over a real exit from a telegraph.
+   if(assist&&Math.abs(x-u.x)+Math.abs(y-u.y)<1e-8)continue;
    let margin=Infinity,exposure=0;
    for(const z of zones){
     const d=distanceToAxis(z,p);
@@ -623,8 +640,17 @@ function create(s,m,finish,notify,difficulty=1){
   }
   return best
  }
+ // During the outer cut the centre is a refuge. Still evaluate both
+ // footprints when choosing a landing, so the next cut won't catch it.
+ function threatened(u,attacksOnly=false){
+  return zones.some(z=>(!attacksOnly||z.src)&&contains(z,u)&&
+   (z.cut!=='inner'||!zones.some(h=>h.cut==='outer'&&h.src===z.src)))
+ }
+ function inCut(u){
+  return m.id===4&&soldier(u)&&threatened(u,true)
+ }
  function escapeGuide(){
-  if(command||won!==null||general.dash>0||general.dodge>0||!zones.some(z=>contains(z,general)))return null;
+  if(command||won!==null||general.dash>0||general.dodge>0||!threatened(general))return null;
   const plan=rollPlan();return plan.safe?plan:null
  }
  function waiting(){
@@ -1244,7 +1270,7 @@ function create(s,m,finish,notify,difficulty=1){
   route=zones.length?escapeGuide():null;
  }
  Fx.clear();return {s,m,units,party,bolts,strokes,zones,loot,labels,keys,player,report,medicineGain,artPreview,canCounter,breakOptions,fireOrder,canIntercept,cartThreat,cartGuarded,escortCount,cartAlert,reliefTarget,raider,chaseBoss,nearby,focusTarget,formation,fireRisk,inFire,lanceRisk,inLance,canLeadRoll,volleyRisk,inVolley,escapeGuide,waiting,action,pick,point,dispatch,tick,objective,
-  rollBounds,cancelRoll,canQueueRoll,cancelArt,canQueueArt,get view(){return {time,takeoverAt,flash,shake,ready,fire,wave,next,won,done,command,rate,order,manual,meds,beat,drum,war,streak,general,gate,cart,rollQueued:!!pendingRoll,artQueued:!!pendingArt}}}
+  threatened,inCut,rollBounds,cancelRoll,canQueueRoll,cancelArt,canQueueArt,get view(){return {time,takeoverAt,flash,shake,ready,fire,wave,next,won,done,command,rate,order,manual,meds,beat,drum,war,streak,general,gate,cart,rollQueued:!!pendingRoll,artQueued:!!pendingArt}}}
 }
 return {create,contains,canHeal,openingTime}
 })();

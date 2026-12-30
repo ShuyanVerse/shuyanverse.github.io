@@ -273,6 +273,7 @@ function guidePage(i,touch,mission){
   return column('点城门，或'+attack+'攻城。城门一破，留好绝技，等守将蓄力时'+cast+'破招。',
    section('应天的贯阵枪','应天守将使出贯阵枪时，金色折线标出枪路上的士兵，他们会向红带两侧避让。来不及破招，主将在红带内尽早'+roll+'，可带队提前散开。移师和固守时，士兵听从旗令，把旗插在红带外。'),
    section('第一枪','首次攻取应天时，若第一枪瞄准至少三名士兵，亲战会短暂慢放。铁血难度和演武保持原速。'),
+   section('平江的八方斩','扇形三刀同时落下，要避开全部刀路。轮斩先打外环，再打内圈。贴身时等外环落下，内圈转红再'+roll+'出圈。已在大圈外就留在外面。金色折线标出这一击威胁到的士兵。'),
    section('战报怎么看','战报单列避枪人次，只算蓄力时身处红带、出枪时仍在场且已脱离的士兵。破招另计。'));
  case 7:
   return column('鄱阳湖的连舟火按数字顺序引爆，金色编号是下一击。'+cast+'命中蓄力的首领可截断后续攻击，虚线圈里的火雨和妖火仍会落下。',
@@ -466,7 +467,7 @@ function mission(i){
   navigator.maxTouchPoints?'点「战场指挥」选守粮，截箭只护车':'按 Tab 选守粮，截箭只护车',
   '先破城门，第三波留绝技破贯阵枪',
   '金色编号先炸，破招后仍要躲虚线火圈',
-  '先破城门，遇轮斩先贴身再外撤',
+  '先破城门，轮斩先打外环再打内圈',
   '侧闪躲开扑击，绕到山君背后',
   '幽灯阵亮起时，冲进青色内圈',
   '先出圈再进圈躲叠浪，当心妖火'
@@ -1679,7 +1680,8 @@ function fight(m=W.missions[selected]){
    if(receipt.startsWith('指挥 · 集火打断')||receipt.endsWith('未破招'))cueUntil=0
   }
   aim.classList.toggle('cart-alarm',!!alarm&&!boss?.cast&&!opening);
-  write(heading,opening?'破招 '+remaining+'秒 增伤50%':boss?.cast?boss.name+(v.cart?' · '+boss.cast:''):
+  const cut=next?.cut;
+  write(heading,opening?'破招 '+remaining+'秒 增伤50%':boss?.cast?boss.name+(v.cart||cut?' · '+boss.cast:''):
     alarm?alarm.count+' 人攻车':clearing?'护住粮车':m.duel?m.boss:m.name);
   if(next){
    if(receipt==='首领现身 · '+boss.name)cueUntil=0;
@@ -1695,7 +1697,8 @@ function fight(m=W.missions[selected]){
    teaching=boss.turn===1&&lance>=3&&!v.command&&g.rolling<=0
   }
   const phase=next?.salvo?' '+next.salvo+'/3':m.id===7&&next?(next.inner?' 外环':' 震地'):'';
-  const attack=v.cart?(next?.wagon?'第二箭':'第一箭'):(boss?.cast||'')+phase;
+  const attack=cut?(cut==='fan'?'扇形三刀':cut==='outer'?'外环 1/2':'内圈 2/2'):
+   v.cart?(next?.wagon?'第二箭':'第一箭'):(boss?.cast||'')+phase;
   const status=boss?.cast?(teaching?'慢放 · ':'')+attack+'　'+Math.max(.1,nextHit).toFixed(1)+' 秒':boss?boss.name+'　'+Math.ceil(boss.hp/boss.max*100)+'%':'';
   const lostStar=m.duel&&sprintLoss(m,b.report,v.time);
   const fastDuel=m.duel&&!lostStar&&v.meds>0;
@@ -1787,7 +1790,8 @@ function fight(m=W.missions[selected]){
   const counterVerb=m.duel&&!b.report.breaks?'破甲':'破招';
   trackShot(v,boss,preview,now,counter&&!fireFirst);
   artHUD(g,preview,now,counterVerb,v.artQueued);
-  const inDanger=!!fire||b.zones.some(z=>z.src&&Battle.contains(z,g));
+  const inDanger=!!fire||b.threatened(g,true);
+  const inside=cut==='outer'&&b.zones.some(z=>z.cut==='inner'&&Battle.contains(z,g));
   const formation=v.command?b.formation():null;
   const threat=b.cartThreat(),guarded=b.cartGuarded(),cover=!!preview?.cover;
   const defending=v.cart&&v.order==='hold';
@@ -1823,11 +1827,18 @@ function fight(m=W.missions[selected]){
   const waitMed=waitHint&&needsMed&&!blockReady;
   hint.classList.toggle('roll-wait',!!waitHint&&!blockReady&&!protectedCart&&!rally);
   hint.classList.toggle('escaped',!risk&&!rally&&(formation?.path&&!moving&&!boss?.cast||waitHint&&!waitMed||blockReady||protectedCart||restoreGuard||returnCover));
-  const warnEvade=!v.command&&!saveLine&&!breakFirst&&inDanger&&(!counter||fireFirst);
   const rollReady=g.dodge<=0&&g.dash<=0;
+  // A short roll can clear the outer blade but land directly in the
+  // delayed cut. Only light the button for a reachable, safe landing.
+  const walkIn=cut==='outer'&&inDanger&&!v.command&&(!rollReady||!b.escapeGuide());
+  const warnEvade=!v.command&&!saveLine&&!breakFirst&&!walkIn&&inDanger&&(!counter||fireFirst);
   // Keep the focus shortcut and the personal counter in their usual
   // places. The secondary option uses the existing roll button.
   const leadRoll=!!lance&&!counter&&b.canLeadRoll();
+  if(m.id===4){
+   const label=inside?'闪避，等外环落下再出圈':walkIn?'闪避，先走出外环':cut==='inner'&&inDanger?'闪避，离开内圈':'闪避';
+   if(rollKey.getAttribute('aria-label')!==label)rollKey.setAttribute('aria-label',label)
+  }
   if(m.id===2&&!m.duel){
    const label=leadRoll?'带队闪避，士兵提前散开':'闪避';
    if(rollKey.getAttribute('aria-label')!==label){
@@ -1893,6 +1904,19 @@ function fight(m=W.missions[selected]){
   const counterText=counter?(touch?'点'+W.arts[g.skin].verb+counterVerb:'按 Q '+counterVerb)+
    (g.kind==='bow'&&!m.duel&&preview?.count>1?' · 覆盖 '+preview.count+' 人':''):'';
   const rescue=lance&&!v.command?counterText||focusHelp||swapHelp:'';
+  let swordHelp='';
+  if(cut&&!v.command&&!counter&&!v.artQueued&&!v.rollQueued&&v.won===null){
+   const canWalkOut=walkIn&&Math.hypot(g.x-next.x,(g.y-next.y)*1.15)>(next.inner+next.r)/2;
+   const exit=inside?'贴身等外斩 · 再出圈':
+    walkIn?(canWalkOut?'向外走出红圈':'走进内圈 · 留闪避'):
+    !inDanger?'':cut==='inner'?(rollReady?evade+'出圈':'走出内圈'):
+    rollReady?evade+(cut==='fan'?' · 躲三刀':' · 出外环'):cut==='fan'?'走出刀路':'走出红圈';
+   // The second strike leaves less than a second. Avoid suggesting a
+   // two-step switch when a single roll would already clear the blade.
+   swordHelp=(cut==='inner'&&inDanger&&rollReady?exit:'')||focusHelp||swapHelp||exit||(!needsMed&&!waitHint?
+    (cut==='outer'?'原地等外斩落下':cut==='inner'?'留在圈外':'避开三道刀路'):'');
+   if(inside&&exit===swordHelp)hint.classList.add('escaped')
+  }
   const cartAdvice=warnCart?(defending?'守粮中 · 车损减两成':touch?'粮车受袭 · 指挥 → 守粮':'粮车受袭 · Tab → 守粮'):'';
   const costTip=fastDuel&&dose?(g.hp/g.max<.32?'气血告急 · ':'')+(touch?'':'按 R ')+doseCost:'';
   const doseTip=costTip||(!m.duel&&dose?(touch?'点药键':'R 服药')+' · 回复 '+dose+' 气血':'');
@@ -1903,7 +1927,7 @@ function fight(m=W.missions[selected]){
    !v.command&&!v.artQueued&&!v.rollQueued&&
    b.units.some(u=>u.ally&&u.hp>0&&!u.fixed&&Math.hypot(u.x-boss.x,u.y-boss.y)<=boss.range+boss.speed);
   const beatHint=meetBoss?(touch?'点「击鼓」':'按 E 击鼓')+(preview?' · 留绝技破招':' · 迎战守将'):'';
-  let advice=advance||helpCart?'':v.command?ordersHint(v,boss,count,formation,threat,guarded,exposed,backToArt,fire,saveBoth,alarm,restoreGuard,returnCover):dangerText||guardText||fireHelp||rescue||(waitHint?(waitMed?medHelp:'暂缓追击 · 仍可走位'):follow?follow:counter?counterText+(m.id===0&&teaching&&inDanger&&rollReady?(touch?' 或点闪避':' 或空格闪避'):''):
+  let advice=advance||helpCart?'':v.command?ordersHint(v,boss,count,formation,threat,guarded,exposed,backToArt,fire,saveBoth,alarm,restoreGuard,returnCover):dangerText||guardText||fireHelp||rescue||swordHelp||(waitHint?(waitMed?medHelp:'暂缓追击 · 仍可走位'):follow?follow:counter?counterText+(m.id===0&&teaching&&inDanger&&rollReady?(touch?' 或点闪避':' 或空格闪避'):''):
     focusHelp?(inDanger&&!breakFirst?evade+' 或 ':'')+focusHelp:
     swapHelp?(inDanger?evade+' 或 ':'')+swapHelp:
     inDanger?(!rollReady?'躲开红区':leadRoll?evade+' · 带兵散开':touch?'点闪避 · 拖动战场选方向':'空格闪避 · 可按方向键'):
@@ -1974,9 +1998,12 @@ function fight(m=W.missions[selected]){
   const volley=boss?.cast&&v.cart&&showVolley?b.volleyRisk():0;
   const arrowAlert=volley?(next?.wagon?'仍有 '+volley+' 名士兵遇险':'箭圈内有 '+volley+' 名士兵'):'';
   cue.classList.toggle('arrow-risk',!!volley);
+  const endangered=cut&&v.won===null?b.units.filter(b.inCut).length:0;
+  const bladeAlert=endangered?(cut==='fan'?'刀路':cut==='outer'?'外环':'内圈')+' · '+endangered+' 名士兵遇险':'';
+  cue.classList.toggle('blade-risk',!!endangered);
   const plan=arrows&&boss?.cast?(near?'指挥 · 先破招再守粮':'指挥 · 集火破招需三人近身'):receipt;
-  write(cue,rainAlert||arrowAlert||(lance?warning:plan));
-  cue.hidden=!rainAlert&&!lance&&!volley&&now>cueUntil;
+  write(cue,rainAlert||arrowAlert||bladeAlert||(lance?warning:plan));
+  cue.hidden=!rainAlert&&!lance&&!volley&&!endangered&&now>cueUntil;
   return loss
  }
  let last=performance.now(),frozen=null;
@@ -1999,7 +2026,7 @@ function fight(m=W.missions[selected]){
   // A paused formation only needs a new frame after a command or an asset load.
   if(v.rate===0){
    if(frozen&&frozen.pos===b.player.pos&&frozen.order===v.order&&frozen.hero===v.general&&
-      frozen.breaks===b.report.breaks&&frozen.time===cueUntil&&frozen.war===v.war&&frozen.ready===image.complete&&bounds&&(cue.classList.contains('lance')||cue.classList.contains('rain-alert')||cue.classList.contains('arrow-risk')||cue.hidden===(t>cueUntil))){
+      frozen.breaks===b.report.breaks&&frozen.time===cueUntil&&frozen.war===v.war&&frozen.ready===image.complete&&bounds&&(cue.classList.contains('lance')||cue.classList.contains('rain-alert')||cue.classList.contains('arrow-risk')||cue.classList.contains('blade-risk')||cue.hidden===(t>cueUntil))){
     frame=requestAnimationFrame(loop);return
    }
    frozen={breaks:b.report.breaks,pos:b.player.pos,order:v.order,hero:v.general,time:cueUntil,war:v.war,ready:image.complete}
