@@ -264,6 +264,7 @@ function guidePage(i,touch,mission){
    section('绝技预按','绝技冷却剩 0.1 秒且目标有效时也可预按。看到「预按横扫」等提示，'+cast+'。出现「待横扫」表示已收到。原目标全部离开、破招或截箭时机已过，绝技会保留。闪避和绝技都预按时，只执行最后一个有效指令。'),
    section('看准范围','绝技就绪后，地面虚线标出攻击范围。横扫、突斩和箭雨会显示可击中的目标数。没有目标时不耗绝技，也不会获得短暂无敌。护阵显示可保护的人数，包含自己。「护车」表示粮车也在范围内。截箭和破招优先显示。'),
    section('荒祠虎啸','山君扑下时，整条红色区域都会受到攻击。侧闪后'+attack+'，山君落地收势的 0.6 秒内，武将会优先反击附近的山君。走位或点敌可自行选择目标。'),
+   section('玄潭蛟影','伏渊兽先震地，0.7 秒后外浪扑来。先闪出小红圈，接着按住普攻，震地后主将会朝近的一侧避浪。若已在大圈外，等外浪过去再追。拖动或按方向键能自己走位。随军士兵会跟着躲浪，驻守和定点军令优先。紫色虚线是妖火，破招也不能打散。'),
    section('古寺残钟','幽灯阵只烧红环，青色阵心和大圈外都安全。身在红环时，松开方向，闪避键会标出「入阵」或「出阵」。按住方向可自己选落点。近战追击伥鬼时会走到阵心。弓手点伥鬼脚下的青圈可边射边靠近，点上身可锁定远射。走过去需要时间，来不及时优先破招或闪避。火环落下后，伥鬼收灯 0.6 秒。弓手可趁机退开，躲开接下来的近身攻击。'),
    section('闪避后继续追击','松开方向时，闪避会尽量避开追兵和弓手。近战武将还有一半以上气血且正在连打时，会保持攻势。'+attack+'时，武将会等这招落下后再追击，期间仍能攻击和走位。单指点闪避后，按回普攻也会等。想马上追击可松开再按。'));
  case 2:
@@ -497,7 +498,7 @@ function mission(i){
   '先破城门，轮斩先打外环再打内圈',
   '侧闪躲扑击，落地时长按普攻反击',
   '幽灯阵只烧红环，青圈内和大圈外都安全',
-  '先出圈再进圈躲叠浪，当心妖火'
+  navigator.maxTouchPoints?'震地前点闪避，再按住普攻躲浪':'震地前按空格，再按住 J 躲浪'
  ][i];
  const banner=`<div class="mission-sky" style="background-image:linear-gradient(90deg,#091b1aee,#12241e59 70%,#081813aa),url(${A(m.scene)})"></div><span class="mission-age">${m.place}　${m.age}</span>`+
   btn('scout','探报','scout-jump','aria-expanded="false" aria-controls="scout-report"');
@@ -1907,8 +1908,8 @@ function fight(m=W.missions[selected]){
  const rollKey=$('[data-a="Space"]'),leadNote=document.createElement('b');
  rollKey.setAttribute('aria-keyshortcuts','Space');
  rollKey.setAttribute('aria-label','闪避');
- if(m.id===2&&!m.duel||m.id===6){
-  leadNote.className='reach';leadNote.dataset.verb=m.id===6?'闪避':'带队';
+ if(m.id===2&&!m.duel||m.id===6||m.id===7){
+  leadNote.className='reach';leadNote.dataset.verb=m.id===2?'带队':'闪避';
   rollKey.append(leadNote)
  }
  const clock=$('.duel-clock b'),tracker=$('.duel-track');
@@ -2108,8 +2109,23 @@ function fight(m=W.missions[selected]){
   const lampDist=lamp?Battle.distanceToAxis(lamp,g):0;
   const burning=lamp&&Battle.contains(lamp,g);
   const side=lamp?(burning?'身在火环':lampDist<lamp.inner?'阵心安全':'阵外安全'):'';
-  write(heading,resting?'收灯 '+tenths(boss.hold)+'秒':side||(recovering?'山君收势 '+tenths(boss.hold)+'秒':opening?'破招 '+remaining+'秒 增伤50%':boss?.cast?boss.name+(v.cart||cut?' · '+boss.cast:''):
-    alarm?alarm.count+' 人攻车':clearing?'护住粮车':m.duel?m.boss:m.name));
+  const options=b.breakOptions(boss);
+  const {count,near,counter,other,canFocus,returnArt,returnCover}=options;
+  const {fire,first:fireFirst,loss,rescue:saveBoth,repeatFocus}=b.fireOrder(boss,options);
+  const shock=next?.tide==='shock';
+  const tide=next?.tide&&!finished&&!v.command?(shock?b.zones.find(z=>z.first===next):next):null;
+  const distance=tide?Battle.distanceToAxis(tide,g):0;
+  const far=tide&&distance>=tide.r;
+  const middle=tide&&Battle.contains(tide,g);
+  const inward=tide&&distance<(tide.inner+tide.r)/2;
+  const footing=tide?(fire&&(fireFirst||!Battle.contains(next,g))?'避开妖火':far?'留在圈外':shock?(middle?'等震地':'先出内圈'):
+   middle?(inward?'回到内圈':'退到圈外'):'留在内圈'):'';
+  // Keep the named target at rest. Give a pursuing or returning
+  // player the next step above the crowd and the two separate clocks.
+  const returning=tide&&b.player.tide===tide&&b.waiting();
+  const steerTide=tide&&(returning||b.player.pursuit||v.manual||b.player.stick||movement.some(k=>b.keys.has(k)));
+  write(heading,steerTide?footing:(resting?'收灯 '+tenths(boss.hold)+'秒':side||(recovering?'山君收势 '+tenths(boss.hold)+'秒':opening?'破招 '+remaining+'秒 增伤50%':boss?.cast?boss.name+(v.cart||cut?' · '+boss.cast:''):
+    alarm?alarm.count+' 人攻车':clearing?'护住粮车':m.duel?m.boss:m.name)));
   if(next){
    if(receipt==='首领现身 · '+boss.name)cueUntil=0;
    aim.style.setProperty('--windup',String(Math.max(0,next.ttl/next.max)))
@@ -2154,10 +2170,7 @@ function fight(m=W.missions[selected]){
    // A portrait overview changes only the canvas, never the held buttons.
    render.resize();bounds=null
   }
-  const options=b.breakOptions(boss);
-  const {count,near,counter,other,canFocus,returnArt,returnCover}=options;
   if(receipt===keptArrow&&(counter||!boss?.cast||g.kind!=='bow')){receipt='';cueUntil=0}
-  const {fire,first:fireFirst,loss,rescue:saveBoth,repeatFocus}=b.fireOrder(boss,options);
   const lethal=loss>0&&loss>=g.hp;
   const estimate=loss?(m.id===3?'火雨':'妖火')+'最多造成 '+loss+' 点伤害'+(lethal?'，主将可能退阵':''):'';
   if(hp.title!==estimate){
@@ -2275,14 +2288,19 @@ function fight(m=W.missions[selected]){
   const walkIn=cut==='outer'&&inDanger&&!v.command&&(!rollReady||!b.escapeGuide());
   // Label the same landing the arrow and Space use. A direction held
   // into the fire, a blocked exit or an unavailable roll gets no promise.
-  const landing=burning&&rollReady&&b.escapeGuide();
-  const exitName=landing?(Battle.distanceToAxis(lamp,landing)<lamp.inner?'入阵':'出阵'):'';
-  if(m.id===6&&leadNote.textContent!==exitName){
+  const landing=(burning||tide&&inDanger)&&rollReady&&b.escapeGuide();
+  const exitName=!landing?'':lamp?(Battle.distanceToAxis(lamp,landing)<lamp.inner?'入阵':'出阵'):
+   Battle.distanceToAxis(tide,landing)>=tide.r?'出圈':shock?(middle?'移位':'出圈'):'入圈';
+  const leadTide=tide&&exitName&&!m.duel&&!far&&v.order!=='point'&&v.order!=='hold'&&
+   b.units.some(u=>u.ally&&!u.hero&&!u.fixed&&u.hp>0);
+  const rollNote=leadTide?'闪避':exitName;
+  if((m.id===6||m.id===7)&&leadNote.textContent!==rollNote){
    rollKey.dataset.range=exitName?'ward':'';
-   write(leadNote,exitName);
-   rollKey.setAttribute('aria-label','闪避'+exitName)
+   leadNote.dataset.verb=leadTide?'带队':'闪避';
+   write(leadNote,rollNote);
+   rollKey.setAttribute('aria-label',leadTide?'带队闪避，士兵散开避浪':'闪避'+exitName)
   }
-  const warnEvade=!v.command&&!saveLine&&!breakFirst&&!walkIn&&inDanger&&(!counter||fireFirst)&&(!lamp||!!landing);
+  const warnEvade=!v.command&&!saveLine&&!breakFirst&&!walkIn&&inDanger&&(!counter||fireFirst)&&(!(lamp||tide)||!!landing);
   // Keep the focus shortcut and the personal counter in their usual
   // places. The secondary option uses the existing roll button.
   const leadRoll=!!lance&&!counter&&b.canLeadRoll();
@@ -2372,6 +2390,18 @@ function fight(m=W.missions[selected]){
     (cut==='outer'?'原地等外斩落下':cut==='inner'?'留在圈外':'避开三道刀路'):'');
    if(inside&&exit===swordHelp)hint.classList.add('escaped')
   }
+  let tideHelp='';
+  if(tide&&!needsMed&&!v.artQueued&&!v.rollQueued&&!fire){
+   const hold=touch?'长按普攻':'按住 J';
+   if(returning){
+    const held=b.keys.has('KeyJ')||b.keys.has('mouse');
+    tideHelp=far||!middle&&!shock?'等外浪过去再追':
+     (held?'连打中':hold)+(shock?' · 震后避浪':inward?' · 回内圈':' · 退到圈外')
+   }else if(!counter){
+    tideHelp=far?'留在大圈外':exitName?evade+(leadTide?' · 带兵散开':exitName):
+     shock?(middle?'震后回内圈':'先走出红圈'):footing
+   }
+  }
   const closeLamp=resting&&!v.command&&!needsMed&&g.kind==='bow'&&
    Math.hypot(g.x-boss.x,(g.y-boss.y)*1.15)<=boss.range+5;
   let lampHelp=closeLamp?'拉开距离 · 当心反扑':'';
@@ -2399,7 +2429,7 @@ function fight(m=W.missions[selected]){
    !v.artQueued&&!v.rollQueued&&!dose;
   const beatHint=meetBoss||rescueBeat?(touch?'点「击鼓」':'按 E 击鼓')+
    (rescueBeat?' · 可治 '+wounded+' 人':preview?' · 留绝技破招':' · 迎战守将'):'';
-  let advice=advance||helpCart?'':v.command?ordersHint(v,boss,count,formation,threat,guarded,exposed,backToArt,fire,saveBoth,alarm,restoreGuard,returnCover):dangerText||guardText||fireHelp||rescue||swordHelp||lampHelp||(waitHint?(waitMed?medHelp:waitText):follow?follow:counter?counterText+(m.id===0&&teaching&&inDanger&&rollReady?(touch?' 或点闪避':' 或空格闪避'):''):
+  let advice=advance||helpCart?'':v.command?ordersHint(v,boss,count,formation,threat,guarded,exposed,backToArt,fire,saveBoth,alarm,restoreGuard,returnCover):dangerText||guardText||fireHelp||rescue||swordHelp||tideHelp||lampHelp||(waitHint?(waitMed?medHelp:waitText):follow?follow:counter?counterText+(m.id===0&&teaching&&inDanger&&rollReady?(touch?' 或点闪避':' 或空格闪避'):''):
     b.report.axe&&g.skin===0&&inDanger&&g.cd>nextHit&&!v.rollQueued?'横扫冷却 · '+evade:
     focusHelp?(inDanger&&!breakFirst?evade+' 或 ':'')+focusHelp:
     swapHelp?(inDanger?evade+' 或 ':'')+swapHelp:

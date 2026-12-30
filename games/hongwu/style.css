@@ -1901,6 +1901,9 @@ button.primary:not(:disabled):hover{filter:brightness(1.18);border-color:#f5d29b
   .theatre:not(.single) .stage .changemode{min-width:66px;padding-inline:4px;font-size:11px}
   .theatre:not(.single) .stage .btools .icon{width:32px;height:38px}
   .theatre:not(.single) .stage .btools svg{width:16px}
+  .theatre:not(.single) .stage #cue.rain-alert{
+   top:max(17%,46px);max-width:74%;padding-inline:6px
+  }
   .theatre:not(.single) .stage #cue.order-receipt{
    left:50%;top:max(21%,43px);font-size:11px;max-width:74%;padding-inline:6px
   }

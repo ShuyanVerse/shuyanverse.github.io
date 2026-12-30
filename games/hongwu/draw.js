@@ -409,6 +409,14 @@ function battlefield(canvas,battle,image){
    c.strokeStyle=color;c.lineWidth=width;c.stroke()
   };
   const fill=danger?'#b8161399':'#a32a255c';
+  // The outer wave is dormant until the shock lands. Preview its
+  // far edge in blue, without filling the temporary escape band red.
+  if(h.tide==='surge'&&battle.zones.includes(h.first)){
+   c.setLineDash([24,9,4,9]);
+   ellipse(0,0,h.r,h.r,null,'#173b51c4',6);
+   ellipse(0,0,h.r,h.r,null,'#a9e6f8',3);
+   c.restore();return
+  }
   if(h.from){
    const dx=h.from.x-h.x,dy=(h.from.y-h.y)*1.15,len=Math.hypot(dx,dy);
    c.rotate(Math.atan2(dy,dx));
@@ -433,7 +441,21 @@ function battlefield(canvas,battle,image){
    ring(h.r);paint(lead?'#ffed9c':spirit?'#e7cbff':edge,lead?5:!h.src||h.wagon?3.5:2,spirit?'#94339975':fill);
    if(!h.src)c.setLineDash([]);
    ring(Math.max(.1,inner+(h.r-inner)*k));paint('#fe8652',2.5,'#ee452d77');
-   if(h.lantern)lanternRing(h,k,t,bright);
+   if(h.tide){
+    // A moving white crest doubles as the clock for the active hit.
+    const front=inner+(h.r-inner)*k;
+    if(front>16){
+     c.save();c.rotate(t*.55);
+     c.setLineDash([18,12,6,12]);
+     ellipse(0,0,front,front,null,'#fff5dd',3.5);
+     c.restore()
+    }
+    if(inner){
+     if(!fireInside)ellipse(0,0,inner-3,inner-3,'#168f777a','#98ffe6',4);
+     else ellipse(0,0,inner-3,inner-3,null,'#fff3c3',3);
+     c.setLineDash([12,8]);ellipse(0,0,inner-12,inner-12,null,fireInside?'#faedc9':'#bfffe4',2.5);c.setLineDash([])
+    }
+   }else if(h.lantern)lanternRing(h,k,t,bright);
    else if(h.cut==='outer'){
     ellipse(0,0,inner-2,inner-2,'#16796496','#a4ffe1',5);
     c.setLineDash([12,9]);

@@ -11,11 +11,11 @@
     hit: [0.18, '#ffc257'], crit: [0.32, '#ff7142'], arrowhit: [0.15, '#fff3bc'],
     level: [1.15, '#ffcd4c'], heal: [0.85, '#66efb8'],
     burst: [0.68, '#fb6538'], death: [0.74, '#ce6740'], wheel: [0.31, '#ff6932'],
-    lantern: [0.42, '#ff6a2c']
+    lantern: [0.42, '#ff6a2c'], tide: [0.48, '#6ee6ff']
   };
   const effects = [], motes = [];
   const cap = { hit:24, arrowhit:15, slash:16, spin:6, crit:11, dash:8, death:20,
-                level:6, heal:12, burst:6, wheel:2, lantern:2 };
+                level:6, heal:12, burst:6, wheel:2, lantern:2, tide:2 };
   const live = Object.create(null);
   let seq=0;
   // All variation is local to the effect. Pausing or repainting cannot change it.
@@ -26,7 +26,9 @@
   function emit(type, x, y, direction=1, color, radius, inner=0) {
     const spec = Object.hasOwn(palette, type) ? palette[type] : null;
     if (!spec || !Number.isFinite(x) || !Number.isFinite(y)) return;
-    if(type==='lantern'&&!(Number.isFinite(radius)&&Number.isFinite(inner)&&radius>inner&&inner>0))return;
+    if((type==='lantern'||type==='tide')&&
+       !(Number.isFinite(radius)&&Number.isFinite(inner)&&radius>inner&&inner>=0&&
+         (type==='tide'||inner>0)))return;
     const c = (typeof color === 'string' && /^#(?:[\da-f]{3,4}|[\da-f]{6}|[\da-f]{8})$/i.test(color)) ? color : spec[1];
     const d = direction < 0 ? -1 : 1;
     const rnd = randomSource(++seq*719317);
@@ -36,7 +38,8 @@
     } else live[type] = (live[type]||0)+1;
     const e = {type, x, y, d, c, age:0, duration:spec[0], seed:rnd()*TAU};
     if(type==='spin')e.radius=radius||176;
-    if(type==='wheel'||type==='lantern'){e.radius=radius;e.inner=inner}
+    if(type==='wheel'||type==='lantern'||type==='tide'){e.radius=radius;e.inner=inner}
+    if(type==='tide'&&!inner)e.duration=.35;
     effects.push(e);
     // Emit precomputed ballistic paths. Ink flecks, sparks, leaves and dust use
     // the same simulation but have distinct silhouettes and end-of-life curves.
@@ -340,12 +343,76 @@
       g.restore()
     }
   }
-  const brushes={slash:blade,spin:blade,hit:impact,crit:impact,arrowhit:impact,dash,level:rise,heal:rise,burst,death,wheel,lantern};
-  // Layer the fire below fighters. Only draw() advances the effect clock.
+  // The two impacts share a shoreline. Their spray and brush strokes are
+  // clipped to the same world-space ellipse used for that particular hit.
+  function tide(g,e,t) {
+    const hi=e.radius,lo=e.inner,band=hi-lo,k=ease(t),f=1-t;
+    const ink='#092940',foam='#f0fdff',fade=clamp(f*1.55);
+    g.lineJoin='round';g.lineCap='round';g.scale(1,1/1.15);
+    g.beginPath();g.arc(0,0,hi,0,TAU);
+    if(lo){g.moveTo(lo,0);g.arc(0,0,lo,0,TAU)}
+    g.clip('evenodd');
+    const wash=g.createRadialGradient(0,0,lo,0,0,hi);
+    wash.addColorStop(0,lo?ivory:gold);wash.addColorStop(.1,lo?e.c:ivory);
+    wash.addColorStop(.42,ink);wash.addColorStop(.72,'#147199');
+    wash.addColorStop(.94,'#3396b9');wash.addColorStop(1,foam);
+    g.globalAlpha=.78*f*f;g.fillStyle=wash;g.fillRect(-hi,-hi,2*hi,2*hi);
+    oval(g,0,0,hi-2,hi-2,lo?ivory:gold,fade,4);
+    if(lo)oval(g,0,0,lo+2,lo+2,gold,fade,4);
+    // A heavy downward strike scatters gold slivers across the pool.
+    // The second impact rolls into a wider, broken crest of white water.
+    const n=lo?12:7,r=lo+band*(lo?.25+.51*k:.35+.47*k);
+    if(!lo){
+      for(let i=0;i<15;i++){
+        const a=e.seed+i*TAU/15,len=r*(.9+.27*sin(7.7*i)),w=7*f;
+        const x=cos(a),y=sin(a);
+        g.beginPath();g.moveTo(0,0);g.lineTo(x*len-w*y,y*len+w*x);
+        g.lineTo(x*(len+23),y*(len+23));g.lineTo(x*len+w*y,y*len-w*x);
+        g.closePath();g.fillStyle=i%2?gold:foam;g.globalAlpha=.92*f;g.fill()
+      }
+    }
+    for(let i=0;i<n;i++){
+      const phase=e.seed+5.21*i,a=e.seed+i*TAU/n+.22*k;
+      const rr=r+band*.057*sin(phase+5*t),w=rr*TAU/n/112;
+      const lift=(lo?1:.72)*(.84+.16*cos(phase+7*t))*sqrt(f);
+      const sweep=TAU/n;
+      arc(g,rr-20,rr-20,a-sweep*.9,sweep*1.52,20*f,ink,.91*fade,phase,.29);
+      arc(g,rr-21,rr-21,a-sweep*.69,sweep,4*f,gold,fade,phase,.12);
+      g.save();g.translate(rr*cos(a),rr*sin(a));g.rotate(a+TAU/4);g.scale(w,lift);
+      g.beginPath();g.moveTo(-70,11);
+      g.bezierCurveTo(-19,3,-30,-53,27,-40);
+      g.bezierCurveTo(4,-34,17,-2,70,3);
+      g.quadraticCurveTo(-4,33,-70,11);
+      g.globalAlpha=.91*fade;g.fillStyle='#14557c';g.fill();
+      g.strokeStyle=ink;g.lineWidth=3;g.stroke();
+      g.beginPath();g.moveTo(-65,10);
+      g.bezierCurveTo(-19,7,-20,-44,17,-37);
+      g.bezierCurveTo(-4,-23,19,1,50,5);
+      g.quadraticCurveTo(-6,2,-10,-14);
+      g.quadraticCurveTo(-19,9,-65,10);
+      g.fillStyle=e.c;g.fill();
+      g.beginPath();g.moveTo(-55,6);
+      g.bezierCurveTo(-18,-3,-22,-56,24,-43);
+      g.bezierCurveTo(51,-48,47,-16,26,-24);
+      g.bezierCurveTo(41,-33,13,-42,9,-21);
+      g.quadraticCurveTo(4,-25,4,-34);
+      g.quadraticCurveTo(-11,-33,-14,-17);
+      g.lineTo(-17,-23);g.quadraticCurveTo(-29,-1,-55,6);
+      g.fillStyle=foam;g.fill();
+      g.restore();
+      // Flecks rise, then fall back onto the moving surface.
+      for(let j=0;j<4;j++){
+        const q=a+sweep*(.24*j-.31),d=rr+(24+9*j+8*cos(phase+j))*lift+66*t*f;
+        oval(g,d*cos(q),d*sin(q),3.7*f,2.7*f,j?foam:gold,fade)
+      }
+    }
+  }
+  const brushes={slash:blade,spin:blade,hit:impact,crit:impact,arrowhit:impact,dash,level:rise,heal:rise,burst,death,wheel,lantern,tide};
+  // Layer floor impacts below fighters. Only draw() advances the clock.
   function ground(g) {
-    if(!live.lantern)return;
-    for(const e of effects)if(e.type==='lantern'&&e.age<e.duration){
-      g.save();g.translate(e.x,e.y);g.scale(e.d,1);lantern(g,e,e.age/e.duration);g.restore();
+    if(!live.lantern&&!live.tide)return;
+    for(const e of effects)if((e.type==='lantern'||e.type==='tide')&&e.age<e.duration){
+      g.save();g.translate(e.x,e.y);g.scale(e.d,1);brushes[e.type](g,e,e.age/e.duration);g.restore();
       e.onGround=true
     }
   }

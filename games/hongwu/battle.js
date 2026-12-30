@@ -415,6 +415,10 @@ function create(s,m,finish,notify,difficulty=1,practice=null){
   for(const z of u.evadeFrom)if(z.lanceRanks)z.scatter=true;
   if(u===general){
    player.waitFor=u.evadeFrom.length?u:null;
+   // Link the retreat to this cast only, even if the first footprint
+   // missed the player and the second is the only threat at takeoff.
+   player.tide=u.evadeFrom.some(z=>z.tide)?zones.find(z=>z.tide==='surge'):null;
+   if(player.tide)player.tide.scatter=player.tide.first.scatter=true;
    // A single finger must leave the attack button to reach dodge.
    player.resumeOnHold=!!player.waitFor&&!keys.has('mouse')&&!keys.has('KeyJ')
   }
@@ -500,7 +504,12 @@ function create(s,m,finish,notify,difficulty=1,practice=null){
    line(C(Math.hypot(p.x-u.x,p.y-u.y)+55,130,450),82,0,true)
   }
   if(m.id===6)circle(start,320,1.18,0,102).lantern=true;
-  if(m.id===7){circle(start,143);circle(start,315,1.08,.7,143);u.hold+=.7}
+  if(m.id===7){
+   const gap=.7,first=circle(start,143),surge=circle(start,315,1.08,gap,first.r);
+   first.tide='shock';
+   Object.assign(surge,{tide:'surge',first,max:gap});
+   u.hold+=gap
+  }
   // The HUD follows the active zones. A timed announcement would expire in slow motion.
   Fx.sound('warn')
  }
@@ -558,7 +567,8 @@ function create(s,m,finish,notify,difficulty=1,practice=null){
        (!contains(z,general)||general.rolling>0&&general.immune>0))boss.riposte=general.id
    }
   }
-  if(z.lantern)Fx.emit('lantern',z.x,z.y,1,undefined,z.r,z.inner);
+  if(z.tide)Fx.emit('tide',z.x,z.y,1,undefined,z.r,z.inner);
+  else if(z.lantern)Fx.emit('lantern',z.x,z.y,1,undefined,z.r,z.inner);
   else if(z.cut==='outer'||z.cut==='inner')Fx.emit('wheel',z.x,z.y,1,undefined,z.r,z.inner);
   else Fx.emit('burst',z.x,z.y);
   Fx.sound('burst');shake=6;
@@ -645,6 +655,7 @@ function create(s,m,finish,notify,difficulty=1,practice=null){
   if(!dx&&!dy)dx=u.face;
   const start=Math.atan2(dy,dx);
   const assist=!directed&&zones.some(z=>contains(z,u));
+  const later=m.id===7&&zones.find(z=>z.tide==='surge'&&zones.includes(z.first));
   // A healthy melee fighter holding attack is deliberately closing in.
   // Keep the usual forward exit in that case; don't kite on their behalf.
   const attacking=assist&&(keys.has('KeyJ')||keys.has('mouse')||life(manual?.target));
@@ -652,7 +663,7 @@ function create(s,m,finish,notify,difficulty=1,practice=null){
   let keep=null;
   if(assist&&route?.hero===u&&!route.directed){
    const p=landing(route.dx,route.dy);
-   if(!zones.some(z=>contains(z,p))){
+   if(!zones.some(z=>contains(z,p)&&!(z===later&&D(z,p)<=z.inner+62))){
     const risk=evadeEnemies?landingRisk(p):0;
     keep={...route,...p,risk};
     if(!risk||time<route.holdUntil)return keep
@@ -665,9 +676,15 @@ function create(s,m,finish,notify,difficulty=1,practice=null){
    // A roll straight into the wall can move only by a rounding error.
    // Such a landing must not win over a real exit from a telegraph.
    if(assist&&Math.abs(x-u.x)+Math.abs(y-u.y)<1e-8)continue;
-   let margin=Infinity,exposure=0;
+   let margin=Infinity,exposure=0,returnCost=0;
    for(const z of zones){
     const d=distanceToAxis(z,p);
+    // If the far bank is out of reach, leave room for a return
+    // stride after the shock. Never disregard a separate fire circle.
+    if(z===later&&d>=z.inner&&d<z.r){
+     returnCost=65+Math.abs(d-z.inner-30)*1.5;
+     continue
+    }
     const gap=Math.max(d-z.r,z.inner?z.inner-d:-Infinity);
     if(d<z.r&&d>=(z.inner||0))exposure+=1/(.15+z.ttl);
     margin=Math.min(margin,gap)
@@ -679,7 +696,7 @@ function create(s,m,finish,notify,difficulty=1,practice=null){
    // so an enemy just crossing the boundary won't keep flipping the arrow.
    const safe=!exposure,risk=evadeEnemies&&safe?landingRisk(p,1.12):0;
    const inRange=evadeEnemies&&attacking&&safe&&units.some(e=>!e.ally&&life(e)&&D(e,p)<=u.range+5);
-   const score=-1000*exposure+Math.min(45,margin)+room*.45+Math.cos(a-start)*12-risk*90+(inRange?24:0);
+   const score=-1000*exposure-returnCost+Math.min(45,margin)+room*.45+Math.cos(a-start)*12-risk*90+(inRange?24:0);
    if(!best||(safe!==best.safe?safe:score>best.score))
     best={x,y,dx:directed?dx:rx,dy:directed?dy:ry,safe,score,risk,directed,hero:u}
   }
@@ -704,8 +721,20 @@ function create(s,m,finish,notify,difficulty=1,practice=null){
   if(command||won!==null||general.dash>0||general.dodge>0||!threatened(general))return null;
   const plan=rollPlan();return plan.safe?plan:null
  }
+ function tideReturn(){
+  return player.waitFor===general&&player.tide&&zones.includes(player.tide)?player.tide:null
+ }
  function waiting(){
-  return player.waitFor===general&&general.evadeFrom.some(z=>zones.includes(z))
+  return player.waitFor===general&&(!!tideReturn()||general.evadeFrom.some(z=>zones.includes(z)))
+ }
+ // Only resume a held pursuit. A roll does not grant a free second
+ // dash, speed bonus or immunity. Stop short of a live fire circle.
+ function returnStride(u,z,dt){
+  if(zones.includes(z.first)||!contains(z,u))return;
+  const dir=D(u,z)<(z.inner+z.r)/2?1:-1;
+  const dx=(z.x-u.x)*dir,dy=(z.y-u.y)*dir,k=u.speed*dt/Math.hypot(dx,dy);
+  const step={x:u.x+dx*k,y:u.y+dy*k};
+  if(!zones.some(h=>!h.src&&contains(h,step)&&!contains(h,u)))stride(u,step.x,step.y,u.speed,dt)
  }
  // Give a held attack one short reaction window when its next automatic
  // step would lose a live counter. Never steer toward the boss or cast Q.
@@ -750,11 +779,14 @@ function create(s,m,finish,notify,difficulty=1,practice=null){
  function control(u,dt,enemies){
   const {x:dx,y:dy}=moveInput(),moving=dx||dy,held=keys.has('KeyJ')||keys.has('mouse');
   if(moving||manual?.target&&!life(manual.target))manual=null;
+  if(moving&&tideReturn())player.waitFor=null;
+  const back=held&&!manual&&!moving&&tideReturn();
   const auto=held&&!manual&&!moving&&!waiting();
   const opening=auto&&openingInReach(u,enemies);
   const target=manual?.target||opening||auto&&afterPounce(enemies)||closest(u,enemies);
   player.pursuit=auto?target:null;
   if(moving)stride(u,u.x+dx*50,u.y+dy*50,u.speed*(u.attack>.48?.73:1),dt);
+  else if(back)returnStride(u,back,dt);
   else if(manual||player.pursuit){
    const p=manual?.target||manual||target;
    const chasing=!!(manual?.target||player.pursuit);
@@ -836,7 +868,7 @@ function create(s,m,finish,notify,difficulty=1,practice=null){
    let d=Infinity;
    for(const z of areas){
     const gap=z.from?distanceToAxis(z,{x:a,y:b}):Math.hypot(a-z.x,(b-z.y)*1.15);
-    d=Math.min(d,gap-z.r)
+    d=Math.min(d,z.inner?Math.max(z.inner-gap,gap-z.r):gap-z.r)
    }
    return d
   }
@@ -1321,8 +1353,11 @@ function create(s,m,finish,notify,difficulty=1,practice=null){
   // Ying Tian has one fixed spear lane per cast. Give a personal roll
   // the whole remaining windup, leaving ordinary movement and attacks live.
   const lane=zones[0]?.lanceRanks&&zones[0];
-  const hazards=lane?zones:arrows?.length?arrows:rain;
-  const warning=lane?(lane.scatter?lane.max:lanceWarning):scatter ? .88 : .42;
+  // Ranks mirror a personal escape, one footprint at a time.
+  // Pinned positions and explicit defensive orders retain priority.
+  const tide=m.id===7&&order!=='point'&&order!=='hold'&&zones.find(z=>z.tide&&z.scatter);
+  const hazards=tide?[tide,...rain]:lane?zones:arrows?.length?arrows:rain;
+  const warning=tide?tide.max:lane?(lane.scatter?lane.max:lanceWarning):scatter ? .88 : .42;
   // When standing at the very edge of a ready art, let the crowd yield
   // the last fraction of a step. Actual movement and hit geometry stay live.
   const braced=!command&&!manual&&general.cd<=0&&!general.dash&&foes.find(e=>e.cast&&inReach(general,general,e));
