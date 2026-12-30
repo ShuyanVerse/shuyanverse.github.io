@@ -914,20 +914,41 @@ function battlefield(canvas,battle,image){
    else flankRows.delete(dir*2)
   }
  }
+ // In a duel the camera follows the pair. Leave room to roll away from
+ // the opponent even when the two fighters are rapidly moving apart.
+ function duelFrame(dt,g,rival,reach,ceiling,floor){
+  const left=Math.min(reach.left,rival.x),right=Math.max(reach.right,rival.x);
+  const head=Math.min(g.y-96,rival.y-110),feet=Math.max(reach.bottom,rival.y);
+  const dx=Math.abs(g.x-rival.x),dy=Math.abs(g.y-rival.y);
+  const desired=Math.min(1.8,1060/(dx+165),495/(dy+108),
+   (floor-ceiling)/(feet-Math.min(reach.top,head)));
+  const ease=cam.set?1-Math.exp(-10*dt):1;
+  // Ease towards the preferred composition, with hard stops for the
+  // first frame after rotation and for dashes faster than the follow camera.
+  const cap=Math.min(1196/(right-left),(floor-ceiling)/(feet-reach.top),(floor-ceiling)/(feet-head));
+  cam.k=Math.min(cap,Math.max(1,cam.k+ease*(desired-cam.k)));
+  const z=cam.k;
+  const x=640-z*(g.x+rival.x)*.5,y=415-z*(g.y+rival.y)*.5;
+  cam.x=z<1?640*(1-z):clamp(cam.x+ease*(x-cam.x),1280*(1-z),0);
+  cam.y=clamp(cam.y+ease*(y-cam.y),720*(1-z),0);
+  cam.set=true;
+  const bottom=floor-z*feet;
+  const top=ceiling-z*Math.min(reach.top,head);
+  return {left:42-z*left,right:1238-z*right,top,bottom}
+ }
  function draw(dt,preview,panels=[],loss=0){
   if(dirty)fit()
   const b=battle,v=b.view,g=v.general,t=v.time;
+  // Reserve a stable strip for the controls. Portrait controls lie outside
+  // the canvas. Keep the breach in view while the gate can still be targeted.
+  const wheel=!v.command&&panels.find(p=>p.wheel&&p.top>450&&p.top<720);
+  const reach=(wheel||b.m.duel)&&b.rollBounds();
+  const floor=wheel?Math.min(560,wheel.top-(compact?30:24)):680;
+  const ceiling=wheel?150:40;
+  let frame;
   if(b.m.duel){
-   // Frame both fighters. Back off during a long charge or a ranged retreat.
    const rival=b.units.find(u=>u.boss)||{x:864,y:348};
-   const dx=Math.abs(g.x-rival.x),dy=Math.abs(g.y-rival.y);
-   const desired=clamp(Math.min(1060/(dx+165),495/(dy+108)),1,1.8);
-   const ease=cam.set?1-Math.exp(-10*dt):1;
-   cam.k+=ease*(desired-cam.k);
-   const x=640-cam.k*(g.x+rival.x)*.5,y=415-cam.k*(g.y+rival.y)*.5;
-   cam.x=clamp(cam.x+ease*(x-cam.x),1280*(1-cam.k),0);
-   cam.y=clamp(cam.y+ease*(y-cam.y),720*(1-cam.k),0);
-   cam.set=true
+   frame=duelFrame(dt,g,rival,reach,ceiling,floor)
   }else if(cut){
    // At full portrait height the framing itself supplies all the zoom.
    // Preserve the whole vertical play area and the room to dodge at either edge.
@@ -938,14 +959,38 @@ function battlefield(canvas,battle,image){
   }else{
    cam.k=v.command&&v.rate===0?1:cam.k+((v.command?1:1.16)-cam.k)*.16;
    cam.x=clamp(640-cam.k*g.x,1280*(1-cam.k),0);cam.y=clamp(360-cam.k*g.y,720*(1-cam.k),0);
-   if(v.gate)cam.y*=clamp((g.y-418)/120,0,1)
   }
   const z=cam.k;
   const shake=dt>0&&v.won===null?v.shake:0;
   panX=cam.x+(Math.random()-.5)*shake;panY=cam.y+(Math.random()-.5)*shake;
+  // Apply to the whole scene, including hit testing. Never move just the
+  // arrow: the point under its tip is the actual destination of the roll.
+  if(frame){
+   panX=clamp(panX,frame.left,frame.right);
+   panY=clamp(panY,frame.top,frame.bottom)
+  }else if(!cut){
+   // The gate's destruction animation lasts half a second of battle time.
+   const progress=v.gate?b.objective.dead:1;
+   const entrance=v.gate?cam.y*clamp((g.y-418)/120,0,1):cam.y;
+   const field=reach?Math.min(cam.y,floor-z*reach.bottom):cam.y;
+   panY+=entrance-cam.y+(field-entrance)*progress*progress*(3-2*progress)
+  }
   c.setTransform(factor,0,0,factor,-cut*factor,0);c.save();c.translate(panX,panY);c.scale(z,z);
-  box(-8,-8,1296,736,'#836d50');
-  if(image.complete&&image.naturalWidth)c.drawImage(image,-4,-4,1288,728);
+  // A wide duel can require less than 1× zoom. Keep the scenery covering
+  // the viewport while every fighter and telegraph uses the world transform.
+  const backScale=Math.max(1,1/z);
+  const backX=z<1?-panX/z:0,backY=frame?-Math.max(0,panY)/z:0;
+  box(backX-8,backY-8,1296*backScale,736*backScale,'#836d50');
+  if(image.complete&&image.naturalWidth)c.drawImage(image,backX-4,backY-4,1288*backScale,728*backScale);
+  // At the south boundary the camera may reveal a narrow strip below the
+  // artwork. Fade the unplayable foreground into the existing dark vignette.
+  const edgeY=backY+720*backScale,bleed=(720-panY)/z-edgeY;
+  if(bleed>-40){
+   const edge=c.createLinearGradient(0,edgeY-80,0,edgeY+3);
+   edge.addColorStop(0,'#0d0d0900');edge.addColorStop(1,'#0d0d09');
+   c.globalAlpha=Math.min(1,1+bleed/40);
+   box(backX-8,edgeY-80,1296*backScale,82+bleed,edge);c.globalAlpha=1
+  }
   if(v.gate)paintSiegeGate(c,b.objective,t)
   if(v.beat&&t-v.beat.at<.8)rally(v.beat,t-v.beat.at,b.units);
   if(!v.command){
@@ -1097,5 +1142,5 @@ function battlefield(canvas,battle,image){
   flanks.length=0;
   if(cut&&!v.command&&!b.m.duel&&v.won===null)flankPins(b,v,raid?.urgent||raid?.cleanup)
  }
- return {target,draw,resize}
+ return {target,draw,resize,get fighterX(){return cam.x+cam.k*battle.view.general.x}}
 }

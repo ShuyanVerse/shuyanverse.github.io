@@ -537,6 +537,11 @@ function create(s,m,finish,notify,difficulty=1){
  function landing(dx,dy){
   return {x:C(general.x+dx*rollDistance,43,1237),y:C(general.y+dy*rollDistance,197,604)}
  }
+ // The camera frames both extremes, independent of aim and cooldown.
+ function rollBounds(){
+  const min=landing(-1,-1),max=landing(1,1);
+  return {left:min.x,right:max.x,top:min.y,bottom:max.y}
+ }
  // Enemies choose their nearest target each tick. Estimate who can reach
  // a landing in the next second, allowing time for an archer's shot to fly.
  // This is only a tie-breaker between exits, never a damage prediction.
@@ -1145,7 +1150,7 @@ function create(s,m,finish,notify,difficulty=1){
   else if(duel&&time>=m.limit-1e-8){report.timeout=true;resolve(false)}
  }
  Fx.clear();return {s,m,units,party,bolts,strokes,zones,loot,labels,keys,player,report,medicineGain,artPreview,canCounter,breakOptions,fireOrder,canIntercept,cartThreat,cartGuarded,escortCount,cartAlert,reliefTarget,raider,chaseBoss,nearby,focusTarget,formation,fireRisk,inFire,lanceRisk,inLance,canLeadRoll,volleyRisk,inVolley,escapeGuide,waiting,action,pick,point,dispatch,tick,objective,
-  get view(){return {time,takeoverAt,flash,shake,ready,fire,wave,next,won,done,command,rate,order,manual,meds,beat,drum,war,streak,general,gate,cart}}}
+  rollBounds,get view(){return {time,takeoverAt,flash,shake,ready,fire,wave,next,won,done,command,rate,order,manual,meds,beat,drum,war,streak,general,gate,cart}}}
 }
 return {create,contains,canHeal,openingTime}
 })();

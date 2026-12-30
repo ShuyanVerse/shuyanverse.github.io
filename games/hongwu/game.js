@@ -1117,7 +1117,8 @@ function fight(m=W.missions[selected]){
  const aim=$('.aim'),heading=$('.aim b');
  // Only read layout when a panel moves or changes size. Pass screen coordinates
  // to the canvas so its camera can apply the current pan and zoom independently.
- const panels=[aim,combatant,$('.btools'),$('.team'),$('.duel-track'),cue].filter(Boolean);
+ const wheel=$('.wheel');
+ const panels=[aim,combatant,$('.btools'),$('.team'),$('.duel-track'),cue,wheel].filter(Boolean);
  const allies=$('.field-count span:first-child'),battleTime=$('.field-count b'),enemies=$('.field-count span:last-child');
  let bounds=null,layoutKey='';
  if(typeof ResizeObserver!=='undefined'){
@@ -1133,14 +1134,14 @@ function fight(m=W.missions[selected]){
   for(const el of panels){
    const q=el.getBoundingClientRect();
    if(!q.width||!q.height||q.bottom<=r.top||q.top>=r.bottom)continue;
-   bounds.push({left:(q.left-r.left)*1280/r.width,right:(q.right-r.left)*1280/r.width,
+   bounds.push({wheel:el===wheel,left:(q.left-r.left)*1280/r.width,right:(q.right-r.left)*1280/r.width,
     top:(q.top-r.top)*720/r.height,bottom:(q.bottom-r.top)*720/r.height})
   }
   return bounds
  }
  medKey.classList.add('medicine');medKey.setAttribute('aria-keyshortcuts','R');
  let medNote=null,artNote=null;
- const drumKey=$('[data-a="KeyE"]'),drumText=drumKey?.querySelector('i'),wheel=$('.wheel'),orders=$('.orders');
+ const drumKey=$('[data-a="KeyE"]'),drumText=drumKey?.querySelector('i'),orders=$('.orders');
  const drumHelp='振奋七秒 · 普攻伤害提高 35%，受到的伤害降低 22%，将士回复至多 15% 气血';
  if(drumKey){
   drumKey.classList.add('drum');drumKey.title=drumHelp;
@@ -1646,7 +1647,16 @@ function fight(m=W.missions[selected]){
   }
   const preview=b.artPreview();
   const loss=hud(t,preview);
-  render.draw(elapsed,preview,panelBounds(),loss);frame=requestAnimationFrame(loop)
+  render.draw(elapsed,preview,panelBounds(),loss);
+  // Keep the duel objective on the far side. A dead band around centre
+  // prevents it bouncing back and forth as fighters trade places.
+  if(m.duel&&(render.fighterX<560||render.fighterX>720)){
+   const right=render.fighterX<560;
+   if(tracker.classList.contains('far-side')!==right){
+    tracker.classList.toggle('far-side',right);bounds=null
+   }
+  }
+  frame=requestAnimationFrame(loop)
  }
  frame=requestAnimationFrame(loop)
 }
